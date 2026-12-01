@@ -4,7 +4,17 @@ Drop it into any project and get a launch video.
 
 A launchreel video is one HTML page: your product's UI rebuilt with its real styles, animated on a timeline, with a soundtrack synthesized in code (nothing to license). The renderer seeks that page frame by frame in a headless browser and encodes an MP4, so the output is identical on every machine and never drops frames.
 
-> Status: early. The renderer and the building blocks work; the agent skill that writes videos for you is next.
+> Status: early. The renderer, the building blocks and the agent skill work; next is proving it on more projects.
+
+## Make a video for your project
+
+```sh
+node path/to/launchreel/bin/launchreel.mjs init   # in your project (npx once it is published)
+```
+
+This installs a skill for your coding agent in `.claude/skills/launchreel/` and the runtime in `launchreel/runtime/`. Then ask the agent: *"make a launch video for this project"*. It reads your code, writes a storyboard (`launchreel/storyboard.json`) for you to approve, builds `launchreel/video.html` from your product's real UI and styles, checks its own frames, and renders `launchreel/out/video.mp4`.
+
+The skill is written for Claude Code; other agents can follow `.claude/skills/launchreel/SKILL.md` directly.
 
 ## Write a page
 
@@ -56,7 +66,7 @@ A page talks to the renderer through `window.launchreel`; see [docs/page-contrac
    - Beat detection for your own track, so cuts land on the beat.
 2. Building blocks: camera, cursor, captions, typing, terminal and browser frames, transitions, sound effects and a sectioned score. ✅ See [docs/components.md](docs/components.md).
    - Port the Margin Notes example onto the blocks.
-3. Agent skill: scan the project → storyboard → build the page → snap, review, fix → render.
+3. Agent skill: scan the project → storyboard → build the page → snap, review, fix → render. ✅ (`launchreel init`, `snap --storyboard`)
 4. Prove it on projects other than the first example.
 
 ## Credits

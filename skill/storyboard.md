@@ -1,0 +1,46 @@
+# storyboard.json
+
+The storyboard is the plan for the video. Write it before building, show it to the user, and keep it in sync with `video.html`. The CLI reads `beats` to decide where to take stills (`snap --storyboard`).
+
+```json
+{
+  "product": {
+    "name": "Patchpost",
+    "promise": "Release notes from your commits",
+    "audience": "Maintainers who ship often and hate writing changelogs",
+    "surface": "cli",
+    "evidence": ["README.md: 'Writes release notes from your git history'", "bin/patchpost.js"]
+  },
+  "brand": {
+    "ink": "#17181d", "paper": "#f7f6f2", "accent": "#c6f36b",
+    "display": "Instrument Serif", "ui": "Inter",
+    "logo": "assets/logo.svg"
+  },
+  "format": { "width": 1920, "height": 1080, "duration": 24 },
+  "music": { "mode": "generate", "bpm": 96, "key": "F" },
+  "beats": [
+    { "at": 0,    "end": 5.2,  "role": "hook",    "mood": "tense",   "caption": ["You shipped 48 commits.", "Now write the release notes."], "shows": "empty stage, captions only" },
+    { "at": 5.2,  "end": 9.6,  "role": "moment",  "mood": "lift",    "caption": "One command", "shows": "terminal: npx patchpost, four lines of output", "camera": "zoom 1.3 on the terminal" },
+    { "at": 9.6,  "end": 16.0, "role": "moment",  "mood": "lift",    "caption": "A first draft, ready to polish", "shows": "browser: draft page, title typed, summary streams in, highlight", "camera": "zoom 1.55 on the title field, then the summary" },
+    { "at": 16.0, "end": 19.0, "role": "proof",   "mood": "lift",    "caption": "Published where your users look", "shows": "click Publish, toast", "camera": "drift to the toast" },
+    { "at": 19.0, "end": 24.0, "role": "end",     "mood": "resolve", "shows": "wipe to end card: logo, name, tagline 'Release notes from your commits', 'npx patchpost · free for open source'" }
+  ]
+}
+```
+
+## Fields
+
+| Field | Required | Notes |
+| --- | --- | --- |
+| `product.name`, `promise`, `audience`, `surface` | yes | `surface`: `cli`, `web`, `extension`, `desktop`, `api`, `mobile`. |
+| `product.evidence` | yes | Where in the repo each claim comes from. Keeps the video honest. |
+| `brand` | yes | Colours and fonts from the code; `logo` is a file path or a short description of a mark you will draw in HTML/SVG. |
+| `format` | yes | `width`, `height`, `duration` in seconds. |
+| `music` | yes | `mode`: `generate`, `track` (add `src`, `start`) or `none`; `bpm`, `key` for the generated score. |
+| `beats[]` | yes | In time order, covering 0 → `duration` without gaps. |
+| `beats[].at`, `end` | yes | Seconds. |
+| `beats[].role` | yes | `hook`, `problem`, `moment`, `proof`, `end`. |
+| `beats[].mood` | yes | Score mood: `tense`, `lift`, `resolve`, `none`. Consecutive beats with the same mood become one score section. |
+| `beats[].caption` | no | A string or a list of strings shown in order. |
+| `beats[].shows` | yes | What is on screen and what happens, in plain words. |
+| `beats[].camera` | no | Framing notes. |

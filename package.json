@@ -11,6 +11,8 @@
     "bin",
     "lib",
     "runtime",
+    "skill",
+    "examples/starter",
     "docs",
     "NOTICE"
   ],

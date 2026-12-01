@@ -1,13 +1,20 @@
 #!/usr/bin/env node
 import { parseArgs } from 'node:util';
 import { render, snap } from '../lib/render.mjs';
+import { init } from '../lib/init.mjs';
+import { storyboardSnaps } from '../lib/storyboard.mjs';
 
-const HELP = `launchreel: render a launchreel page to video
+const HELP = `launchreel: launch videos from your codebase
 
 Usage:
+  launchreel init   [project-dir] [--force]
+      Installs the agent skill (.claude/skills/launchreel) and the runtime (launchreel/runtime).
+      Then ask your coding agent: "make a launch video for this project".
   launchreel render <page.html> [--out out/video.mp4] [--fps 30] [--frames N]
                     [--music generate|none|<file>] [--music-start S] [--music-gain X] [--no-sfx]
   launchreel snap   <page.html> <seconds...> [--out-dir out]
+  launchreel snap   <page.html> --storyboard storyboard.json [--out-dir out]
+      Stills at the start, middle and end of every beat, plus a contact sheet.
 
 Music (default: whatever the page sets, usually generate):
   --music generate     the page's own score, no license needed
@@ -32,6 +39,8 @@ try {
       'music-start': { type: 'string' },
       'music-gain': { type: 'string' },
       'no-sfx': { type: 'boolean' },
+      storyboard: { type: 'string' },
+      force: { type: 'boolean' },
       help: { type: 'boolean', short: 'h' },
     },
   }));
@@ -42,7 +51,12 @@ try {
 
 const [cmd, pagePath, ...rest] = positionals;
 try {
-  if (values.help || !cmd || !pagePath) {
+  if (cmd === 'init' && !values.help) {
+    const res = init(pagePath ?? '.', { force: values.force });
+    for (const r of res) console.log(`${r.status.padEnd(9)} ${r.path}`);
+    if (res.some((r) => r.status === 'skipped')) console.log('\nSome files already existed and differ; rerun with --force to update them.');
+    console.log('\nNext: ask your coding agent to "make a launch video for this project".');
+  } else if (values.help || !cmd || !pagePath) {
     console.log(HELP);
     process.exit(values.help ? 0 : 1);
   } else if (cmd === 'render') {
@@ -70,8 +84,16 @@ try {
     const what = res.music === 'track' ? `your track (${res.track})` : res.music === 'generate' ? 'generated music' : 'no music';
     console.log(`\nwrote ${res.out} with ${what}${res.sfx ? ' + effects' : ''}`);
   } else if (cmd === 'snap') {
-    if (!rest.length) throw new Error('snap needs at least one time in seconds, e.g. snap page.html 1 5 12');
-    console.log(`wrote ${await snap(pagePath, rest, { outDir: values['out-dir'] })}`);
+    let times = rest;
+    if (values.storyboard) {
+      const sb = storyboardSnaps(values.storyboard);
+      for (const w of sb.warnings) console.log(`storyboard: ${w}`);
+      times = [...sb.times, ...rest.map(Number)];
+    }
+    if (!times.length) throw new Error('snap needs times in seconds (snap page.html 1 5 12) or --storyboard storyboard.json');
+    const { sheet, errors } = await snap(pagePath, times, { outDir: values['out-dir'] });
+    for (const e of [...new Set(errors)]) console.log(`page error: ${e}`);
+    console.log(`wrote ${times.length} stills and ${sheet}`);
   } else {
     console.log(HELP);
     process.exit(1);
