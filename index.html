@@ -69,6 +69,9 @@
   .install-list code { font-family: var(--font-mono); font-size: 15px; }
   .hero--centred .hero__lead { color: var(--ink); }
   .cmd { flex-wrap: wrap; }
+.ph-badge { display: inline-block; line-height: 0; margin-top: var(--s-5); }
+.ph-badge img { width: 250px; height: 54px; display: block; }
+@media (max-width: 639px) { .hero .ph-badge { margin-top: var(--s-4); } .hero .ph-badge img { width: 200px; height: 43px; } }
   .figs { display: grid; gap: var(--s-5); align-content: start; }
   .stat { border-top: 1px solid var(--line); padding-top: var(--s-4); display: grid; gap: var(--s-2); }
   @media (max-width: 639px) { #how { --hm: 2; } #how .panel { --p-h: 190px; } .cmd { font-size: 14px; } }
@@ -107,10 +110,11 @@
   <section class="hero hero--centred" data-enter aria-labelledby="hero-h">
     <div class="wrap"><div class="hero-text">
       <div class="hero__c">
-        <a class="pill" href="https://github.com/tayyab-ilyas/trailerkit/blob/main/docs/mcp.md" data-goatcounter-click="out-mcp-pill"><span>New in 0.2.0: MCP server</span><span class="muted">MIT licensed</span></a>
+        <a class="pill" href="https://github.com/tayyab-ilyas/trailerkit/blob/main/docs/mcp.md" data-goatcounter-click="out-mcp-pill"><span>Version 0.2.0 on npm: MCP server</span><span class="muted">MIT licensed</span></a>
         <h1 id="hero-h">Launch videos for software projects</h1>
         <p class="hero__lead">Your coding agent reads the repo, rebuilds your product's screens in HTML and renders a 30-second MP4 with a generated soundtrack.</p>
         <div class="btn-row"><a class="btn btn--primary" href="#install">Install trailerkit<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a><a class="btn btn--secondary" href="#video">Watch the launch video</a></div>
+        <a class="ph-badge" href="https://www.producthunt.com/posts/trailerkit?embed=true&amp;utm_source=badge-featured&amp;utm_medium=badge&amp;utm_campaign=badge-trailerkit" target="_blank" rel="noopener" data-goatcounter-click="out-ph-hero"><img src="https://api.producthunt.com/widgets/embed-image/v1/featured.svg?post_id=1339306&amp;theme=dark" alt="trailerkit on Product Hunt" width="250" height="54" loading="eager"></a>
       </div>
       <div class="hero__window" role="img" aria-label="A terminal: trailerkit init installs the skill, then render writes out/video.mp4 with generated music">
         <div class="ly-piece fit" aria-hidden="true" data-ui-loop>
@@ -252,6 +256,7 @@
         <p class="t-small muted">Free and MIT licensed. Needs Node 20 and a Chromium browser.</p>
       </div>
       <a class="btn btn--primary btn--xl btn--wide" href="#install">Install trailerkit<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
+      <a class="ph-badge" href="https://www.producthunt.com/posts/trailerkit?embed=true&amp;utm_source=badge-featured&amp;utm_medium=badge&amp;utm_campaign=badge-trailerkit" target="_blank" rel="noopener" data-goatcounter-click="out-ph-footer"><img src="https://api.producthunt.com/widgets/embed-image/v1/featured.svg?post_id=1339306&amp;theme=dark" alt="trailerkit on Product Hunt" width="250" height="54" loading="lazy"></a>
     </div>
     <div class="closing__links">
       <div class="grid">
