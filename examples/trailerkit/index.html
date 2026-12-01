@@ -5,71 +5,61 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>trailerkit launch video (made with trailerkit)</title>
 <!--
-  Made with trailerkit. Plan: storyboard.json in this folder.
-  Everything shown from the fzf run is real output: the init lines are what `trailerkit init`
-  prints, the storyboard rows come from examples/fzf/storyboard.json, and assets/ holds stills
-  and the review sheet generated from examples/fzf. The agent chat is a generic, unbranded UI.
-  Preview: open this file in a browser (?debug=1 adds a scrub bar, H toggles it).
+  Made with trailerkit. Plan: storyboard.json in this folder. 118 bpm; every cut sits on a bar line.
+  Everything shown is real output of the trailerkit skill: the clips in assets/ are cut from the
+  rendered fzf, Uptime Kuma and Dark Reader videos (examples/fzf, examples/uptime-kuma,
+  examples/darkreader; all unofficial demos), and the storyboard rows and review sheet come from
+  the fzf run. Preview: open this file in a browser (?debug=1 adds a scrub bar, H toggles it).
 -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../../runtime/trailerkit.css">
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
 <script src="../../runtime/trailerkit.js"></script>
 <style>
-.tk-stage{--tk-ink:#141414;--tk-paper:#f5f3ee;--tk-accent:#ff5a1f;--tk-mark:rgba(255,90,31,.28);
-  --tk-glow-1:#fffdf8;--tk-glow-2:rgba(255,90,31,.10);--tk-pocket:rgba(245,243,238,.95);
+.tk-stage{--tk-ink:#141414;--tk-paper:#f5f3ee;--tk-accent:#ff5a1f;--tk-glow-1:#fffdf8;--tk-glow-2:rgba(255,90,31,.10);--tk-pocket:rgba(245,243,238,.95);
   --tk-sans:"Inter",system-ui,sans-serif;--tk-display:"Inter",system-ui,sans-serif;--tk-mono:"JetBrains Mono",ui-monospace,monospace}
-.tk-caption{font-weight:600;letter-spacing:-.035em}
-.tk-caption .o{color:var(--tk-accent)}
+.tk-caption{font-weight:700;letter-spacing:-.04em}
 
-/* problem: the editor you don't have time for */
-#editor{position:absolute;left:810px;top:600px;width:300px;height:170px;opacity:0;z-index:41}
-#editor .strike{stroke:#d92d20;stroke-width:12;stroke-linecap:round;fill:none}
+/* the canvas: one row, left to right = repo → plan → review → video → more videos */
+.card{position:absolute;background:#fff;border-radius:22px;box-shadow:0 30px 70px rgba(20,20,20,.12),0 0 0 1px rgba(20,20,20,.07);padding:30px 34px}
+.card h4{margin:0 0 18px;font:700 18px var(--tk-sans);letter-spacing:.08em;text-transform:uppercase;color:#8a877f}
+#files{left:200px;top:640px;width:600px}
+#files .f{display:flex;align-items:center;gap:14px;font:500 26px var(--tk-mono);color:#141414;padding:10px 0;border-top:1px solid #eeebe4;opacity:0}
+#files .f b{width:30px;height:30px;border-radius:50%;background:#1f9d55;color:#fff;display:grid;place-items:center;font:700 17px var(--tk-sans)}
+#plan{left:940px;top:560px;width:860px}
+table.sb{border-collapse:collapse;width:100%;font:24px var(--tk-sans)}
+table.sb th{text-align:left;font:700 16px var(--tk-sans);letter-spacing:.07em;text-transform:uppercase;color:#8a877f;padding:8px 10px;border-bottom:2px solid #e8e5dd}
+table.sb td{padding:12px 10px;border-bottom:1px solid #eeebe4;vertical-align:top}
+table.sb td:first-child{font:500 21px var(--tk-mono);color:#6b6861;white-space:nowrap}
+table.sb tr.r{opacity:0}
+#sheet{left:1960px;top:470px;width:800px;padding:20px}
+#sheet img{display:block;width:100%;border-radius:8px}
+.hit{position:absolute;border:5px solid var(--tk-accent);border-radius:6px;opacity:0}
+.hit i{position:absolute;right:-16px;top:-16px;width:36px;height:36px;border-radius:50%;background:#1f9d55;color:#fff;display:grid;place-items:center;font:700 20px var(--tk-sans);font-style:normal}
 
-/* frames */
-#term{left:210px;top:250px;width:1500px;height:690px;font:26px/1.6 var(--tk-mono);opacity:0}
-#term .tk-term-body{padding:26px 34px}
-#chat{left:820px;top:70px;width:1040px;height:940px;opacity:0;font:24px/1.45 var(--tk-sans);color:#1d1d1f;background:#fff}
-#sheetw{left:880px;top:90px;width:900px;height:900px;opacity:0;background:#fff}
-#sheetw img{display:block;width:100%}
-#player{left:640px;top:190px;width:1180px;height:712px;opacity:0;background:#000}
-#player .scr{position:relative;width:100%;aspect-ratio:16/9;overflow:hidden;background:#000}
-#player .scr img{position:absolute;inset:0;width:100%;height:100%;opacity:0}
-#player .bar{position:absolute;left:0;bottom:0;height:6px;width:100%;background:rgba(255,255,255,.18)}
-#player .bar i{display:block;height:100%;width:100%;background:var(--tk-accent);transform-origin:0 50%;transform:scaleX(0)}
+#player{left:2920px;top:400px;width:1600px;height:948px;background:#000}
+.scr{position:relative;width:100%;height:900px;overflow:hidden;background:#000}
+.scr video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0}
+#wave{position:absolute;left:2920px;top:1390px;width:1600px;height:90px;display:flex;align-items:center;gap:10px;opacity:0}
+#wave i{flex:1;background:var(--tk-accent);border-radius:6px;height:20%}
+#wavelab{position:absolute;left:2920px;top:1500px;width:1600px;text-align:center;font:600 30px var(--tk-mono);color:#141414;opacity:0}
+#wavelab span{color:var(--tk-accent)}
 
-/* chat (generic agent UI) */
-.msgs{padding:30px 36px;display:flex;flex-direction:column;gap:20px}
-.me{align-self:flex-end;max-width:80%;background:var(--tk-ink);color:#fff;padding:14px 22px;border-radius:22px 22px 6px 22px;opacity:0}
-.ai{max-width:92%;opacity:0}
-.ai .who{font:600 17px var(--tk-sans);color:#8a877f;margin-bottom:6px;letter-spacing:.02em;text-transform:uppercase}
-.ai .read{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0 14px}
-.ai .read span{font:500 18px var(--tk-mono);background:#f1efe9;border:1px solid #e4e1d8;border-radius:8px;padding:4px 10px;color:#55524b;opacity:0}
-table.sb{border-collapse:collapse;width:100%;font-size:20px;margin-top:6px}
-table.sb th{text-align:left;font:600 15px var(--tk-sans);letter-spacing:.06em;text-transform:uppercase;color:#8a877f;padding:8px 10px;border-bottom:2px solid #e8e5dd}
-table.sb td{padding:9px 10px;border-bottom:1px solid #eeebe4;vertical-align:top}
-table.sb td:first-child{font-family:var(--tk-mono);font-size:18px;color:#6b6861;white-space:nowrap}
-table.sb tr{opacity:0}
-.ask{margin-top:14px;color:#55524b;opacity:0}
-.input{position:absolute;left:28px;right:28px;bottom:24px;height:72px;border:2px solid #e4e1d8;border-radius:18px;display:flex;align-items:center;padding:0 14px 0 24px;font-size:24px}
-.input .ph{color:#aaa}
-.input .send{margin-left:auto;width:48px;height:48px;border-radius:50%;background:var(--tk-ink);color:#fff;display:grid;place-items:center;font:700 24px var(--tk-sans)}
-.caret{display:inline-block;width:2px;height:30px;background:#333;margin-left:1px;opacity:0}
+.mini{position:absolute;top:620px;width:700px;height:442px;background:#000}
+.mini .scr{height:394px}
+#m1{left:4740px}#m2{left:5480px}#m3{left:6220px}
+.mlab{position:absolute;top:1090px;width:700px;text-align:center;font:600 28px var(--tk-sans);color:#141414;opacity:0}
+.mlab small{display:block;font:500 20px var(--tk-sans);color:#8a877f;margin-top:4px}
+#l1{left:4740px}#l2{left:5480px}#l3{left:6220px}
 
-/* review checklist */
-#checks{position:absolute;left:110px;top:470px;font:500 30px/1.25 var(--tk-sans);color:var(--tk-ink);z-index:41}
-#checks div{display:flex;align-items:center;gap:16px;margin-bottom:22px;opacity:0}
-#checks b{width:40px;height:40px;border-radius:50%;background:#1f9d55;color:#fff;display:grid;place-items:center;font-size:24px;flex:none}
-#chip{position:absolute;left:680px;top:925px;font:600 24px var(--tk-mono);background:var(--tk-ink);color:#fff;border-radius:999px;padding:12px 24px;opacity:0;z-index:20}
-#chip i{color:var(--tk-accent);font-style:normal}
+svg#wire{position:absolute;left:0;top:0;width:7000px;height:2000px;overflow:visible;pointer-events:none}
+svg#wire path{fill:none;stroke:var(--tk-accent);stroke-width:6;stroke-linecap:round;stroke-dasharray:2 16}
 
 /* captions */
-#c1,#c2{top:430px}
-#c3{top:70px}
-#c4,#c5{left:70px;top:200px}
-#c6{left:90px;top:300px}
+#c1{top:60px}
+#c2,#c3,#c4,#c5,#c6{left:90px;top:56px}
 
 /* end card on the orange wipe */
 #end{position:absolute;inset:0;z-index:51;display:flex;flex-direction:column;align-items:center;justify-content:center;visibility:hidden;color:var(--tk-ink)}
@@ -88,150 +78,129 @@ table.sb tr{opacity:0}
 
 <div class="tk-stage">
   <div class="tk-world">
-    <div class="tk-terminal" id="term" data-title="~/fzf"><div class="tk-term-body"></div></div>
-
-    <div class="tk-window" id="chat" data-title="Agent · ~/fzf">
-      <div class="msgs">
-        <div class="me" id="m1">make a launch video for this project</div>
-        <div class="ai" id="m2"><div class="who">Agent</div>
-          <div id="m2t">I read the README and the source, and took the colours from fzf's own default theme. Here's the plan:</div>
-          <div class="read"><span>README.md</span><span>src/tui/tui.go</span><span>src/options.go</span><span>shell/key-bindings.bash</span></div>
-          <table class="sb"><tr><th>Time</th><th>Beat</th><th>Caption</th></tr></table>
-          <div class="ask" id="ask">Approve, or tell me what to change.</div>
-        </div>
-        <div class="me" id="m3">approved</div>
-      </div>
-      <div class="input"><span id="typed"></span><i class="caret" id="caret"></i><span class="ph" id="ph">Ask anything</span><span class="send" id="send">↑</span></div>
-    </div>
-
-    <div class="tk-window" id="sheetw" data-title="trailerkit/out/sheet.png"><img src="assets/fzf-sheet.jpg" alt=""></div>
-
-    <div class="tk-window" id="player" data-title="trailerkit/out/video.mp4">
-      <div class="scr"><img src="assets/fzf-1.jpg" alt=""><img src="assets/fzf-2.jpg" alt=""><img src="assets/fzf-3.jpg" alt=""><img src="assets/fzf-4.jpg" alt=""><img src="assets/fzf-5.jpg" alt=""><img src="assets/fzf-6.jpg" alt="">
-        <div class="bar"><i id="prog"></i></div></div>
-    </div>
-    <div id="chip">video.mp4 <i>·</i> 27 s <i>·</i> music included</div>
+    <svg id="wire"><path id="w1" d=""/><path id="w2" d=""/><path id="w3" d=""/></svg>
+    <div class="card" id="files"><h4>Read from the repo</h4>
+      <div class="f"><b>✓</b>README.md</div><div class="f"><b>✓</b>src/tui/tui.go</div><div class="f"><b>✓</b>src/options.go</div><div class="f"><b>✓</b>shell/key-bindings.bash</div></div>
+    <div class="card" id="plan"><h4>storyboard.json</h4><table class="sb"><tr><th>Time</th><th>Beat</th><th>Caption</th></tr></table></div>
+    <div class="card" id="sheet"><img src="assets/fzf-sheet.jpg" alt=""></div>
+    <div class="tk-browser" id="player" data-url="trailerkit/out/video.mp4"><div class="scr">
+      <video id="vA" src="assets/clip-fzf-open.webm"></video><video id="vB" src="assets/clip-fzf-render.webm"></video></div></div>
+    <div id="wave"></div>
+    <div id="wavelab">generated score <span>·</span> nothing to license</div>
+    <div class="tk-window mini" id="m1" data-title="fzf"><div class="scr"><video id="v1" src="assets/clip-mont-fzf.webm"></video></div></div>
+    <div class="tk-window mini" id="m2" data-title="Uptime Kuma"><div class="scr"><video id="v2" src="assets/clip-mont-uk.webm"></video></div></div>
+    <div class="tk-window mini" id="m3" data-title="Dark Reader"><div class="scr"><video id="v3" src="assets/clip-mont-dr.webm"></video></div></div>
+    <div class="mlab" id="l1">fzf<small>a CLI</small></div>
+    <div class="mlab" id="l2">Uptime Kuma<small>a web app</small></div>
+    <div class="mlab" id="l3">Dark Reader<small>a browser extension</small></div>
   </div>
 
   <div class="tk-hud">
-    <div class="tk-caption lg center" id="c1"><span class="txt">You shipped it</span></div>
-    <div class="tk-caption lg center" id="c2"><span class="txt">Now it needs a video</span></div>
-    <svg id="editor" viewBox="0 0 300 170">
-      <rect x="6" y="6" width="288" height="158" rx="22" fill="#fff" stroke="#d9d5cb" stroke-width="4"/>
-      <rect x="34" y="38" width="150" height="20" rx="6" fill="#c9c4b8"/><rect x="70" y="74" width="180" height="20" rx="6" fill="#ff5a1f" opacity=".55"/>
-      <rect x="34" y="110" width="110" height="20" rx="6" fill="#c9c4b8"/><rect x="160" y="110" width="100" height="20" rx="6" fill="#c9c4b8"/>
-      <line x1="128" y1="20" x2="128" y2="150" stroke="#141414" stroke-width="4"/>
-      <path class="strike" id="strike" d="M24 150 L276 20"/>
-    </svg>
-    <div class="tk-caption sm center" id="c3"><span class="txt">Drop it into any repo</span></div>
-    <div class="tk-caption sm" id="c4"><span class="txt">Your agent</span><br><span class="txt">reads the code</span></div>
-    <div class="tk-caption sm" id="c5"><span class="txt">It checks</span><br><span class="txt">its own frames</span></div>
-    <div id="checks">
-      <div><b>✓</b>Nothing cut off</div><div><b>✓</b>No text overlaps</div><div><b>✓</b>Readable on a phone</div><div><b>✓</b>End card holds</div>
-    </div>
-    <div class="tk-caption sm" id="c6"><span class="txt">Out comes</span><br><span class="txt">the video</span></div>
+    <div class="tk-caption lg center" id="c1"><span class="txt">A coding agent made this</span></div>
+    <div class="tk-caption sm" id="c2"><span class="txt">It reads the repo and plans</span></div>
+    <div class="tk-caption sm" id="c3"><span class="txt">Checks its own frames</span></div>
+    <div class="tk-caption sm" id="c4"><span class="txt">Renders it, music included</span></div>
+    <div class="tk-caption sm" id="c5"><span class="txt">A CLI, a web app, an extension</span></div>
+    <div class="tk-caption sm" id="c6"><span class="txt">Your repo is next</span></div>
     <div id="end">
       <div class="lock"><svg id="endlogo"><use href="#logo"/></svg><div class="name" id="endname">trailerkit</div></div>
       <div class="tagline" id="endtag"><span class="txt">Launch videos from your codebase</span></div>
-      <div class="sm" id="endsm">trailerkit init · github.com/tayyab-ilyas/trailerkit</div>
-      <div class="tiny" id="endtiny">This video was made with trailerkit</div>
+      <div class="sm" id="endsm">github.com/tayyab-ilyas/trailerkit</div>
+      <div class="tiny" id="endtiny">This video was made with trailerkit · demos are unofficial</div>
     </div>
   </div>
 </div>
 
 <script>
+const BPM = 118;
 const reel = Trailerkit.create({
-  duration: 31,
-  score: { bpm: 96, key: 'D', sections: [{ at: 0, mood: 'tense' }, { at: 4.5, mood: 'lift' }, { at: 26, mood: 'resolve' }] },
+  duration: 30,
+  score: { bpm: BPM, key: 'D', sections: [{ at: 0, mood: 'build' }, { at: 4 * 60 / BPM * 2, mood: 'drive' }, { at: 4 * 60 / BPM * 12, mood: 'resolve' }] },
 });
-const { tl, sfx, camera, cursor, caption, title, type, blink, pop, appear, vanish, press, stream, draw, terminal, wipe, rect } = reel;
+const { tl, sfx, camera, caption, title, pop, appear, vanish, draw, clip, wipe, rect, bar, beat, onFrame } = reel;
 reel.backdrop();
 
 // rows of the real fzf storyboard (examples/fzf/storyboard.json)
 const PLAN = [['0–4.5', 'Problem', 'Where was that file again?'], ['4.5–11', 'Moment', 'Type a few letters'],
   ['11–16.5', 'Moment', 'See it before you open it'], ['16.5–22', 'Moment', 'Every command you ever ran'], ['22–27', 'End', '▌ fzf · A command-line fuzzy finder']];
-// the real output of `trailerkit init` (lib/init.mjs)
-const INIT = ['.claude/skills/trailerkit/SKILL.md', '.claude/skills/trailerkit/style.md', '.claude/skills/trailerkit/storyboard.md',
-  '.claude/skills/trailerkit/review.md', '.claude/skills/trailerkit/template.html', '.claude/skills/trailerkit/components.md',
-  '.claude/skills/trailerkit/page-contract.md', '.claude/skills/trailerkit/example.html', 'trailerkit/runtime/trailerkit.js',
-  'trailerkit/runtime/trailerkit.css', 'trailerkit/.gitignore'];
 
 reel.start(() => {
   const table = document.querySelector('table.sb');
-  const rows = PLAN.map((r) => { const tr = document.createElement('tr'); tr.innerHTML = r.map((c) => `<td>${c}</td>`).join(''); table.appendChild(tr); return tr; });
+  const rows = PLAN.map((r) => { const tr = document.createElement('tr'); tr.className = 'r'; tr.innerHTML = r.map((c) => `<td>${c}</td>`).join(''); table.appendChild(tr); return tr; });
+  const wave = document.querySelector('#wave'); const bars = [...Array(56)].map(() => wave.appendChild(document.createElement('i')));
+  onFrame((t) => bars.forEach((b, i) => { const k = Math.max(0, Math.sin(t * 7.4 + i * 0.6)) * 0.6 + Math.max(0, Math.sin(t * 3.1 + i * 0.23)) * 0.4; b.style.height = (14 + 86 * k) + '%'; }));
 
-  /* ===== 0–4.5 problem ===== */
-  caption('#c1', 0.25, 1.85, { enter: 'up', exit: 'up' });
-  caption('#c2', 2.35, 4.6, { enter: 'words', exit: 'up' });
-  appear('#editor', 2.7, { y: 20, dur: 0.5 });
-  draw('#strike', 3.35, 0.35, { ease: 'power2.in' }); sfx('fall', 3.35);
-  vanish('#editor', 4.25, { y: 10, dur: 0.3 });
-  sfx('swell', 0, { dur: 4 });
+  const F = rect('#files'), Pl = rect('#plan'), S = rect('#sheet'), P = rect('#player'), M = rect('#m2');
+  // the wire: files → plan → sheet → player
+  const mid = (r) => r.y + r.h / 2;
+  document.querySelector('#w1').setAttribute('d', `M${F.x + F.w} ${mid(F)} C ${F.x + F.w + 80} ${mid(F)}, ${Pl.x - 80} ${mid(Pl)}, ${Pl.x} ${mid(Pl)}`);
+  document.querySelector('#w2').setAttribute('d', `M${Pl.x + Pl.w} ${mid(Pl)} C ${Pl.x + Pl.w + 80} ${mid(Pl)}, ${S.x - 80} ${mid(S)}, ${S.x} ${mid(S)}`);
+  document.querySelector('#w3').setAttribute('d', `M${S.x + S.w} ${mid(S)} C ${S.x + S.w + 80} ${mid(S)}, ${P.x - 80} ${P.y + 474}, ${P.x} ${P.y + 474}`);
+  ['#w1', '#w2', '#w3'].forEach((w) => gsap.set(w, { opacity: 0 }));
 
-  /* ===== 4.5–9.5 init ===== */
-  appear('#term', 4.95, { y: 80, scale: 0.96, dur: 0.8, sound: 'whoosh' });
-  camera.move(4.9, 1.3, { x: 960, y: 610 }, { zoom: 1.03 });
-  const sh = terminal('#term');
-  const t1 = sh.cmd(5.45, 'trailerkit init', { dur: 0.75 });
-  sfx('click', t1 + 0.1);
-  const outEnd = sh.out(t1 + 0.35, [...INIT.map((p) => `<span class="tk-ok">created</span>   ${p}`), ' ',
-    '<span class="tk-dim">Next: ask your coding agent to "make a launch video for this project".</span>'], { stagger: 0.12 });
-  sfx('swell', t1 + 0.35, { dur: 1.6 });
-  caption('#c3', 5.9, 9.2, { enter: 'up', exit: 'up' });
+  const B2 = bar(2), B4 = bar(4), B6 = bar(6), B7 = bar(7), B9 = bar(9), B12 = bar(12);
 
-  /* ===== 9.5–15.5 the agent reads and plans ===== */
-  vanish('#term', 9.25, { y: -40, dur: 0.35 });
-  appear('#chat', 9.45, { y: 90, scale: 0.95, dur: 0.8, sound: 'whoosh' });
-  camera.move(9.3, 1.1, { x: 1180, y: 420 }, { zoom: 1.08 });
-  tl.set('#caret', { opacity: 1 }, 9.9);
-  const sent = type('#typed', 'make a launch video for this project', 10.0, { dur: 1.0, hide: '#ph' });
-  press('#send', sent + 0.15);
-  tl.set('#typed', { opacity: 0 }, sent + 0.2); tl.set('#ph', { display: 'inline' }, sent + 0.2); tl.set('#caret', { opacity: 0 }, sent + 0.2);
-  appear('#m1', sent + 0.25, { y: 20, dur: 0.35 }); sfx('pop', sent + 0.25);
-  appear('#m2', 11.7, { y: 14, dur: 0.3 });
-  stream('#m2t', 11.75, 0.9);
-  tl.fromTo('#m2 .read span', { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: 0.25, stagger: 0.12, ease: 'power2.out', immediateRender: false }, 12.3);
-  sfx('fly', 12.3);
-  rows.forEach((tr, i) => { tl.fromTo(tr, { opacity: 0, x: -12 }, { opacity: 1, x: 0, duration: 0.25, ease: 'power2.out', immediateRender: false }, 12.85 + i * 0.13); sfx('pop', 12.85 + i * 0.13, { soft: true }); });
-  tl.set(table.rows[0], { opacity: 1 }, 12.8);
-  appear('#ask', 13.6, { y: 8, dur: 0.3 });
-  camera.move(12.4, 1.4, { x: 1180, y: 640 }, { zoom: 1.12, ease: 'sine.inOut' });
-  appear('#m3', 14.6, { y: 20, dur: 0.35 }); sfx('pop', 14.6); sfx('rise', 14.7);
-  caption('#c4', 10.2, 15.0, { enter: 'up', exit: 'up' });
+  /* ===== bars 0–2: cold open, the fzf video fills the frame; the music builds ===== */
+  const vid = { x: P.cx, y: P.y + 48 + 450 };
+  camera.set(vid, { zoom: 1920 / 1600 });
+  tl.set('#vA', { opacity: 1 }, 0);
+  clip('#vA', 0, { from: 0, dur: B4 });
 
-  /* ===== 15.5–20.5 review ===== */
-  vanish('#chat', 15.2, { y: -50, dur: 0.35 });
-  appear('#sheetw', 15.5, { y: 90, scale: 0.95, dur: 0.8, sound: 'whoosh' });
-  camera.move(15.3, 1.0, { x: 960, y: 540 }, { zoom: 1.0 });
-  camera.move(16.4, 3.8, { x: 1080, y: 520 }, { zoom: 1.06, ease: 'sine.inOut' });
-  caption('#c5', 15.9, 20.2, { enter: 'left', exit: 'left' });
-  [...document.querySelectorAll('#checks div')].forEach((d, i) => {
-    const at = 16.9 + i * 0.5; tl.fromTo(d, { opacity: 0, x: -20 }, { opacity: 1, x: 0, duration: 0.3, ease: 'back.out(1.8)', immediateRender: false }, at); sfx('pop', at);
+  /* ===== bars 2–4: the drop; pull back, it's a player on the trailerkit canvas ===== */
+  camera.move(B2, 1.1, { x: P.cx - 700, y: P.cy + 60 }, { zoom: 0.62, ease: 'power3.out' });
+  sfx('whoosh', B2 - 0.1, { dur: 1.1 });
+  caption('#c1', B2 + 0.3, B4 - 0.35, { enter: 'up', exit: 'up' });
+
+  /* ===== bars 4–6: back to the start: what it read, and the plan ===== */
+  camera.move(B4, 0.8, { x: F.cx + 120, y: F.cy + 30 }, { zoom: 1.05, ease: 'power3.inOut' });
+  sfx('whoosh', B4 - 0.05, { dur: 0.8 });
+  document.querySelectorAll('#files .f').forEach((f, i) => { tl.fromTo(f, { opacity: 0, x: -14 }, { opacity: 1, x: 0, duration: 0.25, ease: 'power2.out', immediateRender: false }, beat(1 + i * 0.75, B4)); sfx('pop', beat(1 + i * 0.75, B4), { soft: true }); });
+  tl.set('#w1', { opacity: 1 }, beat(4, B4)); draw('#w1', beat(4, B4), 0.5); sfx('marker', beat(4, B4), { dur: 0.5 });
+  camera.move(beat(4, B4), 1.2, { x: Pl.cx, y: Pl.cy + 10 }, { zoom: 1.0, ease: 'power2.inOut' });
+  tl.set(table.rows[0], { opacity: 1 }, 0);
+  rows.forEach((tr, i) => { const at = beat(5 + i * 0.5, B4); tl.fromTo(tr, { opacity: 0, x: -10 }, { opacity: 1, x: 0, duration: 0.2, ease: 'power2.out', immediateRender: false }, at); });
+  caption('#c2', B4 + 0.3, B6 - 0.3, { enter: 'left', exit: 'left' });
+
+  /* ===== bar 6: review: cells light up on the beat ===== */
+  tl.set('#w2', { opacity: 1 }, B6 - 0.35); draw('#w2', B6 - 0.35, 0.45); sfx('marker', B6 - 0.35, { dur: 0.45 });
+  camera.move(B6 - 0.3, 0.8, { x: S.cx - 120, y: S.cy }, { zoom: 1.08, ease: 'power3.inOut' });
+  const img = document.querySelector('#sheet img'), cw = (S.w - 40) / 3, ch = cw * 1080 / 1920;
+  [[1, 1], [2, 0], [3, 2], [4, 1]].forEach(([r, c], i) => {
+    const h = document.createElement('div'); h.className = 'hit'; h.innerHTML = '<i>✓</i>';
+    Object.assign(h.style, { left: 20 + c * cw + 'px', top: 20 + r * ch + 'px', width: cw + 'px', height: ch + 'px' });
+    document.querySelector('#sheet').appendChild(h);
+    const at = beat(1 + i, B6); tl.fromTo(h, { opacity: 0, scale: 1.08 }, { opacity: 1, scale: 1, duration: 0.18, ease: 'back.out(2)', immediateRender: false }, at); sfx('pop', at);
   });
-  sfx('rise', 18.6, { up: 1 });
-  tl.to('#checks div', { opacity: 0, duration: 0.3, stagger: 0.04 }, 20.0);
+  caption('#c3', B6 + 0.05, B7 + 0.25, { enter: 'up', exit: 'up' });
 
-  /* ===== 20.5–26 the finished video ===== */
-  vanish('#sheetw', 20.25, { y: -50, dur: 0.35 });
-  appear('#player', 20.45, { y: 90, scale: 0.95, dur: 0.8, sound: 'whoosh' });
-  camera.move(20.3, 1.0, { x: 1080, y: 560 }, { zoom: 1.04 });
-  const imgs = [...document.querySelectorAll('#player .scr img')], step = 0.82, start = 20.75;
-  imgs.forEach((im, i) => { const at = start + i * step; tl.set(im, { opacity: 1 }, at); if (i) tl.set(imgs[i - 1], { opacity: 0 }, at + 0.01); });
-  tl.fromTo('#prog', { scaleX: 0 }, { scaleX: 1, duration: step * imgs.length, ease: 'none', immediateRender: false }, start);
-  pop('#chip', 21.4);
-  camera.move(21.4, 4.2, { x: 1100, y: 560 }, { zoom: 1.12, ease: 'sine.inOut' });
-  caption('#c6', 20.9, 25.6, { enter: 'up', exit: 'up' });
+  /* ===== bars 7–9: the loop closes on the player; music included ===== */
+  tl.set('#w3', { opacity: 1 }, B7 - 0.3); draw('#w3', B7 - 0.3, 0.45); sfx('marker', B7 - 0.3, { dur: 0.45 });
+  camera.move(B7 - 0.2, 0.9, { x: P.cx, y: P.cy + 10 }, { zoom: 0.8, ease: 'power3.inOut' });
+  tl.set('#vA', { opacity: 0 }, B7); tl.set('#vB', { opacity: 1 }, B7);
+  clip('#vB', B7, { from: 0, dur: B9 - B7 });
+  appear('#wave', B7 + 0.3, { y: 20, dur: 0.4 }); appear('#wavelab', B7 + 0.6, { y: 12, dur: 0.4 });
+  caption('#c4', B7 + 0.35, B9 - 0.3, { enter: 'left', exit: 'left' });
 
-  /* ===== 26–31 end card ===== */
-  wipe(25.85);
-  tl.set('#end', { visibility: 'visible' }, 26.45);
-  tl.fromTo('#endlogo', { opacity: 0, scale: 0.6, rotate: -8 }, { opacity: 1, scale: 1, rotate: 0, duration: 0.7, ease: 'back.out(1.8)', immediateRender: false }, 26.5);
-  title('#endname', 26.6, { enter: 'up', dur: 0.9 });
-  title('#endtag', 27.3, { enter: 'words' });
-  appear('#endsm', 28.0, { y: 16 });
-  appear('#endtiny', 28.4, { y: 10 });
-  tl.fromTo('#end', { scale: 1 }, { scale: 1.035, duration: 4.5, ease: 'sine.inOut', immediateRender: false }, 26.45);
-  sfx('chime', 26.6);
+  /* ===== bars 9–12: three real videos ===== */
+  camera.move(B9, 0.8, { x: M.cx, y: M.cy + 90 }, { zoom: 0.86, ease: 'power3.inOut' });
+  sfx('whoosh', B9 - 0.05, { dur: 0.8 });
+  ['#v1', '#v2', '#v3'].forEach((v, i) => { tl.set(v, { opacity: 1 }, B9); clip(v, B9, { from: 0, dur: B12 - B9 }); });
+  ['#m1', '#m2', '#m3'].forEach((m, i) => appear(m, B9 + i * 0.12, { y: 60, dur: 0.5 }));
+  ['#l1', '#l2', '#l3'].forEach((l, i) => appear(l, beat(2 + i, B9), { y: 14, dur: 0.35 }));
+  caption('#c5', B9 + 0.4, bar(10.5) + 0.2, { enter: 'up', exit: 'up' });
+  caption('#c6', bar(10.5) + 0.5, B12 - 0.1, { enter: 'words', exit: 'up' });
+  camera.move(B9 + 0.9, B12 - B9 - 1, { x: M.cx, y: M.cy + 70 }, { zoom: 0.9, ease: 'sine.inOut' });
+
+  /* ===== bar 12: end card on the downbeat ===== */
+  wipe(B12 - 0.55, { dur: 0.6 });
+  tl.set('#end', { visibility: 'visible' }, B12 + 0.05);
+  tl.fromTo('#endlogo', { opacity: 0, scale: 0.6, rotate: -8 }, { opacity: 1, scale: 1, rotate: 0, duration: 0.7, ease: 'back.out(1.8)', immediateRender: false }, B12 + 0.1);
+  title('#endname', B12 + 0.2, { enter: 'up', dur: 0.9 });
+  title('#endtag', beat(2, B12), { enter: 'words' });
+  appear('#endsm', beat(4, B12), { y: 16 });
+  appear('#endtiny', beat(5, B12), { y: 10 });
+  tl.fromTo('#end', { scale: 1 }, { scale: 1.035, duration: 30 - B12, ease: 'sine.inOut', immediateRender: false }, B12);
+  sfx('chime', B12 + 0.1);
 });
 </script>
 </body>

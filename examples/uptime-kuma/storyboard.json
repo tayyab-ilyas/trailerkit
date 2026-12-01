@@ -1,0 +1,41 @@
+{
+  "product": {
+    "name": "Uptime Kuma",
+    "promise": "Know the moment your site goes down, on a monitor you host yourself",
+    "audience": "Developers and small teams running their own services",
+    "surface": "web",
+    "evidence": [
+      "README.md: 'Uptime Kuma is an easy-to-use self-hosted monitoring tool'",
+      "README.md Features: '20-second intervals', 'Notifications via … 90+ notification services', 'Multiple status pages', 'Ping chart'",
+      "README.md Docker Compose: docker compose up -d, then http://localhost:3001",
+      "src/assets/vars.scss: dark theme colours, primary #5cdd8b, danger #dc3545",
+      "src/components/HeartbeatBar.vue: pill-shaped beats 10x30 px; src/pages/DashboardHome.vue: Quick Stats Up/Down/Maintenance/Unknown"
+    ]
+  },
+  "brand": {
+    "ink": "#b1b8c0", "paper": "#0d1117", "accent": "#5cdd8b",
+    "display": "Inter", "ui": "system-ui (the app uses the system font stack)",
+    "logo": "not used: an unofficial demo shows the name as a wordmark only"
+  },
+  "format": { "width": 1920, "height": 1080, "duration": 24 },
+  "music": { "mode": "generate", "bpm": 96, "key": "E" },
+  "beats": [
+    { "at": 0, "end": 4.2, "role": "problem", "mood": "tense",
+      "caption": "Down for an hour, unnoticed",
+      "shows": "a browser on api.example.com shows a plain '502 Bad Gateway' page; the clock in the corner ticks from 02:14 to 03:16" },
+    { "at": 4.2, "end": 10, "role": "moment", "mood": "lift",
+      "caption": "Checked every 20 seconds",
+      "shows": "the Uptime Kuma dashboard (localhost:3001): six monitors with green uptime pills and heartbeat bars; new green beats arrive (time-lapse); Quick Stats Up 6, Down 0",
+      "camera": "zoom 1.4 on the monitor list and its heartbeat bars" },
+    { "at": 10, "end": 15.5, "role": "moment", "mood": "lift",
+      "caption": "Know the moment it breaks",
+      "shows": "the 'api' monitor's newest beat turns red, its pill drops to 98.6%, Quick Stats flips to Down 1 in red; a notification card pops: 'api is down. Notification sent.'",
+      "camera": "push in on the red beat, then the card" },
+    { "at": 15.5, "end": 20, "role": "proof", "mood": "lift",
+      "caption": "Tell users with a status page",
+      "shows": "a public status page (status.example.com) lists the services with their bars; the 'API' row goes from 'Degraded' to 'Operational' as a green beat lands",
+      "camera": "pull back to the whole page" },
+    { "at": 20, "end": 24, "role": "end", "mood": "resolve",
+      "shows": "green wipe to end card: 'Uptime Kuma' wordmark, 'Easy self-hosted monitoring', 'docker compose up -d · github.com/louislam/uptime-kuma', 'Unofficial demo · made with trailerkit'" }
+  ]
+}

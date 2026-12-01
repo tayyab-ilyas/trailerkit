@@ -1,0 +1,40 @@
+{
+  "product": {
+    "name": "Dark Reader",
+    "promise": "A dark mode for every website, to reduce eyestrain",
+    "audience": "People who read on the web, especially at night",
+    "surface": "extension",
+    "evidence": [
+      "README.md: 'Dark Reader analyzes web pages and aims to reduce eyestrain while browsing the web'",
+      "README.md: 'open-source MIT-licensed browser extension … customizable in many ways throughout the UI'",
+      "src/ui/theme.less: popup colours #141e24 / #53a1b3 / #316e7d, headings #e96c4c, Open Sans",
+      "src/ui/popup/main-page/app-switch.tsx: On / Auto / Off; src/defaults.ts: brightness 100, contrast 100, dark scheme #181a1b / #e8e6e3"
+    ]
+  },
+  "brand": {
+    "ink": "#e8e6e3", "paper": "#141e24", "accent": "#e96c4c",
+    "display": "Inter", "ui": "Open Sans",
+    "logo": "not used: an unofficial demo shows the name as a wordmark only"
+  },
+  "format": { "width": 1920, "height": 1080, "duration": 23 },
+  "music": { "mode": "generate", "bpm": 92, "key": "Bb" },
+  "beats": [
+    { "at": 0, "end": 4, "role": "problem", "mood": "tense",
+      "caption": "Late night, bright white page",
+      "shows": "a browser with a long white article (fictional reading site) glowing in a dark room; the screen edges bloom slightly" },
+    { "at": 4, "end": 9.5, "role": "moment", "mood": "lift",
+      "caption": "One switch",
+      "shows": "the cursor clicks the extension icon; the Dark Reader popup opens; the switch moves from Off to On and the page turns dark (#181a1b, #e8e6e3) in a sweep",
+      "camera": "zoom 1.5 on the popup, then pull back to the page" },
+    { "at": 9.5, "end": 14.5, "role": "moment", "mood": "lift",
+      "caption": "Tuned to your eyes",
+      "shows": "the brightness slider eases from 100 to 90 and contrast from 100 to 110; the page follows",
+      "camera": "zoom 1.4 on the sliders" },
+    { "at": 14.5, "end": 18.5, "role": "proof", "mood": "lift",
+      "caption": "Every site you open",
+      "shows": "the address bar changes to a second fictional site (a docs page); it opens already dark",
+      "camera": "pull back to the whole browser" },
+    { "at": 18.5, "end": 23, "role": "end", "mood": "resolve",
+      "shows": "dark wipe to end card: 'Dark Reader' wordmark, 'A dark mode for every website', 'Open source · github.com/darkreader/darkreader', 'Unofficial demo · made with trailerkit'" }
+  ]
+}

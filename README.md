@@ -4,11 +4,11 @@ Drop it into any project and get a launch video.
 
 [![trailerkit's own launch video, made with trailerkit](docs/media/trailerkit-promo.gif)](docs/media/trailerkit-promo.mp4)
 
-**[▶ Watch the 31-second launch video, with sound](docs/media/trailerkit-promo.mp4).** It was made with trailerkit, and it shows a real run: the skill making a video for [fzf](https://github.com/junegunn/fzf) (an unofficial demo) from that repo's README and source. Both videos are in [examples/](examples/).
+**[▶ Watch the 30-second launch video, with sound](docs/media/trailerkit-promo.mp4).** It was made with trailerkit, and everything in it is real output: the skill's videos for three open-source projects, a CLI ([fzf](examples/fzf)), a web app ([Uptime Kuma](examples/uptime-kuma)) and a browser extension ([Dark Reader](examples/darkreader)), each built from that repo's README and source (unofficial demos).
 
 A trailerkit video is one HTML page: your product's UI rebuilt with its real styles, animated on a timeline, with a soundtrack synthesized in code (nothing to license). The renderer seeks that page frame by frame in a headless browser and encodes an MP4, so the output is identical on every machine and never drops frames.
 
-> Status: early. The renderer, the building blocks and the agent skill work, and the skill has made two real videos (below). Next: publishing to npm.
+> Status: early. The renderer, the building blocks and the agent skill work, and the skill has made real videos for three projects (above). Next: publishing to npm.
 
 ## Make a video for your project
 
@@ -73,7 +73,7 @@ A page talks to the renderer through `window.trailerkit`; see [docs/page-contrac
 2. Building blocks: camera, cursor, captions, typing, terminal and browser frames, transitions, sound effects and a sectioned score. ✅ See [docs/components.md](docs/components.md).
    - Port the Margin Notes example onto the blocks.
 3. Agent skill: scan the project → storyboard → build the page → snap, review, fix → render. ✅ (`trailerkit init`, `snap --storyboard`)
-4. Prove it on projects other than the first example. ✅ fzf ([examples/fzf](examples/fzf)) and trailerkit itself ([examples/trailerkit](examples/trailerkit)).
+4. Prove it on projects other than the first example. ✅ fzf, Uptime Kuma and Dark Reader (in [examples/](examples/)), and trailerkit's own promo ([examples/trailerkit](examples/trailerkit)).
 5. Publish `trailerkit` to npm.
 6. Bundle GSAP and fonts so renders work offline.
 
@@ -81,4 +81,4 @@ A page talks to the renderer through `window.trailerkit`; see [docs/page-contrac
 
 MIT, see [LICENSE](LICENSE). The text-motion helpers are adapted from [Bang Motion](https://github.com/bangtutorial/bang-motion) (MIT); see [NOTICE](NOTICE).
 
-The fzf example is an unofficial demo of [junegunn/fzf](https://github.com/junegunn/fzf) (MIT); it is not affiliated with or endorsed by the fzf project.
+The fzf, Uptime Kuma and Dark Reader examples are unofficial demos of [junegunn/fzf](https://github.com/junegunn/fzf), [louislam/uptime-kuma](https://github.com/louislam/uptime-kuma) and [darkreader/darkreader](https://github.com/darkreader/darkreader) (all MIT). They are not affiliated with or endorsed by those projects.

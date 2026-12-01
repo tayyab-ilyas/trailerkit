@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dark Reader launch video (unofficial demo, made with trailerkit)</title>
+<!--
+  Made with trailerkit. Plan: storyboard.json in this folder.
+  Unofficial demo of Dark Reader (github.com/darkreader/darkreader, MIT). Popup colours from
+  src/ui/theme.less, On/Auto/Off from src/ui/popup/main-page/app-switch.tsx, the dark scheme
+  #181a1b / #e8e6e3 and brightness/contrast 100 from src/defaults.ts. The sites and articles
+  are fictional sample content.
+  Preview: open this file in a browser (?debug=1 adds a scrub bar, H toggles it).
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700&family=Open+Sans:wght@400;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../runtime/trailerkit.css">
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+<script src="../../runtime/trailerkit.js"></script>
+<style>
+/* 1. Theme: a dark room; Dark Reader's popup palette (src/ui/theme.less) */
+.tk-stage{--tk-paper:#07080a;--tk-ink:#e8e6e3;--tk-accent:#e96c4c;--tk-pocket:rgba(7,8,10,.92);
+  --tk-glow-1:rgba(255,255,255,.05);--tk-glow-2:rgba(233,108,76,.06);
+  --tk-sans:"Inter",system-ui,sans-serif;--tk-display:"Inter",system-ui,sans-serif;
+  --dr-back:#141e24;--dr-fore:#53a1b3;--dr-hover:#193945;--dr-active:#316e7d;--dr-border:#316e7d;--dr-head:#e96c4c}
+.tk-caption{font-weight:600;letter-spacing:-.03em}
+
+/* 2. Browser */
+#br{left:210px;top:120px;width:1500px;height:840px;background:#fff;box-shadow:0 0 0 1px rgba(255,255,255,.1),0 0 180px 50px rgba(255,255,255,.22)}
+#br .tk-chrome{background:#e9e9ec;border-color:#d4d4d8}
+#br .tk-url{width:62%;text-align:left;padding-left:22px}
+#ext{position:absolute;right:20px;top:9px;width:30px;height:30px;border-radius:8px;display:grid;place-items:center;background:#d7d7dc}
+#ext svg{width:18px;height:18px}
+.vp{position:absolute;left:0;right:0;top:48px;bottom:0;overflow:hidden}
+
+/* the article, light and dark (Dark Reader's default dark scheme) */
+.pg{position:absolute;inset:0;--bg:#fff;--fg:#1b1b1b;--mu:#6b6b6b;--ru:#e5e5e5;--ln:#1a5fb4;background:var(--bg);color:var(--fg)}
+.pg.dark{--bg:#181a1b;--fg:#e8e6e3;--mu:#a8a095;--ru:#3a3e41;--ln:#3391ff;clip-path:inset(0 0 100% 0)}
+.site{height:74px;border-bottom:1px solid var(--ru);display:flex;align-items:center;padding:0 70px;gap:34px;font:600 20px "Inter",sans-serif;color:var(--mu)}
+.site b{font:700 28px "Source Serif 4",serif;color:var(--fg);margin-right:auto}
+.art{width:900px;margin:44px auto 0;font:25px/1.65 "Source Serif 4",Georgia,serif}
+.art h1{font:700 58px/1.1 "Source Serif 4",serif;margin:0 0 14px;letter-spacing:-.01em}
+.art .by{font:500 18px "Inter",sans-serif;color:var(--mu);margin-bottom:30px;padding-bottom:22px;border-bottom:1px solid var(--ru)}
+.art p{margin:0 0 22px}
+.art a{color:var(--ln)}
+.art blockquote{margin:30px 0;padding-left:24px;border-left:4px solid var(--ln);font-style:italic;color:var(--mu)}
+
+/* second site: docs, already dark */
+#docs{opacity:0;--bg:#181a1b;--fg:#e8e6e3;--mu:#a8a095;--ru:#3a3e41;--ln:#3391ff;clip-path:none;display:flex}
+#docs .nav{width:300px;border-right:1px solid var(--ru);padding:34px 30px;font:500 20px/2.1 "Inter",sans-serif;color:var(--mu)}
+#docs .nav b{color:var(--fg)}
+#docs .main{flex:1;padding:40px 70px;font:22px/1.6 "Inter",sans-serif}
+#docs h1{font:700 48px "Inter",sans-serif;margin:0 0 18px}
+#docs pre{background:#202324;border:1px solid var(--ru);border-radius:12px;padding:18px 22px;font:20px "JetBrains Mono",monospace;color:#c8c3bc}
+
+/* 3. Dark Reader popup, rebuilt at 2x (src/ui/popup) */
+#pop{position:absolute;width:500px;background:var(--dr-back);color:var(--dr-fore);font:20px/1.3 "Open Sans",sans-serif;border:2px solid var(--dr-border);
+  border-radius:6px;padding:22px;opacity:0;z-index:10;box-shadow:0 30px 70px rgba(0,0,0,.45);transform-origin:90% 0}
+.ctl{border:2px solid var(--dr-border);border-radius:4px;height:52px;display:flex;align-items:center;justify-content:center;font-weight:600}
+.row{display:flex;gap:12px;margin-bottom:16px}
+.site-t{flex:1}
+.seg{display:flex;flex:1.3;position:relative;padding:0}
+.seg span{flex:1;text-align:center;color:var(--dr-active);position:relative;z-index:1}
+.seg span.on{color:#fff}
+.seg .knob{position:absolute;top:0;bottom:0;width:33.33%;left:66.66%;background:var(--dr-active)}
+.sec{font:700 18px "Open Sans",sans-serif;color:var(--dr-head);text-transform:uppercase;letter-spacing:.06em;margin:20px 0 12px}
+.modes{display:flex;gap:12px;margin-bottom:18px}
+.modes .ctl{flex:1}
+.modes .ctl.act{background:var(--dr-active);color:#fff}
+.sl{margin-bottom:18px}
+.sl .lab{display:flex;justify-content:space-between;margin-bottom:8px}
+.sl .lab b{color:#fff;font-weight:600}
+.track{height:12px;border:2px solid var(--dr-border);border-radius:2px;position:relative}
+.track .fill{position:absolute;left:0;top:0;bottom:0;background:var(--dr-active)}
+.track .th{position:absolute;top:-10px;width:12px;height:28px;margin-left:-6px;background:#fff;border-radius:2px}
+.foot{display:flex;justify-content:space-between;margin-top:8px;color:var(--dr-active);font-weight:600}
+
+/* 4. Captions */
+#c1{top:520px}
+#c2,#c3,#c4{left:110px;top:22px}
+
+/* 5. End card */
+#end{position:absolute;inset:0;z-index:51;display:flex;flex-direction:column;align-items:center;justify-content:center;visibility:hidden;color:#e8e6e3}
+#end .name{font:700 150px/1 var(--tk-sans);letter-spacing:-.04em}
+#end .tagline{margin-top:30px;font:600 58px var(--tk-sans);letter-spacing:-.02em;color:#e96c4c}
+#end .sm{margin-top:40px;font:500 30px "JetBrains Mono",monospace;color:#c8c3bc}
+#end .tiny{margin-top:26px;font:600 26px var(--tk-sans);color:#a8a095}
+</style>
+</head>
+<body>
+<div class="tk-stage dark">
+  <div class="tk-world">
+    <div class="tk-browser" id="br" data-url="fieldnotes.example/how-cities-learned-to-sleep">
+      <div class="vp">
+        <div class="pg" id="light">
+          <div class="site"><b>Field Notes</b><span>Essays</span><span>Archive</span><span>About</span></div>
+          <div class="art">
+            <h1>How cities learned to sleep</h1>
+            <div class="by">A long read · 14 min</div>
+            <p>For most of history, a city at night was a dark place. Streets emptied at sunset, shutters closed, and the only light came from a few lamps and the moon.</p>
+            <p>Then came gas, then electricity, and within a lifetime the night was lit from end to end. We gained hours, and we lost the dark.</p>
+            <blockquote>The brightest room in the house is now the one in your hand.</blockquote>
+            <p>Planners are starting to ask a different question: not how much light a street needs, but how little. <a>Some districts</a> now dim after midnight.</p>
+          </div>
+        </div>
+        <div class="pg dark" id="dark"></div>
+        <div class="pg" id="docs">
+          <div class="nav"><b>Getting started</b><br>Installation<br>Configuration<br>Commands<br>Plugins<br>FAQ</div>
+          <div class="main"><h1>Getting started</h1><p>Install the CLI, then create a config file in your project's root.</p>
+            <pre>$ install the-tool
+$ the-tool init</pre><p>Run <a>the-tool --help</a> to see every command.</p></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="pop">
+      <div class="row"><div class="ctl site-t">fieldnotes.example</div>
+        <div class="ctl seg" id="seg"><i class="knob" id="knob"></i><span id="sOn">On</span><span>Auto</span><span class="on" id="sOff">Off</span></div></div>
+      <div class="sec">Theme</div>
+      <div class="modes"><div class="ctl">Light</div><div class="ctl act">Dark</div></div>
+      <div class="sl"><div class="lab">Brightness<b id="vb">100%</b></div><div class="track" id="tb"><i class="fill" id="fb"></i><i class="th" id="hb"></i></div></div>
+      <div class="sl"><div class="lab">Contrast<b id="vc">100%</b></div><div class="track" id="tc"><i class="fill" id="fc"></i><i class="th" id="hc"></i></div></div>
+      <div class="foot"><span>Settings</span><span>Dev tools</span></div>
+    </div>
+  </div>
+
+  <div class="tk-hud">
+    <div class="tk-caption lg center" id="c1"><span class="txt">Late night, bright white page</span></div>
+    <div class="tk-caption sm" id="c2"><span class="txt">One switch</span></div>
+    <div class="tk-caption sm" id="c3"><span class="txt">Tuned to your eyes</span></div>
+    <div class="tk-caption sm" id="c4"><span class="txt">Every site you open</span></div>
+    <div id="end">
+      <div class="name" id="endname">Dark Reader</div>
+      <div class="tagline" id="endtag"><span class="txt">A dark mode for every website</span></div>
+      <div class="sm" id="endsm">Open source · github.com/darkreader/darkreader</div>
+      <div class="tiny" id="endtiny">Unofficial demo · made with trailerkit</div>
+    </div>
+  </div>
+</div>
+
+<script>
+const reel = Trailerkit.create({
+  duration: 23,
+  score: { bpm: 92, key: 'Bb', sections: [{ at: 0, mood: 'tense' }, { at: 4, mood: 'lift' }, { at: 18.5, mood: 'resolve' }] },
+});
+const { tl, sfx, camera, cursor, caption, title, text, type, pop, appear, vanish, press, wipe, rect } = reel;
+reel.backdrop({ grain: 0.04 });
+
+// slider positions on Dark Reader's 50–150 range
+const pos = (v) => ((v - 50) / 100) * 100 + '%';
+function slider(fill, thumb, label, at, dur, from, to) {
+  const o = { v: from }, f = document.querySelector(fill), h = document.querySelector(thumb), l = document.querySelector(label);
+  const draw = () => { f.style.width = pos(o.v); h.style.left = pos(o.v); l.textContent = Math.round(o.v) + '%'; };
+  draw();
+  tl.fromTo(o, { v: from }, { v: to, duration: dur, ease: 'power1.inOut', immediateRender: false, onUpdate: draw }, at);
+}
+
+reel.start(() => {
+  // the dark copy of the article (what Dark Reader generates), and the extension button
+  const dark = document.querySelector('#dark'); dark.innerHTML = document.querySelector('#light').innerHTML;
+  const chrome = document.querySelector('#br .tk-chrome'), ext = document.createElement('span'); ext.id = 'ext';
+  ext.innerHTML = '<svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" fill="#3f3f46"/></svg>';
+  chrome.appendChild(ext);
+  // a second address for the "every site" beat
+  const url1 = chrome.querySelector('.tk-url'), url2 = document.createElement('span');
+  url2.className = 'tk-url'; url2.id = 'url2'; url2.style.display = 'none'; chrome.insertBefore(url2, ext);
+
+  const B = rect('#br'), E = rect('#ext');
+  const P = document.querySelector('#pop'); gsap.set(P, { left: E.x + E.w - 500, top: E.y + E.h + 10 });
+  const popR = rect('#pop');
+
+  /* ===== 0–4 problem ===== */
+  camera.set({ x: B.cx, y: B.cy }, { zoom: 1 });
+  camera.move(0.2, 3.8, { x: B.cx, y: B.cy - 10 }, { zoom: 1.05, ease: 'sine.inOut' });
+  caption('#c1', 0.5, 3.8, { enter: 'up', exit: 'up' });
+  sfx('swell', 0, { dur: 3.6 });
+
+  /* ===== 4–9.5 one switch ===== */
+  cursor.place(0, { x: B.cx, y: B.cy + 120 });
+  cursor.show(4.0);
+  camera.move(4.1, 1.1, { x: popR.cx - 140, y: popR.cy - 120 }, { zoom: 1.4 });
+  cursor.move(4.2, 0.8, '#ext');
+  cursor.click(5.1, '#ext');
+  pop('#pop', 5.2);
+  const on = rect('#sOn');
+  cursor.move(5.6, 0.7, '#sOn');
+  cursor.click(6.45, '#sOn');
+  tl.to('#knob', { left: '0%', duration: 0.25, ease: 'power2.out' }, 6.5);
+  tl.set('#sOn', { color: '#fff' }, 6.55); tl.set('#sOff', { color: '#316e7d' }, 6.55);
+  tl.fromTo('#dark', { clipPath: 'inset(0 0 100% 0)' }, { clipPath: 'inset(0 0 0% 0)', duration: 0.8, ease: 'power2.inOut', immediateRender: false }, 6.65);
+  sfx('whoosh', 6.6, { dur: 0.9 });
+  tl.to('#br', { boxShadow: '0 0 0 1px rgba(255,255,255,.08), 0 0 60px 0px rgba(255,255,255,0)', duration: 0.9 }, 6.65);
+  camera.move(7.1, 1.2, { x: B.cx + 120, y: B.cy }, { zoom: 1.0 });
+  caption('#c2', 7.4, 9.3, { enter: 'up', exit: 'up' });
+
+  /* ===== 9.5–14.5 tuned ===== */
+  slider('#fb', '#hb', '#vb', 0, 0.001, 100, 100); slider('#fc', '#hc', '#vc', 0, 0.001, 100, 100);
+  const tb = rect('#tb'), tc = rect('#tc');
+  camera.move(9.4, 1.0, { x: tb.cx + 60, y: tb.cy - 40 }, { zoom: 1.55 });
+  cursor.move(9.6, 0.7, { x: tb.x + tb.w * 0.5, y: tb.cy });
+  slider('#fb', '#hb', '#vb', 10.5, 0.8, 100, 90);
+  cursor.move(10.5, 0.8, { x: tb.x + tb.w * 0.4, y: tb.cy }, { ease: 'power1.inOut' });
+  tl.to('#dark', { filter: 'brightness(0.9)', duration: 0.8, ease: 'power1.inOut' }, 10.5);
+  cursor.move(11.5, 0.6, { x: tc.x + tc.w * 0.5, y: tc.cy });
+  slider('#fc', '#hc', '#vc', 12.2, 0.8, 100, 110);
+  cursor.move(12.2, 0.8, { x: tc.x + tc.w * 0.6, y: tc.cy }, { ease: 'power1.inOut' });
+  tl.to('#dark', { filter: 'brightness(0.9) contrast(1.1)', duration: 0.8, ease: 'power1.inOut' }, 12.2);
+  sfx('key', 10.5); sfx('key', 12.2);
+  caption('#c3', 9.9, 14.0, { enter: 'left', exit: 'left' });
+  camera.move(13.1, 1.1, { x: B.cx + 100, y: B.cy }, { zoom: 1.0 });
+
+  /* ===== 14.5–18.5 every site ===== */
+  vanish('#pop', 14.2, { y: -10, dur: 0.25 });
+  const U = rect(url1);
+  camera.move(14.3, 0.9, { x: U.cx, y: U.cy + 200 }, { zoom: 1.5 });
+  cursor.move(14.4, 0.6, { x: U.x + 160, y: U.cy });
+  cursor.click(15.05, { x: U.x + 160, y: U.cy });
+  tl.set(url1, { display: 'none' }, 15.15); tl.set('#url2', { display: 'block' }, 15.15);
+  const typed = type('#url2', 'docs.example/getting-started', 15.2, { dur: 0.75 });
+  sfx('click', typed + 0.1);
+  tl.fromTo('#docs', { opacity: 0 }, { opacity: 1, duration: 0.3, immediateRender: false }, typed + 0.25);
+  cursor.hide(typed + 0.2);
+  camera.move(typed + 0.2, 1.2, { x: B.cx, y: B.cy }, { zoom: 1.02 });
+  caption('#c4', 15.9, 18.3, { enter: 'up', exit: 'up' });
+
+  /* ===== 18.5–23 end card ===== */
+  wipe(18.4, { color: '#181a1b' });
+  tl.set('#end', { visibility: 'visible' }, 19.0);
+  title('#endname', 19.1, { enter: 'up', dur: 0.9 });
+  title('#endtag', 19.9, { enter: 'words' });
+  appear('#endsm', 20.6, { y: 16 });
+  appear('#endtiny', 21.0, { y: 10 });
+  tl.fromTo('#end', { scale: 1 }, { scale: 1.035, duration: 4, ease: 'sine.inOut', immediateRender: false }, 19.0);
+  sfx('chime', 19.1);
+});
+</script>
+</body>
+</html>

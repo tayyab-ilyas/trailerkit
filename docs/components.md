@@ -64,6 +64,7 @@ Both files are classic scripts, not modules, so the page also works when opened 
 | `caption(el, at, out, {enter, exit, pocket})` | A line on the hud. `enter`: `up` `left` `right` `words` `fade`. `exit`: `up` `down` `left` `fade`. `out = null` keeps it. Text in `.txt` spans animates; icons and other children just appear. A soft paper "pocket" keeps it readable over busy UI (`pocket: false` to drop it). |
 | `title(el, at, {enter})` | Same motion for any element, without a pocket, and it stays. |
 | `type(el, text, at, {dur, cps, hide})` | Types text with key sounds; `hide` hides a placeholder. Returns the end time. |
+| `text(el, at, value)` | Changes an element's text at `at` (a status, a count, a label); scrubbing back restores it. GSAP's `tl.set` can't do this. |
 | `blink(el, at, until)` | Blinks a caret. |
 | `stream(el, at, dur)` | Reveals the element's words one by one, like a streamed AI answer. |
 | `count(el, at, dur, from, to, {format})` | Counts a number up. |

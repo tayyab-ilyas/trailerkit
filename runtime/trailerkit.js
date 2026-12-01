@@ -173,6 +173,11 @@
       if (sound) for (let k = 0; k < text.length; k++) if (text[k] !== ' ') sfx('key', at + (k * dur) / text.length, { k });
       return at + dur;
     }
+    /** Change an element's text at `at` (a status, a number, a label). Scrubbing back restores it. */
+    function text(target, at, value) {
+      const e = $(target), before = e.textContent, o = { p: 0 };
+      tl.fromTo(o, { p: 0 }, { p: 1, duration: 0.001, immediateRender: false, onUpdate() { e.textContent = o.p >= 1 ? value : before; } }, at);
+    }
     /** Blink an element (a text caret) from `at` until `until`. */
     function blink(target, at, until, { rate = 0.5 } = {}) {
       const n = Math.max(1, Math.floor((until - at) / rate)); tl.to($(target), { opacity: 0, duration: 0.01, repeat: n, yoyo: true, repeatDelay: rate - 0.01 }, at);
@@ -387,7 +392,7 @@
     return {
       W, H, DURATION, tl, stage, world, hud, rng, sfx, onFrame, rect, pt, start, beat, bar, clip,
       camera, cursor, caption, title, splitChars, blurTween,
-      type, blink, pop, appear, vanish, press, marker, stream, count, draw, terminal,
+      type, text, blink, pop, appear, vanish, press, marker, stream, count, draw, terminal,
       wipe, flash, backdrop,
     };
   }
