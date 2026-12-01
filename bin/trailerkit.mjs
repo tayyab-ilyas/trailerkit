@@ -10,6 +10,9 @@ Usage:
   trailerkit init   [project-dir] [--force]
       Installs the agent skill (.claude/skills/trailerkit) and the runtime (trailerkit/runtime).
       Then ask your coding agent: "make a launch video for this project".
+  trailerkit mcp
+      Runs the MCP server over stdio, for Claude Desktop, Claude Code, Cursor, VS Code and other MCP clients.
+      Client config: { "command": "npx", "args": ["-y", "@txyyxb/trailerkit", "mcp"] }
   trailerkit render <page.html> [--out out/video.mp4] [--fps 30] [--frames N]
                     [--music generate|none|<file>] [--music-start S] [--music-gain X] [--no-sfx]
   trailerkit snap   <page.html> <seconds...> [--out-dir out]
@@ -51,7 +54,10 @@ try {
 
 const [cmd, pagePath, ...rest] = positionals;
 try {
-  if (cmd === 'init' && !values.help) {
+  if (cmd === 'mcp' && !values.help) {
+    const { serve } = await import('../lib/mcp.mjs');
+    await serve();
+  } else if (cmd === 'init' && !values.help) {
     const res = init(pagePath ?? '.', { force: values.force });
     for (const r of res) console.log(`${r.status.padEnd(9)} ${r.path}`);
     if (res.some((r) => r.status === 'skipped')) console.log('\nSome files already existed and differ; rerun with --force to update them.');

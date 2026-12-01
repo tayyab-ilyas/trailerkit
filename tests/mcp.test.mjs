@@ -1,0 +1,138 @@
+// Drives `trailerkit mcp` over stdio with the official MCP client, the way Claude Desktop or
+// Cursor would. snap/render tests need Chrome, Edge, Chromium or Brave and are skipped without one.
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { isAbsolute, join, resolve, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { Client } from '@modelcontextprotocol/client';
+import { StdioClientTransport } from '@modelcontextprotocol/client/stdio';
+import ffmpegStatic from 'ffmpeg-static';
+import { findBrowser } from '../lib/browser.mjs';
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const PKG = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'));
+const tmp = mkdtempSync(join(tmpdir(), 'trailerkit-mcp-'));
+let client;
+
+const hasBrowser = (() => { try { const b = findBrowser(); return !!b && (!isAbsolute(b) || existsSync(b)); } catch { return false; } })();
+const ffmpeg = process.env.FFMPEG_PATH ?? ffmpegStatic;
+const hasFfmpeg = !!ffmpeg && existsSync(ffmpeg); // missing after npm ci --ignore-scripts
+const textOf = (res) => res.content.filter((c) => c.type === 'text').map((c) => c.text).join('\n');
+
+// A one-second page that implements the page contract without the runtime or any network.
+const TINY = `<!doctype html><html><head><meta charset="utf-8"><style>
+html,body{margin:0}#s{width:640px;height:360px;background:#141414;position:relative;overflow:hidden}
+#b{position:absolute;top:150px;left:0;width:60px;height:60px;background:#ff5a1f}</style></head>
+<body><div id="s"><div id="b"></div></div><script>
+window.trailerkit = { W: 640, H: 360, DURATION: 1, ready: false,
+  seek(t) { document.getElementById('b').style.left = Math.round(t * 580) + 'px'; } };
+window.trailerkit.seek(0); window.trailerkit.ready = true;
+</script></body></html>`;
+
+before(async () => {
+  client = new Client({ name: 'trailerkit-tests', version: '0.0.0' });
+  await client.connect(new StdioClientTransport({ command: process.execPath, args: [join(ROOT, 'bin', 'trailerkit.mjs'), 'mcp'], cwd: tmp, stderr: 'ignore' }));
+});
+
+after(async () => {
+  await client?.close();
+  rmSync(tmp, { recursive: true, force: true });
+});
+
+test('identifies itself and lists its tools, resources and prompt', async () => {
+  assert.equal(client.getServerVersion().name, 'trailerkit');
+  assert.equal(client.getServerVersion().version, PKG.version);
+  assert.match(client.getInstructions() ?? '', /launch videos/);
+  const { tools } = await client.listTools();
+  assert.deepEqual(tools.map((t) => t.name).sort(), ['check_storyboard', 'guide', 'init', 'render', 'render_status', 'snap']);
+  const { resources } = await client.listResources();
+  assert.ok(resources.some((r) => r.uri === 'trailerkit://docs/SKILL.md'));
+  const { prompts } = await client.listPrompts();
+  assert.deepEqual(prompts.map((p) => p.name), ['launch_video']);
+});
+
+test('init installs the skill and runtime, and is idempotent', async () => {
+  const res = await client.callTool({ name: 'init', arguments: { project_dir: 'proj' } }).catch((e) => e);
+  assert.ok(res.isError, 'a missing directory is an error');
+  const proj = join(tmp, 'proj');
+  (await import('node:fs')).mkdirSync(proj);
+  const ok = await client.callTool({ name: 'init', arguments: { project_dir: 'proj' } });
+  assert.ok(!ok.isError, textOf(ok));
+  assert.ok(existsSync(join(proj, '.claude', 'skills', 'trailerkit', 'SKILL.md')));
+  assert.ok(existsSync(join(proj, 'trailerkit', 'runtime', 'trailerkit.js')));
+  const again = await client.callTool({ name: 'init', arguments: { project_dir: proj } });
+  assert.match(textOf(again), /unchanged\s+\.claude\/skills\/trailerkit\/SKILL\.md/);
+});
+
+test('guide returns the workflow with the MCP substitutions, and every reference', async () => {
+  const wf = textOf(await client.callTool({ name: 'guide', arguments: { topic: 'workflow' } }));
+  assert.match(wf, /through its MCP server/);
+  assert.match(wf, /## Workflow/);
+  assert.doesNotMatch(wf, /^---\nname: trailerkit/, 'frontmatter is stripped');
+  for (const topic of ['style', 'storyboard', 'review', 'components', 'page-contract', 'template', 'example']) {
+    const res = await client.callTool({ name: 'guide', arguments: { topic } });
+    assert.ok(!res.isError && textOf(res).length > 500, topic);
+  }
+  const bad = await client.callTool({ name: 'guide', arguments: { topic: 'nope' } }).catch((e) => ({ isError: true, e }));
+  assert.ok(bad.isError, 'unknown topics are rejected');
+});
+
+test('resources serve the same docs', async () => {
+  const { contents } = await client.readResource({ uri: 'trailerkit://docs/style.md' });
+  assert.equal(contents[0].mimeType, 'text/markdown');
+  assert.match(contents[0].text, /# What makes a launch video good/);
+});
+
+test('check_storyboard passes a real storyboard and catches a bad one', async () => {
+  const good = textOf(await client.callTool({ name: 'check_storyboard', arguments: { storyboard: join(ROOT, 'examples', 'fzf', 'storyboard.json') } }));
+  assert.match(good, /No problems found/);
+  assert.match(good, /snap will capture 15 moments/);
+  const bad = join(tmp, 'bad.json');
+  writeFileSync(bad, JSON.stringify({ format: { duration: 10 }, beats: [
+    { at: 0, end: 4, role: 'hook', mood: 'tense', caption: 'Introducing the most revolutionary seamless thing ever made' },
+    { at: 5, end: 7, role: 'end', mood: 'happy' },
+  ] }));
+  const out = textOf(await client.callTool({ name: 'check_storyboard', arguments: { storyboard: bad } }));
+  for (const w of [/words/, /Introducing/, /starts at 5s/, /mood should be/, /format.duration is 10s/, /end card holds/]) assert.match(out, w);
+});
+
+test('launch_video prompt walks through the workflow', async () => {
+  const p = await client.getPrompt({ name: 'launch_video', arguments: { project_dir: '/work/app' } });
+  const t = p.messages[0].content.text;
+  assert.match(t, /\/work\/app/);
+  for (const step of ['init', 'guide', 'check_storyboard', 'approval', 'snap', 'render_status']) assert.match(t, new RegExp(step));
+});
+
+test('snap returns the contact sheet as an image', { skip: !hasBrowser && 'no Chrome/Edge/Chromium/Brave' }, async () => {
+  const page = join(tmp, 'tiny.html');
+  writeFileSync(page, TINY);
+  const res = await client.callTool({ name: 'snap', arguments: { page, times: [0, 0.5, 0.9] } });
+  assert.ok(!res.isError, textOf(res));
+  const img = res.content.find((c) => c.type === 'image');
+  assert.ok(img && img.data.length > 1000, 'has an image');
+  assert.ok(['image/jpeg', 'image/png'].includes(img.mimeType));
+  assert.ok(existsSync(join(tmp, 'out', 'sheet.png')));
+  assert.match(textOf(res), /3 stills/);
+});
+
+test('render runs as a job and reports the finished MP4', { skip: (!hasBrowser && 'no Chrome/Edge/Chromium/Brave') || (!hasFfmpeg && 'no ffmpeg binary (installed with --ignore-scripts?)'), timeout: 120000 }, async () => {
+  const page = join(tmp, 'tiny.html');
+  writeFileSync(page, TINY);
+  const started = textOf(await client.callTool({ name: 'render', arguments: { page, out: 'out/tiny.mp4', fps: 12 } }));
+  const id = started.match(/render-\d+/)[0];
+  const busy = await client.callTool({ name: 'render', arguments: { page } });
+  assert.ok(busy.isError, 'one render at a time');
+  let status;
+  for (let i = 0; i < 4; i++) {
+    status = await client.callTool({ name: 'render_status', arguments: { job_id: id, wait_seconds: 30 } });
+    if (!/is (starting|running)/.test(textOf(status))) break;
+  }
+  assert.ok(!status.isError, textOf(status));
+  assert.match(textOf(status), /Rendered .*tiny\.mp4/);
+  assert.match(textOf(status), /1\.0 s/);
+  assert.ok(existsSync(join(tmp, 'out', 'tiny.mp4')));
+  const unknown = await client.callTool({ name: 'render_status', arguments: { job_id: 'render-99' } });
+  assert.ok(unknown.isError);
+});
