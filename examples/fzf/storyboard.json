@@ -1,0 +1,44 @@
+{
+  "product": {
+    "name": "fzf",
+    "promise": "Find anything in your terminal by typing a few letters",
+    "audience": "People who live in the terminal and lose time hunting for files and old commands",
+    "surface": "cli",
+    "evidence": [
+      "README.md: 'fzf is a general-purpose command-line fuzzy finder'",
+      "README.md Highlights: 'Fast // Optimized to process millions of items in milliseconds'",
+      "README.md Preview window: fzf --preview 'bat --color=always {}'",
+      "README.md Key bindings: CTRL-R pastes the selected command from history onto the command-line",
+      "README.md Using Homebrew: brew install fzf",
+      "src/tui/tui.go Dark256 theme and options.go default pointer '▌' and prompt '> ' (the look)"
+    ]
+  },
+  "brand": {
+    "ink": "#e4e4e4", "paper": "#121212", "accent": "#d7005f",
+    "display": "Inter", "ui": "JetBrains Mono",
+    "logo": "none in the repo; the wordmark 'fzf' set in the terminal font, with the pink '▌' pointer before it",
+    "note": "fzf has no brand palette; the colours are its default Dark256 terminal theme"
+  },
+  "format": { "width": 1920, "height": 1080, "duration": 27 },
+  "music": { "mode": "generate", "bpm": 96, "key": "A" },
+  "beats": [
+    { "at": 0, "end": 4.5, "role": "problem", "mood": "tense",
+      "caption": "Where was that file again?",
+      "shows": "terminal: 'find . -name \"*config*\"' floods the screen with hundreds of paths scrolling past",
+      "camera": "slow push in on the flood" },
+    { "at": 4.5, "end": 11, "role": "moment", "mood": "lift",
+      "caption": "Type a few letters",
+      "shows": "'fzf' opens on 48,213 files; typing 'srvcfg' narrows the list instantly (count drops, matched letters turn green), pointer on src/server/config.ts",
+      "camera": "zoom 1.4 on the prompt and count, then the top matches" },
+    { "at": 11, "end": 16.5, "role": "moment", "mood": "lift",
+      "caption": "See it before you open it",
+      "shows": "fzf --preview: the right pane shows the focused file with syntax colours; the pointer moves down two items and the preview follows",
+      "camera": "pull back to show list and preview side by side" },
+    { "at": 16.5, "end": 22, "role": "moment", "mood": "lift",
+      "caption": "Every command you ever ran",
+      "shows": "shell prompt, Ctrl R key caps, history list; typing 'dock' finds 'docker compose up -d --build'; Enter puts it on the prompt",
+      "camera": "zoom 1.35 on the history list, then the prompt" },
+    { "at": 22, "end": 27, "role": "end", "mood": "resolve",
+      "shows": "pink wipe to end card: '▌ fzf' wordmark, tagline 'A command-line fuzzy finder', small line 'brew install fzf · github.com/junegunn/fzf', and 'Unofficial demo · made with launchreel'" }
+  ]
+}
