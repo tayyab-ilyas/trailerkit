@@ -26,6 +26,16 @@ This installs a skill for your coding agent in `.claude/skills/trailerkit/` and 
 
 The skill is written for Claude Code; other agents can follow `.claude/skills/trailerkit/SKILL.md` directly.
 
+### From any MCP client
+
+trailerkit is also an MCP server, for Claude Desktop, Cursor, VS Code and other clients without skills. Add it to your client's MCP config, then ask for a launch video (or use the `launch_video` prompt):
+
+```json
+{ "mcpServers": { "trailerkit": { "command": "npx", "args": ["-y", "@txyyxb/trailerkit", "mcp"] } } }
+```
+
+It gives the agent the workflow and tools to install, check the storyboard, snap frames (it sees the contact sheet as an image) and render. Setup for each client and the tool reference: [docs/mcp.md](docs/mcp.md).
+
 ## Write a page
 
 A video page loads `runtime/trailerkit.css` and `runtime/trailerkit.js`, lays out the product UI in HTML, and schedules the story:

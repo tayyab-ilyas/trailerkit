@@ -8,8 +8,9 @@ trailerkit turns a project into a launch video. An agent skill reads the repo an
 `storyboard.json`; the agent then rebuilds the product's UI as one HTML page with its real styles, and
 `bin/trailerkit.mjs` renders that page frame by frame in a headless browser to MP4.
 
-- `bin/` — the CLI (`init`, `render`, `snap`)
-- `lib/` — renderer, browser driver, audio and mix
+- `bin/` — the CLI (`init`, `render`, `snap`, `mcp`)
+- `lib/` — renderer, browser driver, audio and mix, and the MCP server (`mcp.mjs`, see `docs/mcp.md`)
+- `tests/` — `npm test`; drives the MCP server over stdio
 - `runtime/` — `trailerkit.css` / `trailerkit.js` building blocks
 - `skill/` — the agent skill that `init` installs into a project
 - `examples/` — real demo videos; `docs/` — page contract and component API
@@ -25,6 +26,7 @@ node -e "new Function(require('fs').readFileSync('runtime/trailerkit.js','utf8')
 mkdir -p "$TMPDIR/proj" && node bin/trailerkit.mjs init "$TMPDIR/proj"
 test -f "$TMPDIR/proj/.claude/skills/trailerkit/SKILL.md"
 npm pack --dry-run
+npm test                  # MCP server; its snap/render tests skip without a browser
 ```
 
 `render` and `snap` need Chrome, Edge, Chromium or Brave (or `BROWSER_PATH`), so they are not part of

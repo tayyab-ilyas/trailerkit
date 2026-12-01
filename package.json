@@ -43,13 +43,19 @@
   },
   "scripts": {
     "example": "node bin/trailerkit.mjs render examples/starter/index.html --out out/starter.mp4",
-    "example:snap": "node bin/trailerkit.mjs snap examples/starter/index.html 1 3.5 6.5 8.8 11 13 14.2 15.4 16.9 17.8 19.2 22 --out-dir out/starter"
+    "example:snap": "node bin/trailerkit.mjs snap examples/starter/index.html 1 3.5 6.5 8.8 11 13 14.2 15.4 16.9 17.8 19.2 22 --out-dir out/starter",
+    "test": "node --test \"tests/*.test.mjs\""
   },
   "dependencies": {
+    "@modelcontextprotocol/server": "^2.4.0",
     "ffmpeg-static": "^5.2.0",
-    "puppeteer-core": "^24.0.0"
+    "puppeteer-core": "^24.0.0",
+    "zod": "^4.2.0"
   },
   "publishConfig": {
     "access": "public"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/client": "^2.4.0"
   }
 }

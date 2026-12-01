@@ -1,0 +1,72 @@
+# MCP server
+
+`trailerkit mcp` runs trailerkit as a [Model Context Protocol](https://modelcontextprotocol.io) server over stdio, so any MCP client can make launch videos with it: Claude Desktop, Claude Code, Cursor, VS Code, Windsurf and others. Clients without a skill system get the whole workflow from the server itself.
+
+It needs Node 20+ and Chrome, Edge, Chromium or Brave for `snap` and `render` (set `BROWSER_PATH` if yours isn't found).
+
+## Set it up
+
+**Claude Code**
+
+```sh
+claude mcp add trailerkit -- npx -y @txyyxb/trailerkit mcp
+```
+
+(Claude Code also supports the skill directly: `npx @txyyxb/trailerkit init` in your project.)
+
+**Claude Desktop** (`claude_desktop_config.json`), **Cursor** (`.cursor/mcp.json`) and other clients that use `mcpServers`:
+
+```json
+{
+  "mcpServers": {
+    "trailerkit": { "command": "npx", "args": ["-y", "@txyyxb/trailerkit", "mcp"] }
+  }
+}
+```
+
+On Windows, some clients need `"command": "cmd", "args": ["/c", "npx", "-y", "@txyyxb/trailerkit", "mcp"]`.
+
+**VS Code** (`.vscode/mcp.json`):
+
+```json
+{
+  "servers": {
+    "trailerkit": { "type": "stdio", "command": "npx", "args": ["-y", "@txyyxb/trailerkit", "mcp"] }
+  }
+}
+```
+
+Add `"env": { "BROWSER_PATH": "/path/to/chrome" }` to any of these if the browser isn't found automatically.
+
+## Use it
+
+Ask your agent to "make a launch video for this project", or start the **`launch_video`** prompt. The agent installs the files, reads your code, writes a storyboard and **stops for your approval**, builds the video page, reviews its own frames and renders an MP4.
+
+Paths are absolute or relative to the server's working directory. Claude Code and Cursor start the server in your project; Claude Desktop does not, so give it absolute paths there (or say "my project at /path/to/app").
+
+## Tools
+
+| Tool | What it does |
+| --- | --- |
+| `init` | Installs the skill (`.claude/skills/trailerkit/`) and runtime (`trailerkit/runtime/`) into a project. Leaves files you changed alone unless `force` is true. |
+| `guide` | Returns the instructions. `workflow` is the full process (with the CLI steps mapped to these tools); `style`, `storyboard`, `review`, `components`, `page-contract`, `template` and `example` are its references. |
+| `check_storyboard` | Checks a `storyboard.json`: gaps between beats, unknown roles or moods, long captions and banned words, a short end card. |
+| `snap` | Renders stills of the video page at every storyboard beat and/or given times, and **returns the contact sheet as an image** for the agent to review. Reports page errors. Sends progress. |
+| `render` | Starts rendering the page to MP4 in the background (about 5 s per second of video) and returns a job id. Music: `generate` (default), `none`, or a path to the user's own track, with `music_start` and `music_gain`. One render at a time. |
+| `render_status` | Progress of a render job, or the finished MP4 with its duration, frame size, loudness and file size. `wait_seconds` (up to 55) waits for it to finish, sending progress. |
+
+Renders are jobs rather than one long call because they take minutes and many clients time out requests after about a minute.
+
+## Resources and prompt
+
+- Every instruction document is also a resource: `trailerkit://docs/SKILL.md`, `style.md`, `storyboard.md`, `review.md`, `components.md`, `page-contract.md`, `template.html`, `example.html`.
+- `launch_video` (argument `project_dir`) is a prompt that walks the agent through the whole workflow.
+
+## Develop
+
+```sh
+npm test                                   # drives the server over stdio with the MCP client
+npx @modelcontextprotocol/inspector node bin/trailerkit.mjs mcp   # try it by hand
+```
+
+The server must never write to stdout outside the protocol; diagnostics go to stderr.
