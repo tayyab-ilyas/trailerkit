@@ -1,8 +1,28 @@
 {
-  "name": "launchreel",
+  "name": "launchreel-cli",
   "version": "0.1.0",
-  "private": true,
   "description": "Drop into any project and get a launch video: an agent skill writes it, a deterministic renderer turns it into an MP4.",
+  "license": "MIT",
+  "author": "tayyab-ilyas",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tayyab-ilyas/launchreel.git"
+  },
+  "homepage": "https://github.com/tayyab-ilyas/launchreel#readme",
+  "bugs": {
+    "url": "https://github.com/tayyab-ilyas/launchreel/issues"
+  },
+  "keywords": [
+    "launch video",
+    "demo video",
+    "product video",
+    "motion graphics",
+    "agent skill",
+    "claude code",
+    "gsap",
+    "ffmpeg",
+    "cli"
+  ],
   "type": "module",
   "bin": {
     "launchreel": "bin/launchreel.mjs"
@@ -13,7 +33,8 @@
     "runtime",
     "skill",
     "examples/starter",
-    "docs",
+    "docs/components.md",
+    "docs/page-contract.md",
     "NOTICE"
   ],
   "engines": {

@@ -2,15 +2,21 @@
 
 Drop it into any project and get a launch video.
 
+[![launchreel's own launch video, made with launchreel](docs/media/launchreel-promo.gif)](docs/media/launchreel-promo.mp4)
+
+**[▶ Watch the 31-second launch video, with sound](docs/media/launchreel-promo.mp4).** It was made with launchreel, and it shows a real run: the skill making a video for [fzf](https://github.com/junegunn/fzf) (an unofficial demo) from that repo's README and source. Both videos are in [examples/](examples/).
+
 A launchreel video is one HTML page: your product's UI rebuilt with its real styles, animated on a timeline, with a soundtrack synthesized in code (nothing to license). The renderer seeks that page frame by frame in a headless browser and encodes an MP4, so the output is identical on every machine and never drops frames.
 
-> Status: early. The renderer, the building blocks and the agent skill work; next is proving it on more projects.
+> Status: early. The renderer, the building blocks and the agent skill work, and the skill has made two real videos (below). Next: publishing to npm.
 
 ## Make a video for your project
 
 ```sh
-node path/to/launchreel/bin/launchreel.mjs init   # in your project (npx once it is published)
+npx launchreel-cli init     # in your project's root
 ```
+
+(Until the package is on npm, run `node path/to/launchreel/bin/launchreel.mjs init` from a clone.)
 
 This installs a skill for your coding agent in `.claude/skills/launchreel/` and the runtime in `launchreel/runtime/`. Then ask the agent: *"make a launch video for this project"*. It reads your code, writes a storyboard (`launchreel/storyboard.json`) for you to approve, builds `launchreel/video.html` from your product's real UI and styles, checks its own frames, and renders `launchreel/out/video.mp4`.
 
@@ -67,8 +73,12 @@ A page talks to the renderer through `window.launchreel`; see [docs/page-contrac
 2. Building blocks: camera, cursor, captions, typing, terminal and browser frames, transitions, sound effects and a sectioned score. ✅ See [docs/components.md](docs/components.md).
    - Port the Margin Notes example onto the blocks.
 3. Agent skill: scan the project → storyboard → build the page → snap, review, fix → render. ✅ (`launchreel init`, `snap --storyboard`)
-4. Prove it on projects other than the first example.
+4. Prove it on projects other than the first example. ✅ fzf ([examples/fzf](examples/fzf)) and launchreel itself ([examples/launchreel](examples/launchreel)).
+5. Publish `launchreel-cli` to npm.
+6. Bundle GSAP and fonts so renders work offline.
 
-## Credits
+## License
 
-The text-motion helpers are adapted from [Bang Motion](https://github.com/bangtutorial/bang-motion) (MIT); see [NOTICE](NOTICE).
+MIT, see [LICENSE](LICENSE). The text-motion helpers are adapted from [Bang Motion](https://github.com/bangtutorial/bang-motion) (MIT); see [NOTICE](NOTICE).
+
+The fzf example is an unofficial demo of [junegunn/fzf](https://github.com/junegunn/fzf) (MIT); it is not affiliated with or endorsed by the fzf project.

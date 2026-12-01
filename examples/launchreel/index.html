@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>launchreel launch video (made with launchreel)</title>
+<!--
+  Made with launchreel. Plan: storyboard.json in this folder.
+  Everything shown from the fzf run is real output: the init lines are what `launchreel init`
+  prints, the storyboard rows come from examples/fzf/storyboard.json, and assets/ holds stills
+  and the review sheet generated from examples/fzf. The agent chat is a generic, unbranded UI.
+  Preview: open this file in a browser (?debug=1 adds a scrub bar, H toggles it).
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../runtime/launchreel.css">
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+<script src="../../runtime/launchreel.js"></script>
+<style>
+.lr-stage{--lr-ink:#141414;--lr-paper:#f5f3ee;--lr-accent:#ff5a1f;--lr-mark:rgba(255,90,31,.28);
+  --lr-glow-1:#fffdf8;--lr-glow-2:rgba(255,90,31,.10);--lr-pocket:rgba(245,243,238,.95);
+  --lr-sans:"Inter",system-ui,sans-serif;--lr-display:"Inter",system-ui,sans-serif;--lr-mono:"JetBrains Mono",ui-monospace,monospace}
+.lr-caption{font-weight:600;letter-spacing:-.035em}
+.lr-caption .o{color:var(--lr-accent)}
+
+/* problem: the editor you don't have time for */
+#editor{position:absolute;left:810px;top:600px;width:300px;height:170px;opacity:0;z-index:41}
+#editor .strike{stroke:#d92d20;stroke-width:12;stroke-linecap:round;fill:none}
+
+/* frames */
+#term{left:210px;top:250px;width:1500px;height:690px;font:26px/1.6 var(--lr-mono);opacity:0}
+#term .lr-term-body{padding:26px 34px}
+#chat{left:820px;top:70px;width:1040px;height:940px;opacity:0;font:24px/1.45 var(--lr-sans);color:#1d1d1f;background:#fff}
+#sheetw{left:880px;top:90px;width:900px;height:900px;opacity:0;background:#fff}
+#sheetw img{display:block;width:100%}
+#player{left:640px;top:190px;width:1180px;height:712px;opacity:0;background:#000}
+#player .scr{position:relative;width:100%;aspect-ratio:16/9;overflow:hidden;background:#000}
+#player .scr img{position:absolute;inset:0;width:100%;height:100%;opacity:0}
+#player .bar{position:absolute;left:0;bottom:0;height:6px;width:100%;background:rgba(255,255,255,.18)}
+#player .bar i{display:block;height:100%;width:100%;background:var(--lr-accent);transform-origin:0 50%;transform:scaleX(0)}
+
+/* chat (generic agent UI) */
+.msgs{padding:30px 36px;display:flex;flex-direction:column;gap:20px}
+.me{align-self:flex-end;max-width:80%;background:var(--lr-ink);color:#fff;padding:14px 22px;border-radius:22px 22px 6px 22px;opacity:0}
+.ai{max-width:92%;opacity:0}
+.ai .who{font:600 17px var(--lr-sans);color:#8a877f;margin-bottom:6px;letter-spacing:.02em;text-transform:uppercase}
+.ai .read{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0 14px}
+.ai .read span{font:500 18px var(--lr-mono);background:#f1efe9;border:1px solid #e4e1d8;border-radius:8px;padding:4px 10px;color:#55524b;opacity:0}
+table.sb{border-collapse:collapse;width:100%;font-size:20px;margin-top:6px}
+table.sb th{text-align:left;font:600 15px var(--lr-sans);letter-spacing:.06em;text-transform:uppercase;color:#8a877f;padding:8px 10px;border-bottom:2px solid #e8e5dd}
+table.sb td{padding:9px 10px;border-bottom:1px solid #eeebe4;vertical-align:top}
+table.sb td:first-child{font-family:var(--lr-mono);font-size:18px;color:#6b6861;white-space:nowrap}
+table.sb tr{opacity:0}
+.ask{margin-top:14px;color:#55524b;opacity:0}
+.input{position:absolute;left:28px;right:28px;bottom:24px;height:72px;border:2px solid #e4e1d8;border-radius:18px;display:flex;align-items:center;padding:0 14px 0 24px;font-size:24px}
+.input .ph{color:#aaa}
+.input .send{margin-left:auto;width:48px;height:48px;border-radius:50%;background:var(--lr-ink);color:#fff;display:grid;place-items:center;font:700 24px var(--lr-sans)}
+.caret{display:inline-block;width:2px;height:30px;background:#333;margin-left:1px;opacity:0}
+
+/* review checklist */
+#checks{position:absolute;left:110px;top:470px;font:500 30px/1.25 var(--lr-sans);color:var(--lr-ink);z-index:41}
+#checks div{display:flex;align-items:center;gap:16px;margin-bottom:22px;opacity:0}
+#checks b{width:40px;height:40px;border-radius:50%;background:#1f9d55;color:#fff;display:grid;place-items:center;font-size:24px;flex:none}
+#chip{position:absolute;left:680px;top:925px;font:600 24px var(--lr-mono);background:var(--lr-ink);color:#fff;border-radius:999px;padding:12px 24px;opacity:0;z-index:20}
+#chip i{color:var(--lr-accent);font-style:normal}
+
+/* captions */
+#c1,#c2{top:430px}
+#c3{top:70px}
+#c4,#c5{left:70px;top:200px}
+#c6{left:90px;top:300px}
+
+/* end card on the orange wipe */
+#end{position:absolute;inset:0;z-index:51;display:flex;flex-direction:column;align-items:center;justify-content:center;visibility:hidden;color:var(--lr-ink)}
+#end .lock{display:flex;align-items:center;gap:34px}
+#end .lock svg{width:150px;height:150px}
+#end .name{font:700 150px/1 var(--lr-sans);letter-spacing:-.05em}
+#end .tagline{margin-top:30px;font:600 58px var(--lr-sans);letter-spacing:-.03em}
+#end .sm{margin-top:40px;font:500 30px var(--lr-mono)}
+#end .tiny{margin-top:24px;font:600 26px var(--lr-sans);opacity:.8}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute"><defs>
+  <symbol id="logo" viewBox="0 0 128 128"><rect x="4" y="4" width="120" height="120" rx="30" fill="#141414"/><path d="M50 36 L94 64 L50 92 Z" fill="#ff5a1f" stroke="#ff5a1f" stroke-width="8" stroke-linejoin="round"/></symbol>
+</defs></svg>
+
+<div class="lr-stage">
+  <div class="lr-world">
+    <div class="lr-terminal" id="term" data-title="~/fzf"><div class="lr-term-body"></div></div>
+
+    <div class="lr-window" id="chat" data-title="Agent · ~/fzf">
+      <div class="msgs">
+        <div class="me" id="m1">make a launch video for this project</div>
+        <div class="ai" id="m2"><div class="who">Agent</div>
+          <div id="m2t">I read the README and the source, and took the colours from fzf's own default theme. Here's the plan:</div>
+          <div class="read"><span>README.md</span><span>src/tui/tui.go</span><span>src/options.go</span><span>shell/key-bindings.bash</span></div>
+          <table class="sb"><tr><th>Time</th><th>Beat</th><th>Caption</th></tr></table>
+          <div class="ask" id="ask">Approve, or tell me what to change.</div>
+        </div>
+        <div class="me" id="m3">approved</div>
+      </div>
+      <div class="input"><span id="typed"></span><i class="caret" id="caret"></i><span class="ph" id="ph">Ask anything</span><span class="send" id="send">↑</span></div>
+    </div>
+
+    <div class="lr-window" id="sheetw" data-title="launchreel/out/sheet.png"><img src="assets/fzf-sheet.jpg" alt=""></div>
+
+    <div class="lr-window" id="player" data-title="launchreel/out/video.mp4">
+      <div class="scr"><img src="assets/fzf-1.jpg" alt=""><img src="assets/fzf-2.jpg" alt=""><img src="assets/fzf-3.jpg" alt=""><img src="assets/fzf-4.jpg" alt=""><img src="assets/fzf-5.jpg" alt=""><img src="assets/fzf-6.jpg" alt="">
+        <div class="bar"><i id="prog"></i></div></div>
+    </div>
+    <div id="chip">video.mp4 <i>·</i> 27 s <i>·</i> music included</div>
+  </div>
+
+  <div class="lr-hud">
+    <div class="lr-caption lg center" id="c1"><span class="txt">You shipped it</span></div>
+    <div class="lr-caption lg center" id="c2"><span class="txt">Now it needs a video</span></div>
+    <svg id="editor" viewBox="0 0 300 170">
+      <rect x="6" y="6" width="288" height="158" rx="22" fill="#fff" stroke="#d9d5cb" stroke-width="4"/>
+      <rect x="34" y="38" width="150" height="20" rx="6" fill="#c9c4b8"/><rect x="70" y="74" width="180" height="20" rx="6" fill="#ff5a1f" opacity=".55"/>
+      <rect x="34" y="110" width="110" height="20" rx="6" fill="#c9c4b8"/><rect x="160" y="110" width="100" height="20" rx="6" fill="#c9c4b8"/>
+      <line x1="128" y1="20" x2="128" y2="150" stroke="#141414" stroke-width="4"/>
+      <path class="strike" id="strike" d="M24 150 L276 20"/>
+    </svg>
+    <div class="lr-caption sm center" id="c3"><span class="txt">Drop it into any repo</span></div>
+    <div class="lr-caption sm" id="c4"><span class="txt">Your agent</span><br><span class="txt">reads the code</span></div>
+    <div class="lr-caption sm" id="c5"><span class="txt">It checks</span><br><span class="txt">its own frames</span></div>
+    <div id="checks">
+      <div><b>✓</b>Nothing cut off</div><div><b>✓</b>No text overlaps</div><div><b>✓</b>Readable on a phone</div><div><b>✓</b>End card holds</div>
+    </div>
+    <div class="lr-caption sm" id="c6"><span class="txt">Out comes</span><br><span class="txt">the video</span></div>
+    <div id="end">
+      <div class="lock"><svg id="endlogo"><use href="#logo"/></svg><div class="name" id="endname">launchreel</div></div>
+      <div class="tagline" id="endtag"><span class="txt">Launch videos from your codebase</span></div>
+      <div class="sm" id="endsm">launchreel init · github.com/tayyab-ilyas/launchreel</div>
+      <div class="tiny" id="endtiny">This video was made with launchreel</div>
+    </div>
+  </div>
+</div>
+
+<script>
+const reel = Launchreel.create({
+  duration: 31,
+  score: { bpm: 96, key: 'D', sections: [{ at: 0, mood: 'tense' }, { at: 4.5, mood: 'lift' }, { at: 26, mood: 'resolve' }] },
+});
+const { tl, sfx, camera, cursor, caption, title, type, blink, pop, appear, vanish, press, stream, draw, terminal, wipe, rect } = reel;
+reel.backdrop();
+
+// rows of the real fzf storyboard (examples/fzf/storyboard.json)
+const PLAN = [['0–4.5', 'Problem', 'Where was that file again?'], ['4.5–11', 'Moment', 'Type a few letters'],
+  ['11–16.5', 'Moment', 'See it before you open it'], ['16.5–22', 'Moment', 'Every command you ever ran'], ['22–27', 'End', '▌ fzf · A command-line fuzzy finder']];
+// the real output of `launchreel init` (lib/init.mjs)
+const INIT = ['.claude/skills/launchreel/SKILL.md', '.claude/skills/launchreel/style.md', '.claude/skills/launchreel/storyboard.md',
+  '.claude/skills/launchreel/review.md', '.claude/skills/launchreel/template.html', '.claude/skills/launchreel/components.md',
+  '.claude/skills/launchreel/page-contract.md', '.claude/skills/launchreel/example.html', 'launchreel/runtime/launchreel.js',
+  'launchreel/runtime/launchreel.css', 'launchreel/.gitignore'];
+
+reel.start(() => {
+  const table = document.querySelector('table.sb');
+  const rows = PLAN.map((r) => { const tr = document.createElement('tr'); tr.innerHTML = r.map((c) => `<td>${c}</td>`).join(''); table.appendChild(tr); return tr; });
+
+  /* ===== 0–4.5 problem ===== */
+  caption('#c1', 0.25, 1.85, { enter: 'up', exit: 'up' });
+  caption('#c2', 2.35, 4.6, { enter: 'words', exit: 'up' });
+  appear('#editor', 2.7, { y: 20, dur: 0.5 });
+  draw('#strike', 3.35, 0.35, { ease: 'power2.in' }); sfx('fall', 3.35);
+  vanish('#editor', 4.25, { y: 10, dur: 0.3 });
+  sfx('swell', 0, { dur: 4 });
+
+  /* ===== 4.5–9.5 init ===== */
+  appear('#term', 4.95, { y: 80, scale: 0.96, dur: 0.8, sound: 'whoosh' });
+  camera.move(4.9, 1.3, { x: 960, y: 610 }, { zoom: 1.03 });
+  const sh = terminal('#term');
+  const t1 = sh.cmd(5.45, 'launchreel init', { dur: 0.75 });
+  sfx('click', t1 + 0.1);
+  const outEnd = sh.out(t1 + 0.35, [...INIT.map((p) => `<span class="lr-ok">created</span>   ${p}`), ' ',
+    '<span class="lr-dim">Next: ask your coding agent to "make a launch video for this project".</span>'], { stagger: 0.12 });
+  sfx('swell', t1 + 0.35, { dur: 1.6 });
+  caption('#c3', 5.9, 9.2, { enter: 'up', exit: 'up' });
+
+  /* ===== 9.5–15.5 the agent reads and plans ===== */
+  vanish('#term', 9.25, { y: -40, dur: 0.35 });
+  appear('#chat', 9.45, { y: 90, scale: 0.95, dur: 0.8, sound: 'whoosh' });
+  camera.move(9.3, 1.1, { x: 1180, y: 420 }, { zoom: 1.08 });
+  tl.set('#caret', { opacity: 1 }, 9.9);
+  const sent = type('#typed', 'make a launch video for this project', 10.0, { dur: 1.0, hide: '#ph' });
+  press('#send', sent + 0.15);
+  tl.set('#typed', { opacity: 0 }, sent + 0.2); tl.set('#ph', { display: 'inline' }, sent + 0.2); tl.set('#caret', { opacity: 0 }, sent + 0.2);
+  appear('#m1', sent + 0.25, { y: 20, dur: 0.35 }); sfx('pop', sent + 0.25);
+  appear('#m2', 11.7, { y: 14, dur: 0.3 });
+  stream('#m2t', 11.75, 0.9);
+  tl.fromTo('#m2 .read span', { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: 0.25, stagger: 0.12, ease: 'power2.out', immediateRender: false }, 12.3);
+  sfx('fly', 12.3);
+  rows.forEach((tr, i) => { tl.fromTo(tr, { opacity: 0, x: -12 }, { opacity: 1, x: 0, duration: 0.25, ease: 'power2.out', immediateRender: false }, 12.85 + i * 0.13); sfx('pop', 12.85 + i * 0.13, { soft: true }); });
+  tl.set(table.rows[0], { opacity: 1 }, 12.8);
+  appear('#ask', 13.6, { y: 8, dur: 0.3 });
+  camera.move(12.4, 1.4, { x: 1180, y: 640 }, { zoom: 1.12, ease: 'sine.inOut' });
+  appear('#m3', 14.6, { y: 20, dur: 0.35 }); sfx('pop', 14.6); sfx('rise', 14.7);
+  caption('#c4', 10.2, 15.0, { enter: 'up', exit: 'up' });
+
+  /* ===== 15.5–20.5 review ===== */
+  vanish('#chat', 15.2, { y: -50, dur: 0.35 });
+  appear('#sheetw', 15.5, { y: 90, scale: 0.95, dur: 0.8, sound: 'whoosh' });
+  camera.move(15.3, 1.0, { x: 960, y: 540 }, { zoom: 1.0 });
+  camera.move(16.4, 3.8, { x: 1080, y: 520 }, { zoom: 1.06, ease: 'sine.inOut' });
+  caption('#c5', 15.9, 20.2, { enter: 'left', exit: 'left' });
+  [...document.querySelectorAll('#checks div')].forEach((d, i) => {
+    const at = 16.9 + i * 0.5; tl.fromTo(d, { opacity: 0, x: -20 }, { opacity: 1, x: 0, duration: 0.3, ease: 'back.out(1.8)', immediateRender: false }, at); sfx('pop', at);
+  });
+  sfx('rise', 18.6, { up: 1 });
+  tl.to('#checks div', { opacity: 0, duration: 0.3, stagger: 0.04 }, 20.0);
+
+  /* ===== 20.5–26 the finished video ===== */
+  vanish('#sheetw', 20.25, { y: -50, dur: 0.35 });
+  appear('#player', 20.45, { y: 90, scale: 0.95, dur: 0.8, sound: 'whoosh' });
+  camera.move(20.3, 1.0, { x: 1080, y: 560 }, { zoom: 1.04 });
+  const imgs = [...document.querySelectorAll('#player .scr img')], step = 0.82, start = 20.75;
+  imgs.forEach((im, i) => { const at = start + i * step; tl.set(im, { opacity: 1 }, at); if (i) tl.set(imgs[i - 1], { opacity: 0 }, at + 0.01); });
+  tl.fromTo('#prog', { scaleX: 0 }, { scaleX: 1, duration: step * imgs.length, ease: 'none', immediateRender: false }, start);
+  pop('#chip', 21.4);
+  camera.move(21.4, 4.2, { x: 1100, y: 560 }, { zoom: 1.12, ease: 'sine.inOut' });
+  caption('#c6', 20.9, 25.6, { enter: 'up', exit: 'up' });
+
+  /* ===== 26–31 end card ===== */
+  wipe(25.85);
+  tl.set('#end', { visibility: 'visible' }, 26.45);
+  tl.fromTo('#endlogo', { opacity: 0, scale: 0.6, rotate: -8 }, { opacity: 1, scale: 1, rotate: 0, duration: 0.7, ease: 'back.out(1.8)', immediateRender: false }, 26.5);
+  title('#endname', 26.6, { enter: 'up', dur: 0.9 });
+  title('#endtag', 27.3, { enter: 'words' });
+  appear('#endsm', 28.0, { y: 16 });
+  appear('#endtiny', 28.4, { y: 10 });
+  tl.fromTo('#end', { scale: 1 }, { scale: 1.035, duration: 4.5, ease: 'sine.inOut', immediateRender: false }, 26.45);
+  sfx('chime', 26.6);
+});
+</script>
+</body>
+</html>
