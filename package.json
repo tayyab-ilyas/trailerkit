@@ -1,6 +1,6 @@
 {
-  "name": "trailerkit",
-  "version": "0.1.0",
+  "name": "@txyyxb/trailerkit",
+  "version": "0.1.1",
   "description": "Drop into any project and get a launch video: an agent skill writes it, a deterministic renderer turns it into an MP4.",
   "license": "MIT",
   "author": "tayyab-ilyas",
@@ -47,5 +47,8 @@
   "dependencies": {
     "ffmpeg-static": "^5.2.0",
     "puppeteer-core": "^24.0.0"
+  },
+  "publishConfig": {
+    "access": "public"
   }
 }

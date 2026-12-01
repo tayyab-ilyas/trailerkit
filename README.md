@@ -13,7 +13,7 @@ A trailerkit video is one HTML page: your product's UI rebuilt with its real sty
 ## Make a video for your project
 
 ```sh
-npx trailerkit init     # in your project's root
+npx @txyyxb/trailerkit init     # in your project's root
 ```
 
 (Until the package is on npm, run `node path/to/trailerkit/bin/trailerkit.mjs init` from a clone.)
