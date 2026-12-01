@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Patchpost launch video (launchreel starter)</title>
+<!--
+  A launchreel starter for a fictional product. It uses every building block once:
+  backdrop, captions, camera, terminal, browser frame, cursor, typing, caret, marker,
+  streamed text, counter, press, pop, wipe, end card, and the generated score.
+  Preview: open this file in a browser (?debug=1 for a scrub bar).
+  Render:  node bin/launchreel.mjs render examples/starter/index.html --out out/starter.mp4
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../runtime/launchreel.css">
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+<script src="../../runtime/launchreel.js"></script>
+<style>
+.lr-stage{--lr-ink:#17181d;--lr-paper:#f7f6f2;--lr-accent:#c6f36b;--lr-mark:rgba(198,243,107,.75);--lr-glow-2:rgba(198,243,107,.18);
+  --lr-sans:"Inter",system-ui,sans-serif;--lr-display:"Instrument Serif",Georgia,serif}
+.lr-caption{font-weight:400}
+
+#term{left:310px;top:330px;width:1300px;height:420px;opacity:0}
+
+#site{left:190px;top:110px;width:1540px;height:860px;opacity:0}
+.pg{padding:44px 72px;font:22px/1.5 var(--lr-sans);color:#26272d}
+.pg .top{display:flex;align-items:center;gap:14px;font:600 24px var(--lr-sans)}
+.logo{width:36px;height:36px;border-radius:10px;background:var(--lr-ink);display:grid;place-items:center}
+.logo i{width:16px;height:16px;border-radius:4px;background:var(--lr-accent)}
+.pg .top .pill{margin-left:12px;font:500 16px var(--lr-sans);color:#6b6c73;background:#efeee9;border-radius:999px;padding:5px 14px}
+.pg .top .btn{margin-left:auto;background:var(--lr-ink);color:#fff;border-radius:12px;padding:12px 26px;font:600 20px var(--lr-sans)}
+.pg .field{margin:36px 0 8px;height:72px;border:2px solid #d9d8d2;border-radius:14px;display:flex;align-items:center;padding:0 22px;font:600 34px var(--lr-sans)}
+.pg .field .ph{color:#b4b3ad;font-weight:500}
+.pg .caret{display:inline-block;width:3px;height:38px;background:var(--lr-ink);margin-left:2px;opacity:0}
+.pg .meta{color:#7a7b82;font-size:18px;margin-bottom:26px}
+.pg .meta b{color:#26272d}
+.pg .sum{font-size:24px;line-height:1.55;max-width:1250px;margin-bottom:28px;min-height:76px}
+.pg .cols{display:flex;gap:28px}
+.pg .col{flex:1;border:1px solid #e6e5df;border-radius:16px;padding:20px 24px}
+.pg .col h4{font:700 15px var(--lr-sans);letter-spacing:.08em;text-transform:uppercase;color:#7a7b82;margin:0 0 12px}
+.pg .col p{margin:0 0 10px;font-size:21px}
+.tag{display:inline-block;font:600 14px var(--lr-sans);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px}
+.tag.n{background:#e9f8cf;color:#3f6212}.tag.f{background:#e8eefc;color:#1e3a8a}
+
+#toast{position:absolute;left:1180px;top:860px;padding:18px 26px;border-radius:16px;background:var(--lr-ink);color:#fff;
+  font:500 21px var(--lr-sans);display:flex;gap:14px;align-items:center;opacity:0;z-index:20;box-shadow:0 24px 60px rgba(0,0,0,.25)}
+#toast b{width:26px;height:26px;border-radius:50%;background:var(--lr-accent);color:var(--lr-ink);display:grid;place-items:center;font-size:16px}
+
+#c1{left:50%;top:420px;transform:translateX(-50%)}
+#c2{left:50%;top:420px;transform:translateX(-50%)}
+#c3{left:120px;top:110px}
+#c4{left:110px;top:930px}
+#c5{left:110px;top:930px}
+.lr-caption .num{font-variant-numeric:tabular-nums}
+
+#end{position:absolute;inset:0;z-index:51;display:flex;flex-direction:column;align-items:center;justify-content:center;visibility:hidden;color:var(--lr-ink)}
+#end .lock{display:flex;align-items:center;gap:30px}
+#end .logo{width:120px;height:120px;border-radius:32px}
+#end .logo i{width:54px;height:54px;border-radius:14px;background:#fff}
+#end .name{font:400 150px/1 var(--lr-display);letter-spacing:-.02em}
+#end .tagline{margin-top:34px;font:400 64px var(--lr-display)}
+#end .sm{margin-top:34px;font:500 28px var(--lr-sans);color:rgba(23,24,29,.7)}
+</style>
+</head>
+<body>
+<div class="lr-stage">
+  <div class="lr-world">
+    <div class="lr-terminal" id="term" data-title="~/acme-app"><div class="lr-term-body"></div></div>
+
+    <div class="lr-browser" id="site" data-url="patchpost.example/acme-app/releases/new">
+      <div class="pg">
+        <div class="top"><span class="logo"><i></i></span>Patchpost<span class="pill">Draft</span><span class="btn" id="publish"><span id="pubA">Publish</span><span id="pubB" style="display:none">Published ✓</span></span></div>
+        <div class="field" id="field"><span id="ttl"></span><i class="caret" id="caret"></i><span class="ph" id="ph">Release title</span></div>
+        <div class="meta"><b>v2.4.0</b> · <span id="ncommits">0</span> commits since v2.3.0 · 3 features, 5 fixes</div>
+        <div class="sum" id="sum">This release makes sync <span class="lr-marker" id="mk">twice as fast</span> and keeps your work safe when you go offline. Conflicts now resolve on their own in most cases.</div>
+        <div class="cols">
+          <div class="col"><h4>New</h4><p><span class="tag n">sync</span>Offline mode with automatic catch-up</p><p><span class="tag n">sync</span>Delta uploads, 2× faster on large projects</p><p><span class="tag n">ui</span>Keyboard shortcuts for every panel</p></div>
+          <div class="col"><h4>Fixed</h4><p><span class="tag f">sync</span>Duplicate files after a reconnect</p><p><span class="tag f">auth</span>Session expiring during uploads</p><p><span class="tag f">ui</span>3 more small fixes</p></div>
+        </div>
+      </div>
+    </div>
+    <div id="toast"><b>✓</b>Published to patchpost.example/acme-app/changelog</div>
+  </div>
+
+  <div class="lr-hud">
+    <div class="lr-caption lg center" id="c1"><span class="txt">You shipped 48 commits.</span></div>
+    <div class="lr-caption lg center" id="c2"><span class="txt">Now write the release notes.</span></div>
+    <div class="lr-caption sm" id="c3"><span class="txt">One command</span></div>
+    <div class="lr-caption sm" id="c4"><span class="txt">A first draft, ready to polish</span></div>
+    <div class="lr-caption sm" id="c5"><span class="txt">Published where your users look</span></div>
+    <div id="end">
+      <div class="lock"><span class="logo" id="endlogo"><i></i></span><div class="name" id="endname">Patchpost</div></div>
+      <div class="tagline" id="endtag"><span class="txt">Release notes from your commits</span></div>
+      <div class="sm" id="endsm">npx patchpost · free for open source</div>
+    </div>
+  </div>
+</div>
+
+<script>
+const reel = Launchreel.create({
+  duration: 24,
+  score: { bpm: 96, key: 'F', sections: [{ at: 0, mood: 'tense' }, { at: 5.2, mood: 'lift' }, { at: 19, mood: 'resolve' }] },
+});
+const { tl, sfx, camera, cursor, caption, title, type, blink, pop, appear, vanish, press, marker, stream, count, terminal, wipe, rect } = reel;
+reel.backdrop();
+
+reel.start(() => {
+  /* 0–5.2 hook: the chore */
+  caption('#c1', 0.4, 2.5, { enter: 'up', exit: 'up' });
+  caption('#c2', 2.8, 4.9, { enter: 'words', exit: 'down' });
+  sfx('swell', 0, { dur: 4 });
+
+  /* 5.2–9.6 one command in the terminal */
+  appear('#term', 5.0, { y: 80, scale: 0.96, dur: 0.8, sound: 'whoosh' });
+  camera.set('#term', { zoom: 1 });
+  camera.move(5.0, 1.4, '#term', { zoom: 1.3, dy: 40 });
+  const sh = terminal('#term');
+  const typed = sh.cmd(5.8, 'npx patchpost', { dur: 0.9 });
+  sfx('click', typed + 0.2);
+  const outEnd = sh.out(typed + 0.5, [
+    '<span class="lr-dim">Reading commits since v2.3.0…</span>',
+    '<span class="lr-ok">✓</span> 48 commits, 6 authors',
+    '<span class="lr-ok">✓</span> Grouped into 3 features and 5 fixes',
+    '<span class="lr-ok">✓</span> Draft ready: <span class="lr-warn">patchpost.example/acme-app/releases/new</span>',
+  ], { stagger: 0.4, sound: true });
+  caption('#c3', 6.3, 9.0, { enter: 'left', exit: 'left' });
+
+  /* 9.6–19 the draft in the browser */
+  vanish('#term', 9.4, { y: -40, dur: 0.4 });
+  appear('#site', 9.6, { y: 120, scale: 0.94, dur: 0.8, sound: 'whoosh' });
+  camera.move(9.5, 1.0, { x: 960, y: 540 }, { zoom: 1 });
+  count('#ncommits', 10.2, 1.0, 0, 48);
+
+  const f = rect('#field');
+  camera.move(10.6, 1.0, { x: f.x + 520, y: f.cy + 120 }, { zoom: 1.55 });
+  cursor.place(0, { x: 1500, y: 900 });
+  cursor.show(10.6);
+  cursor.move(10.7, 0.8, '#field', { dx: -420 });
+  cursor.click(11.6, '#field', { dx: -420 });
+  tl.set('#field', { borderColor: '#17181d' }, 11.6);
+  tl.set('#caret', { opacity: 1 }, 11.65);
+  const titled = type('#ttl', 'Faster sync and offline mode', 11.8, { dur: 1.5, hide: '#ph' });
+  blink('#caret', titled, 14.2);
+  cursor.move(12.0, 0.5, { x: f.x + 1100, y: f.y + 240 }, { ease: 'sine.inOut' });
+  caption('#c4', 11.4, 14.4, { enter: 'up', exit: 'down' });
+
+  stream('#sum', 13.2, 1.4);
+  camera.move(13.0, 1.4, '#sum', { zoom: 1.35, dx: 0, dy: 60, ease: 'sine.inOut' });
+  marker('#mk', 14.7);
+
+  const pub = rect('#publish');
+  camera.move(15.2, 0.9, { x: pub.cx - 380, y: pub.cy + 260 }, { zoom: 1.4 });
+  cursor.move(15.3, 0.7, '#publish');
+  cursor.click(16.1, '#publish');
+  press('#publish', 16.1, { sound: false });
+  tl.set('#pubA', { display: 'none' }, 16.25);
+  tl.set('#pubB', { display: 'inline' }, 16.25);
+  pop('#toast', 16.35);
+  sfx('rise', 16.4);
+  camera.move(16.3, 1.6, '#toast', { zoom: 1.25, dx: -300, dy: -200, ease: 'sine.inOut' });
+  cursor.hide(16.6);
+  caption('#c5', 16.6, 18.7, { enter: 'left', exit: 'up' });
+
+  /* 19–24 wipe to the end card */
+  wipe(18.9);
+  tl.set('#end', { visibility: 'visible' }, 19.5);
+  tl.fromTo('#endlogo', { opacity: 0, scale: 0.6, rotate: -8 }, { opacity: 1, scale: 1, rotate: 0, duration: 0.7, ease: 'back.out(1.8)', immediateRender: false }, 19.6);
+  title('#endname', 19.75, { enter: 'up', dur: 0.9 });
+  title('#endtag', 20.6, { enter: 'words' });
+  appear('#endsm', 21.5, { y: 16 });
+  tl.fromTo('#end', { scale: 1 }, { scale: 1.04, duration: 4.5, ease: 'sine.inOut', immediateRender: false }, 19.5);
+  sfx('chime', 19.7);
+});
+</script>
+</body>
+</html>
