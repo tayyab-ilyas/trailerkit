@@ -4,13 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>trailerkit: launch videos for software projects</title>
-<meta name="description" content="An agent skill and a renderer that turn your repo into a 30-second MP4 with music made in code. Free and MIT licensed.">
+<meta name="description" content="Ask any coding agent for a launch video: it reads your repo, rebuilds your screens in HTML and renders a 30-second 1080p MP4 with its own soundtrack. Skill, MCP server or CLI. Free and MIT licensed.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="trailerkit: launch videos for software projects">
-<meta property="og:description" content="Your coding agent reads the repo, rebuilds your UI and renders the video.">
+<meta property="og:description" content="Any coding agent reads your repo, rebuilds your UI in HTML and renders a 30-second MP4 with a generated soundtrack.">
+<meta name="twitter:title" content="trailerkit: launch videos for software projects">
+<meta name="twitter:image" content="https://tayyab-ilyas.github.io/trailerkit/share.jpg">
 <meta property="og:image" content="https://tayyab-ilyas.github.io/trailerkit/share.jpg">
 <meta property="og:url" content="https://tayyab-ilyas.github.io/trailerkit/">
 <meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"trailerkit","applicationCategory":"DeveloperApplication","operatingSystem":"Windows, macOS, Linux","description":"An agent skill, MCP server and CLI that turn a code repository into a 30-second launch video with a generated soundtrack.","url":"https://tayyab-ilyas.github.io/trailerkit/","downloadUrl":"https://www.npmjs.com/package/@txyyxb/trailerkit","softwareVersion":"0.2.0","license":"https://opensource.org/licenses/MIT","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <meta name="theme-color" content="#141414">
 <link rel="canonical" href="https://tayyab-ilyas.github.io/trailerkit/">
@@ -69,12 +72,20 @@
   .install-list code { font-family: var(--font-mono); font-size: 15px; }
   .hero--centred .hero__lead { color: var(--ink); }
   .cmd { flex-wrap: wrap; }
+#install .cmd + .t-lead { margin-top: var(--s-6); }
+#agents .panel { --p-h: auto; padding: 0; background: #0f0f0f; border: 1px solid var(--line); border-radius: 10px; margin-top: var(--s-5); }
+#agents pre { margin: 0; padding: var(--s-5); font: 500 14px/1.7 "IBM Plex Mono", ui-monospace, monospace; color: var(--ink); white-space: pre-wrap; word-break: break-word; }
+#agents pre .c { color: var(--muted); } #agents pre .p { color: #ff5a1f; }
+#agents .works { color: inherit; text-decoration: none; margin-top: var(--s-7); display: flex; flex-wrap: wrap; gap: var(--s-3); align-items: center; }
+#agents .works span { padding: 6px 14px; border: 1px solid var(--line); border-radius: 999px; font-size: 15px; }
+#agents .works:hover span { border-color: var(--muted); }
+#agents .works b { font-weight: 500; color: var(--muted); margin-right: var(--s-2); }
 .ph-badge { display: inline-block; line-height: 0; margin-top: var(--s-5); }
 .ph-badge img { width: 250px; height: 54px; display: block; }
 @media (max-width: 639px) { .hero .ph-badge { margin-top: var(--s-4); } .hero .ph-badge img { width: 200px; height: 43px; } }
   .figs { display: grid; gap: var(--s-5); align-content: start; }
   .stat { border-top: 1px solid var(--line); padding-top: var(--s-4); display: grid; gap: var(--s-2); }
-  @media (max-width: 639px) { #how { --hm: 2; } #how .panel { --p-h: 190px; } .cmd { font-size: 14px; } }
+  @media (max-width: 639px) { #agents, #install { --hm: 2; } #how { --hm: 2; } #how .panel { --p-h: 190px; } .cmd { font-size: 14px; } }
 </style>
 <!-- GoatCounter: privacy-friendly page counts, no cookies (tayyab.goatcounter.com). -->
 <script data-goatcounter="https://tayyab.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
@@ -95,6 +106,7 @@
       <div class="nav__item"><a class="nav__link" href="#video">Video</a></div>
       <div class="nav__item"><a class="nav__link" href="#examples">Examples</a></div>
       <div class="nav__item"><a class="nav__link" href="#how">Steps</a></div>
+      <div class="nav__item"><a class="nav__link" href="#agents">Agents</a></div>
       <div class="nav__item"><a class="nav__link" href="#faq">Questions</a></div>
     </nav>
     <div class="nav__actions">
@@ -110,9 +122,9 @@
   <section class="hero hero--centred" data-enter aria-labelledby="hero-h">
     <div class="wrap"><div class="hero-text">
       <div class="hero__c">
-        <a class="pill" href="https://github.com/tayyab-ilyas/trailerkit/blob/main/docs/mcp.md" data-goatcounter-click="out-mcp-pill"><span>Version 0.2.0 on npm: MCP server</span><span class="muted">MIT licensed</span></a>
+        <a class="pill" href="https://github.com/tayyab-ilyas/trailerkit/blob/main/docs/mcp.md" data-goatcounter-click="out-mcp-pill"><span>New in 0.2.0: an MCP server</span><span class="muted">MIT licensed</span></a>
         <h1 id="hero-h">Launch videos for software projects</h1>
-        <p class="hero__lead">Your coding agent reads the repo, rebuilds your product's screens in HTML and renders a 30-second MP4 with a generated soundtrack.</p>
+        <p class="hero__lead">Ask any coding agent. It reads your repo, rebuilds your screens in HTML and renders a 30-second MP4 with its own soundtrack.</p>
         <div class="btn-row"><a class="btn btn--primary" href="#install">Install trailerkit<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a><a class="btn btn--secondary" href="#video">Watch the launch video</a></div>
         <a class="ph-badge" href="https://www.producthunt.com/posts/trailerkit?embed=true&amp;utm_source=badge-featured&amp;utm_medium=badge&amp;utm_campaign=badge-trailerkit" target="_blank" rel="noopener" data-goatcounter-click="out-ph-hero"><img src="https://api.producthunt.com/widgets/embed-image/v1/featured.svg?post_id=1339306&amp;theme=dark" alt="trailerkit on Product Hunt" width="250" height="54" loading="eager"></a>
       </div>
@@ -154,21 +166,21 @@
         </figure>
       </div>
       <div class="group" id="examples">
-        <p class="t-lead">Three open-source projects, one video each, made by the skill from the repo alone.</p>
+        <p class="t-lead">A CLI, a web app and a browser extension. Each video was made from the project's repo alone, with no screen recording.</p>
         <div class="grid">
         <article class="card card--row card--open span-4">
           <h3>The fzf video</h3>
-          <p>A command-line fuzzy finder, rebuilt from its README and source.</p>
+          <p>A terminal tool. Its fuzzy search and preview pane, rebuilt from the source.</p>
           <div class="frame ex-frame"><video class="frame__img" muted loop playsinline controls preload="none" poster="media/poster-fzf.jpg" aria-label="The fzf demo video"><source src="media/clip-mont-fzf.webm" type="video/webm"></video></div>
         </article>
         <article class="card card--row card--open span-4">
           <h3>The Uptime Kuma video</h3>
-          <p>A self-hosted monitor, its dashboard rebuilt with the app's own styles.</p>
+          <p>A self-hosted monitor. Its dashboard, rebuilt with the app's own styles.</p>
           <div class="frame ex-frame"><video class="frame__img" muted loop playsinline controls preload="none" poster="media/poster-uk.jpg" aria-label="The Uptime Kuma demo video"><source src="media/clip-mont-uk.webm" type="video/webm"></video></div>
         </article>
         <article class="card card--row card--open span-4">
           <h3>The Dark Reader video</h3>
-          <p>A browser extension, its popup shown working on a real article page.</p>
+          <p>A browser extension. Its popup, shown switching an article to dark mode.</p>
           <div class="frame ex-frame"><video class="frame__img" muted loop playsinline controls preload="none" poster="media/poster-dr.jpg" aria-label="The Dark Reader demo video"><source src="media/clip-mont-dr.webm" type="video/webm"></video></div>
         </article>
       </div>
@@ -178,44 +190,78 @@
 
   <section class="section ground-surface" id="how" aria-labelledby="how-h">
     <div class="wrap">
-      <div class="section-head"><h2 id="how-h">From repo to MP4 in 3 steps</h2></div>
+      <div class="section-head"><h2 id="how-h">From repo to MP4 in 3 steps</h2><p>You approve the plan. The agent does the rest and checks its own work.</p></div>
       <div class="grid">
         <article class="card card--row card--open span-4">
           <span class="step-num">1</span>
-          <h3>Step 1: the storyboard</h3>
-          <p>The agent reads your code and writes each beat, caption and mood to storyboard.json, and you approve it.</p>
+          <h3>A storyboard you approve</h3>
+          <p>The agent reads your code and plans every beat, caption and mood in storyboard.json. Nothing is built until you say yes.</p>
           <div class="panel"><img src="media/step-plan.jpg" alt="A storyboard table with times, beats and captions" loading="lazy"></div>
         </article>
         <article class="card card--row card--open span-4">
           <span class="step-num">2</span>
-          <h3>Step 2: the frame check</h3>
-          <p>It snaps stills of every beat into a contact sheet and fixes what it sees.</p>
+          <h3>A frame check before render</h3>
+          <p>It snaps a still at every beat into one contact sheet, looks at it, and fixes clipped text, overlaps and empty frames.</p>
           <div class="panel"><img src="media/step-review.jpg" alt="A contact sheet of stills from the fzf video" loading="lazy"></div>
         </article>
         <article class="card card--row card--open span-4">
           <span class="step-num">3</span>
-          <h3>Step 3: the render</h3>
-          <p>Headless Chrome seeks every frame, so the MP4 is the same on any machine.</p>
+          <h3>A render you can repeat</h3>
+          <p>Headless Chrome captures every frame in turn, so the same page gives the same MP4 on any machine.</p>
           <div class="panel"><img src="media/step-render.jpg" alt="A rendered video in a player with its soundtrack waveform under it" loading="lazy"></div>
         </article>
       </div>
     </div>
   </section>
 
-  <section class="section" id="install" aria-labelledby="install-h">
+  <section class="section" id="agents" aria-labelledby="agents-h">
     <div class="wrap">
-      <div class="section-head"><h2 id="install-h">Install in your project's root</h2><p>Then ask your agent to "make a launch video for this project".</p></div>
+      <div class="section-head"><h2 id="agents-h">Works with any agent, any model</h2><p>trailerkit calls no model and needs no API key. Your agent does the thinking; trailerkit gives it the steps and the renderer.</p></div>
+      <div class="grid">
+        <article class="card card--row card--open span-4">
+          <h3>A skill file for agents</h3>
+          <p>One plain SKILL.md holds the whole workflow. Any agent that can read files and run shell commands can follow it.</p>
+          <div class="panel"><pre><span class="c"># in your project</span>
+<span class="p">$</span> npx @txyyxb/trailerkit init
+<span class="c"># then tell your agent</span>
+make a launch video for this project</pre></div>
+        </article>
+        <article class="card card--row card--open span-4">
+          <h3>An MCP server for clients</h3>
+          <p>The same workflow as tools: install, plan check, snapshots it can see, and render jobs. Use it from any MCP client.</p>
+          <div class="panel"><pre><span class="c"># server command, any MCP client</span>
+<span class="p">$</span> npx -y @txyyxb/trailerkit mcp
+<span class="c"># tools</span>
+init  guide  check_storyboard
+snap  render  render_status</pre></div>
+        </article>
+        <article class="card card--row card--open span-4">
+          <h3>A CLI for your own harness</h3>
+          <p>No agent at all? Snap and render are plain commands for scripts, CI or your own agent loop.</p>
+          <div class="panel"><pre><span class="p">$</span> trailerkit snap video.html \
+    --storyboard storyboard.json
+<span class="p">$</span> trailerkit render video.html \
+    --out out/video.mp4</pre></div>
+        </article>
+      </div>
+      <a class="works" href="https://github.com/tayyab-ilyas/trailerkit/blob/main/docs/mcp.md" data-goatcounter-click="out-mcp-works"><b>Setup guides for</b><span>Claude Code</span><span>Claude Desktop</span><span>Cursor</span><span>VS Code</span><span>Windsurf</span><span>any MCP client</span></a>
+    </div>
+  </section>
+
+  <section class="section ground-surface" id="install" aria-labelledby="install-h">
+    <div class="wrap">
+      <div class="section-head"><h2 id="install-h">Install in one line</h2><p>Run it in your project's root, then ask your agent to "make a launch video for this project".</p></div>
       <div class="grid">
         <div class="span-6">
-          <p class="t-lead">One command adds the skill and the runtime to your repo.</p>
+          <p class="t-lead">For agents that run commands: add the skill and the runtime.</p>
           <div class="cmd"><code id="install-cmd">npx @txyyxb/trailerkit init</code><button type="button" data-copy="#install-cmd" data-goatcounter-click="copy-install">Copy command</button></div>
-          <p class="t-lead">Or add it as an MCP server for Claude Desktop, Cursor, VS Code and other clients.</p>
-          <div class="cmd"><code id="mcp-cmd">claude mcp add trailerkit -- npx -y @txyyxb/trailerkit mcp</code><button type="button" data-copy="#mcp-cmd" data-goatcounter-click="copy-mcp">Copy command</button></div>
+          <p class="t-lead">For MCP clients: use this as the server command.</p>
+          <div class="cmd"><code id="mcp-cmd">npx -y @txyyxb/trailerkit mcp</code><button type="button" data-copy="#mcp-cmd" data-goatcounter-click="copy-mcp">Copy command</button></div>
           <ul class="install-list">
             <li>Node 20 or newer</li>
             <li>Chrome, Edge, Chromium or Brave</li>
             <li>ffmpeg comes with the install</li>
-            <li>Other clients: <a class="link" href="https://github.com/tayyab-ilyas/trailerkit/blob/main/docs/mcp.md" data-goatcounter-click="out-mcp-docs">MCP setup</a></li>
+            <li>Config for each client: <a class="link" href="https://github.com/tayyab-ilyas/trailerkit/blob/main/docs/mcp.md" data-goatcounter-click="out-mcp-docs">MCP setup guide</a></li>
           </ul>
         </div>
         <div class="span-6 start-7 figs" data-moment="counter-rolls">
@@ -238,10 +284,11 @@
         </div>
         <div class="faq span-6 start-7">
           <div class="faq__item"><h3>What does it cost?</h3><p>Nothing. trailerkit is open source under the MIT license.</p></div>
-          <div class="faq__item"><h3>Which coding agents does it work with?</h3><p>Claude Code uses the skill. Claude Desktop, Cursor, VS Code and other MCP clients use the MCP server, <code>trailerkit mcp</code>, which carries the same workflow.</p></div>
-          <div class="faq__item"><h3>Can I use my own music?</h3><p>Yes. Pass --music song.mp3 and it is level-matched, faded and ducked under the effects. You need the rights to the track.</p></div>
+          <div class="faq__item"><h3>Which coding agents does it work with?</h3><p>Any agent that can read files and run commands can follow the skill, and any MCP client can use the server. Claude Code finds the skill on its own; point other agents at <code>.claude/skills/trailerkit/SKILL.md</code>.</p></div>
+          <div class="faq__item"><h3>Which model do I need?</h3><p>Whichever your agent already uses; trailerkit calls no model itself. The review step reads a contact sheet, so a model that can see images does best.</p></div>
+          <div class="faq__item"><h3>Can I use my own music?</h3><p>Yes. Render with <code>--music song.mp3</code> and the track is level-matched, faded and ducked under the effects. You need the rights to it.</p></div>
           <div class="faq__item"><h3>My project has no web UI. Will it work?</h3><p>Yes. fzf is a command-line tool, and its video shows the terminal.</p></div>
-          <div class="faq__item"><h3>Can I edit the video by hand?</h3><p>Yes. The video is one HTML page. Open it in a browser with ?debug=1 for a scrub bar.</p></div>
+          <div class="faq__item"><h3>Can I edit the video by hand?</h3><p>Yes. The video is one HTML page. Open it in a browser with <code>?debug=1</code> for a scrub bar, change it, and render again.</p></div>
         </div>
       </div>
     </div>
@@ -253,7 +300,7 @@
     <div class="closing__cta close--type">
       <div class="section-head">
         <h2 id="close-h">Make a launch video for your project</h2>
-        <p class="t-small muted">Free and MIT licensed. Needs Node 20 and a Chromium browser.</p>
+        <p class="t-small muted">Free and MIT licensed. Works with any agent. Needs Node 20 and a Chromium browser.</p>
       </div>
       <a class="btn btn--primary btn--xl btn--wide" href="#install">Install trailerkit<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
       <a class="ph-badge" href="https://www.producthunt.com/posts/trailerkit?embed=true&amp;utm_source=badge-featured&amp;utm_medium=badge&amp;utm_campaign=badge-trailerkit" target="_blank" rel="noopener" data-goatcounter-click="out-ph-footer"><img src="https://api.producthunt.com/widgets/embed-image/v1/featured.svg?post_id=1339306&amp;theme=dark" alt="trailerkit on Product Hunt" width="250" height="54" loading="lazy"></a>
@@ -265,8 +312,8 @@
           <p class="footer__lede">Launch videos from your codebase.</p>
         </div>
         <div class="span-2 footer__col"><h3>Video</h3><ul><li><a href="#video">Launch video</a></li><li><a href="#examples">Examples</a></li></ul></div>
-        <div class="span-2 footer__col"><h3>Steps</h3><ul><li><a href="#how">How it works</a></li><li><a href="#install">Install</a></li></ul></div>
-        <div class="span-2 footer__col"><h3>Source</h3><ul><li><a href="https://github.com/tayyab-ilyas/trailerkit" data-goatcounter-click="out-github-footer">GitHub</a></li><li><a href="https://www.npmjs.com/package/@txyyxb/trailerkit" data-goatcounter-click="out-npm-footer">npm</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Steps</h3><ul><li><a href="#how">How it works</a></li><li><a href="#agents">Agents</a></li><li><a href="#install">Install</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Source</h3><ul><li><a href="https://github.com/tayyab-ilyas/trailerkit" data-goatcounter-click="out-github-footer">GitHub</a></li><li><a href="https://www.npmjs.com/package/@txyyxb/trailerkit" data-goatcounter-click="out-npm-footer">npm</a></li><li><a href="https://github.com/tayyab-ilyas/trailerkit/blob/main/docs/mcp.md" data-goatcounter-click="out-mcp-footer">MCP setup</a></li></ul></div>
         <div class="span-2 footer__col"><h3>Questions</h3><ul><li><a href="#faq">Answers</a></li><li><a href="https://github.com/tayyab-ilyas/trailerkit/blob/main/CHANGELOG.md">Changelog</a></li></ul></div>
       </div>
       <div class="footer__legal">
@@ -285,7 +332,7 @@
 <script>
   document.querySelectorAll('[data-copy]').forEach((b) => b.addEventListener('click', async () => {
     const text = document.querySelector(b.dataset.copy).textContent;
-    try { await navigator.clipboard.writeText(text); b.textContent = 'Copied'; setTimeout(() => (b.textContent = 'Copy command'), 2000); } catch { b.textContent = 'Select and copy'; }
+    try { await navigator.clipboard.writeText(text); b.textContent = 'Copied'; setTimeout(() => (b.textContent = 'Copy command'), 2000); } catch { b.textContent = 'Select and copy'; setTimeout(() => (b.textContent = 'Copy command'), 2500); }
   }));
 </script>
 <script type="module" src="assets/system.js"></script>
