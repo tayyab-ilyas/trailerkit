@@ -85,7 +85,7 @@ A page talks to the renderer through `window.trailerkit`; see [docs/page-contrac
 
 Versions follow [semver](https://semver.org) (0.x for now, so minor versions may break things), and every change is listed in [CHANGELOG.md](CHANGELOG.md).
 
-A release is a GitHub Release: bump `version` in `package.json`, add the changes to `CHANGELOG.md`, then publish a release tagged `v<version>` (for example `v0.1.1`). The [release workflow](.github/workflows/release.yml) checks the tag matches `package.json` and publishes that exact commit to npm with [provenance](https://docs.npmjs.com/generating-provenance-statements), so the npm page links back to the commit and the workflow run that built it.
+**Merging a PR that bumps the version releases it.** In the PR, change `version` in `package.json` and add a `## [x.y.z]` section to `CHANGELOG.md`; the [CI check](.github/workflows/ci.yml) confirms the version is new and shows "Merging this PR releases vX.Y.Z". On merge, the [release workflow](.github/workflows/release.yml) publishes to npm with [provenance](https://docs.npmjs.com/generating-provenance-statements) (the npm page links back to the commit and run that built it), then tags `vX.Y.Z` and creates the GitHub Release from the CHANGELOG section. PRs that don't touch the version just merge.
 
 ## License
 

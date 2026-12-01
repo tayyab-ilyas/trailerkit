@@ -1,0 +1,48 @@
+# Runs on every pull request. Smoke-tests the package, and when the PR bumps `version` it
+# checks the version is new and has a CHANGELOG entry, then says what merging will release.
+name: CI
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      # SHA-256 repo: clone, then check out the PR's merge commit
+      - name: Checkout
+        run: |
+          git clone --no-tags "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" .
+          git fetch origin "$GITHUB_REF" && git checkout FETCH_HEAD
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - run: npm ci --ignore-scripts
+
+      - name: Smoke test
+        run: |
+          node bin/trailerkit.mjs --help
+          node -e "new Function(require('fs').readFileSync('runtime/trailerkit.js','utf8'))"
+          mkdir -p "$RUNNER_TEMP/proj" && node bin/trailerkit.mjs init "$RUNNER_TEMP/proj"
+          test -f "$RUNNER_TEMP/proj/.claude/skills/trailerkit/SKILL.md"
+          npm pack --dry-run
+
+      - name: Version check
+        run: |
+          name="$(node -p "require('./package.json').name")"; v="$(node -p "require('./package.json').version")"
+          if git ls-remote --exit-code --tags origin "refs/tags/v$v" >/dev/null; then
+            echo "No release: v$v already exists. Bump \`version\` in package.json to release." >> "$GITHUB_STEP_SUMMARY"; exit 0
+          fi
+          latest="$(npm view "$name" version 2>/dev/null || echo 0.0.0)"
+          node -e "
+            const [a, b] = process.argv.slice(1).map((s) => s.split('-')[0].split('.').map(Number));
+            for (let i = 0; i < 3; i++) { if (a[i] > b[i]) process.exit(0); if (a[i] < b[i]) break; }
+            console.error('version ' + process.argv[1] + ' is not newer than npm latest ' + process.argv[2]); process.exit(1);
+          " "$v" "$latest"
+          grep -q "^## \[$v\]" CHANGELOG.md || { echo "CHANGELOG.md needs a '## [$v]' section"; exit 1; }
+          echo "Merging this PR releases **v$v** to npm and GitHub Releases." >> "$GITHUB_STEP_SUMMARY"

@@ -1,57 +1,86 @@
-# Publishing a GitHub Release tagged v<version> publishes that commit to npm.
+# Releases happen by merging a PR that bumps `version` in package.json (with a CHANGELOG entry).
+# On every push to main this checks whether that version has a v<version> tag yet; if not, it
+# publishes to npm with provenance, then creates the tag and the GitHub Release from the
+# CHANGELOG section. Pushes that don't change the version do nothing.
 #
 # One-time setup on npmjs.com: package @txyyxb/trailerkit → Settings → Trusted publishing →
-# add GitHub Actions with repository tayyab-ilyas/trailerkit and workflow file release.yml.
-# After that no npm token is stored anywhere; npm trusts this workflow, and the package page
-# shows provenance linking back to the commit and this run.
+# GitHub Actions, repository tayyab-ilyas/trailerkit, workflow file release.yml. No npm token
+# is stored anywhere; the package page then links back to the commit and run that built it.
 name: Release
 
 on:
-  release:
-    types: [published]
+  push:
+    branches: [main]
+  workflow_dispatch:
 
 permissions:
-  contents: read
-  id-token: write # lets npm verify this workflow (trusted publishing + provenance)
+  contents: write # create the tag and the GitHub Release
+  id-token: write # npm trusted publishing + provenance
+
+concurrency: release
 
 jobs:
-  publish:
+  release:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      # The repo uses SHA-256 object IDs; a plain clone picks that up from the remote
+      # (actions/checkout initializes a SHA-1 repo first).
+      - name: Checkout
+        run: |
+          git clone --no-tags "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" .
+          git checkout "$GITHUB_SHA"
 
-      - uses: actions/setup-node@v4
+      - name: Is there a new version?
+        id: v
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if git ls-remote --exit-code --tags origin "refs/tags/v$version" >/dev/null; then
+            echo "v$version is already released; nothing to do."; echo "new=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "Releasing v$version."; echo "new=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - if: steps.v.outputs.new == 'true'
+        uses: actions/setup-node@v4
         with:
           node-version: 22
           registry-url: https://registry.npmjs.org
 
-      # trusted publishing needs npm 11.5.1 or newer
-      - run: npm install -g npm@latest
-
-      # ffmpeg-static's download isn't needed to publish
-      - run: npm ci --ignore-scripts
-
-      - name: Tag must match package.json
+      - if: steps.v.outputs.new == 'true'
+        name: Install
         run: |
-          version="v$(node -p "require('./package.json').version")"
-          if [ "$version" != "$GITHUB_REF_NAME" ]; then
-            echo "Release tag $GITHUB_REF_NAME does not match package.json version $version"; exit 1
-          fi
+          npm install -g npm@latest   # trusted publishing needs npm 11.5.1+
+          npm ci --ignore-scripts     # ffmpeg-static's download isn't needed to publish
 
-      - name: Smoke test
+      - if: steps.v.outputs.new == 'true'
+        name: Release notes from CHANGELOG.md
+        run: |
+          v="${{ steps.v.outputs.version }}"
+          # the lines under "## [<version>]", up to the next version or the link list at the end
+          awk -v h="## [$v]" 'index($0, h) == 1 {on=1; next} on && (index($0, "## [") == 1 || $0 ~ /^\[[^]]+\]: http/) {exit} on {print}' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+          if ! grep -q '[^[:space:]]' "$RUNNER_TEMP/notes.md"; then echo "CHANGELOG.md has no section for [$v]"; exit 1; fi
+          cat "$RUNNER_TEMP/notes.md"
+
+      - if: steps.v.outputs.new == 'true'
+        name: Smoke test
         run: |
           node bin/trailerkit.mjs --help
-          mkdir -p "$RUNNER_TEMP/proj"
-          node bin/trailerkit.mjs init "$RUNNER_TEMP/proj"
+          mkdir -p "$RUNNER_TEMP/proj" && node bin/trailerkit.mjs init "$RUNNER_TEMP/proj"
           test -f "$RUNNER_TEMP/proj/.claude/skills/trailerkit/SKILL.md"
           npm pack --dry-run
 
-      # a version published by hand (like 0.1.1) is left alone
-      - name: Skip if this version is already on npm
-        id: check
+      - if: steps.v.outputs.new == 'true'
+        name: Publish to npm
         run: |
-          name="$(node -p "require('./package.json').name")"; version="$(node -p "require('./package.json').version")"
-          if npm view "$name@$version" version >/dev/null 2>&1; then echo "exists=true" >> "$GITHUB_OUTPUT"; echo "$name@$version is already published"; fi
+          name="$(node -p "require('./package.json').name")"; v="${{ steps.v.outputs.version }}"
+          if npm view "$name@$v" version >/dev/null 2>&1; then echo "$name@$v is already on npm; skipping publish."
+          else npm publish --provenance --access public; fi
 
-      - if: steps.check.outputs.exists != 'true'
-        run: npm publish --provenance --access public
+      - if: steps.v.outputs.new == 'true'
+        name: Tag and GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v="v${{ steps.v.outputs.version }}"
+          gh release create "$v" --repo "${{ github.repository }}" --target "$GITHUB_SHA" --title "$v" --notes-file "$RUNNER_TEMP/notes.md"
