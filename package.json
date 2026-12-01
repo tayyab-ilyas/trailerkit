@@ -1,0 +1,26 @@
+{
+  "name": "launchreel",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Drop into any project and get a launch video: an agent skill writes it, a deterministic renderer turns it into an MP4.",
+  "type": "module",
+  "bin": {
+    "launchreel": "bin/launchreel.mjs"
+  },
+  "files": [
+    "bin",
+    "lib",
+    "docs"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "example": "node bin/launchreel.mjs render examples/margin-notes/index.html --out out/margin-notes.mp4",
+    "example:snap": "node bin/launchreel.mjs snap examples/margin-notes/index.html 1 5 13 30 45 52"
+  },
+  "dependencies": {
+    "ffmpeg-static": "^5.2.0",
+    "puppeteer-core": "^24.0.0"
+  }
+}
