@@ -6,6 +6,13 @@ Each version is published to npm as [`@txyyxb/trailerkit`](https://www.npmjs.com
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-12-02
+
+### Changed
+- The README works on npmjs.com: the preview GIF and video links are absolute, and it shows npm version, license and changelog badges.
+- The README explains how releases are made, and `CHANGELOG.md` ships in the package.
+- Releases are automated: merging a PR that bumps the version publishes to npm with provenance and creates the GitHub Release.
+
 ## [0.1.1] - 2026-12-02
 
 First release to use (0.1.0 was published by mistake with a wrong `npx` command).
@@ -23,5 +30,6 @@ First release to use (0.1.0 was published by mistake with a wrong `npx` command)
 ### Fixed
 - `init` takes the `npx` command it writes into the skill from `package.json`, so agents always run this package. 0.1.0 wrote `npx trailerkit`, a name this project doesn't own; don't use 0.1.0.
 
-[Unreleased]: https://github.com/tayyab-ilyas/trailerkit/compare/v0.1.1...HEAD
+[Unreleased]: https://github.com/tayyab-ilyas/trailerkit/compare/v0.1.2...HEAD
+[0.1.2]: https://github.com/tayyab-ilyas/trailerkit/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/tayyab-ilyas/trailerkit/releases/tag/v0.1.1
