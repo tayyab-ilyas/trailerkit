@@ -1,0 +1,57 @@
+# Publishing a GitHub Release tagged v<version> publishes that commit to npm.
+#
+# One-time setup on npmjs.com: package @txyyxb/trailerkit → Settings → Trusted publishing →
+# add GitHub Actions with repository tayyab-ilyas/trailerkit and workflow file release.yml.
+# After that no npm token is stored anywhere; npm trusts this workflow, and the package page
+# shows provenance linking back to the commit and this run.
+name: Release
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+  id-token: write # lets npm verify this workflow (trusted publishing + provenance)
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          registry-url: https://registry.npmjs.org
+
+      # trusted publishing needs npm 11.5.1 or newer
+      - run: npm install -g npm@latest
+
+      # ffmpeg-static's download isn't needed to publish
+      - run: npm ci --ignore-scripts
+
+      - name: Tag must match package.json
+        run: |
+          version="v$(node -p "require('./package.json').version")"
+          if [ "$version" != "$GITHUB_REF_NAME" ]; then
+            echo "Release tag $GITHUB_REF_NAME does not match package.json version $version"; exit 1
+          fi
+
+      - name: Smoke test
+        run: |
+          node bin/trailerkit.mjs --help
+          mkdir -p "$RUNNER_TEMP/proj"
+          node bin/trailerkit.mjs init "$RUNNER_TEMP/proj"
+          test -f "$RUNNER_TEMP/proj/.claude/skills/trailerkit/SKILL.md"
+          npm pack --dry-run
+
+      # a version published by hand (like 0.1.1) is left alone
+      - name: Skip if this version is already on npm
+        id: check
+        run: |
+          name="$(node -p "require('./package.json').name")"; version="$(node -p "require('./package.json').version")"
+          if npm view "$name@$version" version >/dev/null 2>&1; then echo "exists=true" >> "$GITHUB_OUTPUT"; echo "$name@$version is already published"; fi
+
+      - if: steps.check.outputs.exists != 'true'
+        run: npm publish --provenance --access public

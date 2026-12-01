@@ -1,14 +1,18 @@
 # trailerkit
 
+[![npm version](https://img.shields.io/npm/v/@txyyxb/trailerkit?color=ff5a1f&label=npm)](https://www.npmjs.com/package/@txyyxb/trailerkit)
+[![license](https://img.shields.io/npm/l/@txyyxb/trailerkit?color=141414)](https://github.com/tayyab-ilyas/trailerkit/blob/main/LICENSE)
+[![changelog](https://img.shields.io/badge/changelog-latest-141414)](https://github.com/tayyab-ilyas/trailerkit/blob/main/CHANGELOG.md)
+
 Drop it into any project and get a launch video.
 
-[![trailerkit's own launch video, made with trailerkit](docs/media/trailerkit-promo.gif)](docs/media/trailerkit-promo.mp4)
+[![trailerkit's own launch video, made with trailerkit](https://raw.githubusercontent.com/tayyab-ilyas/trailerkit/main/docs/media/trailerkit-promo.gif)](https://github.com/tayyab-ilyas/trailerkit/blob/main/docs/media/trailerkit-promo.mp4)
 
-**[▶ Watch the 30-second launch video, with sound](docs/media/trailerkit-promo.mp4).** It was made with trailerkit, and everything in it is real output: the skill's videos for three open-source projects, a CLI ([fzf](examples/fzf)), a web app ([Uptime Kuma](examples/uptime-kuma)) and a browser extension ([Dark Reader](examples/darkreader)), each built from that repo's README and source (unofficial demos).
+**[▶ Watch the 30-second launch video, with sound](https://github.com/tayyab-ilyas/trailerkit/blob/main/docs/media/trailerkit-promo.mp4).** It was made with trailerkit, and everything in it is real output: the skill's videos for three open-source projects, a CLI ([fzf](examples/fzf)), a web app ([Uptime Kuma](examples/uptime-kuma)) and a browser extension ([Dark Reader](examples/darkreader)), each built from that repo's README and source (unofficial demos).
 
 A trailerkit video is one HTML page: your product's UI rebuilt with its real styles, animated on a timeline, with a soundtrack synthesized in code (nothing to license). The renderer seeks that page frame by frame in a headless browser and encodes an MP4, so the output is identical on every machine and never drops frames.
 
-> Status: early. The renderer, the building blocks and the agent skill work, and the skill has made real videos for three projects (above). Next: publishing to npm.
+> Status: early (0.x). The renderer, the building blocks and the agent skill work, and the skill has made real videos for three projects (above). Published on npm as [`@txyyxb/trailerkit`](https://www.npmjs.com/package/@txyyxb/trailerkit).
 
 ## Make a video for your project
 
@@ -74,8 +78,14 @@ A page talks to the renderer through `window.trailerkit`; see [docs/page-contrac
    - Port the Margin Notes example onto the blocks.
 3. Agent skill: scan the project → storyboard → build the page → snap, review, fix → render. ✅ (`trailerkit init`, `snap --storyboard`)
 4. Prove it on projects other than the first example. ✅ fzf, Uptime Kuma and Dark Reader (in [examples/](examples/)), and trailerkit's own promo ([examples/trailerkit](examples/trailerkit)).
-5. Publish `trailerkit` to npm.
+5. Publish to npm. ✅ [`@txyyxb/trailerkit`](https://www.npmjs.com/package/@txyyxb/trailerkit), released from GitHub Releases.
 6. Bundle GSAP and fonts so renders work offline.
+
+## Releases
+
+Versions follow [semver](https://semver.org) (0.x for now, so minor versions may break things), and every change is listed in [CHANGELOG.md](CHANGELOG.md).
+
+A release is a GitHub Release: bump `version` in `package.json`, add the changes to `CHANGELOG.md`, then publish a release tagged `v<version>` (for example `v0.1.1`). The [release workflow](.github/workflows/release.yml) checks the tag matches `package.json` and publishes that exact commit to npm with [provenance](https://docs.npmjs.com/generating-provenance-statements), so the npm page links back to the commit and the workflow run that built it.
 
 ## License
 

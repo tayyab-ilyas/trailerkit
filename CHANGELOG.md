@@ -1,0 +1,27 @@
+# Changelog
+
+All notable changes to trailerkit are listed here. Versions follow [semver](https://semver.org); while trailerkit is 0.x, a minor version may change the page contract or the runtime API.
+
+Each version is published to npm as [`@txyyxb/trailerkit`](https://www.npmjs.com/package/@txyyxb/trailerkit) from a GitHub Release tagged `v<version>`.
+
+## [Unreleased]
+
+## [0.1.1] - 2026-12-02
+
+First release to use (0.1.0 was published by mistake with a wrong `npx` command).
+
+### Added
+- `trailerkit init`: installs the agent skill into `.claude/skills/trailerkit/` and the runtime into `trailerkit/runtime/`. Ask your coding agent to "make a launch video for this project".
+- The agent skill: reads the repo, writes `storyboard.json` and waits for your approval, builds the video page from your product's real UI and styles, reviews its own contact sheets, and renders. Includes style rules, a storyboard format, a review checklist and a page template.
+- `trailerkit render`: deterministic frame-by-frame rendering to MP4 in headless Chrome, Edge, Chromium or Brave, on Windows, macOS and Linux.
+- `trailerkit snap`: stills and a labelled contact sheet; `--storyboard` snaps the start, middle and end of every beat and checks the storyboard (gaps, unknown roles or moods, long captions, banned words, a short end card).
+- Runtime building blocks: camera, cursor, captions and text motion, typing, `text()`, streamed text, counters, highlighter, appear/pop/press, browser/window/terminal frames, key caps, `clip()` for real video, wipe, flash, backdrop, dark theme, `beat()`/`bar()` timing.
+- Sound: synthesized effects, and a generated score built from sections (`tense`, `lift`, `build`, `drive`, `resolve`) in any major key and tempo. Nothing to license.
+- Music choice at render time: generated, your own track (`--music song.mp3`, level-matched, faded and ducked under the effects) or none. Mixes land near -14 LUFS with their dynamics intact.
+- Examples: unofficial demos of fzf, Uptime Kuma and Dark Reader made by the skill, a starter, and trailerkit's own launch video.
+
+### Fixed
+- `init` takes the `npx` command it writes into the skill from `package.json`, so agents always run this package. 0.1.0 wrote `npx trailerkit`, a name this project doesn't own; don't use 0.1.0.
+
+[Unreleased]: https://github.com/tayyab-ilyas/trailerkit/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/tayyab-ilyas/trailerkit/releases/tag/v0.1.1

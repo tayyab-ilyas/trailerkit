@@ -35,7 +35,8 @@
     "examples/starter",
     "docs/components.md",
     "docs/page-contract.md",
-    "NOTICE"
+    "NOTICE",
+    "CHANGELOG.md"
   ],
   "engines": {
     "node": ">=20"
