@@ -8,7 +8,7 @@ The page sets `window.trailerkit`:
 | --- | --- | --- |
 | `W`, `H` | number | Frame size in px, e.g. `1920×1080` or `1080×1920`. |
 | `DURATION` | number | Length in seconds. |
-| `seek(t)` | function | Puts every element in its state at time `t` (seconds). Must not depend on wall-clock time or earlier seeks. |
+| `seek(t)` | function | Puts every element in its state at time `t` (seconds). Must not depend on wall-clock time or earlier seeks. May return a promise (e.g. while a `<video>` seeks); the renderer waits for it. |
 | `ready` | boolean | Set to `true` once fonts are loaded and `seek` works. |
 | `music` | object (optional) | The page's music choice, see below. Defaults to `{ mode: 'generate' }` if the page has a music stem, else `none`. |
 | `stems.music()` | async function (optional) | The generated score as a base64 WAV, or `null`. |
@@ -33,7 +33,7 @@ The soundtrack comes in two stems so that music can be swapped without losing th
 How the renderer mixes:
 
 - **Your track** is level-matched to -17 LUFS (where the generated score sits) so a loud master doesn't bury the effects, trimmed to the video, faded in (0.4 s) and out (up to 1.5 s), and ducked under the effects.
-- **A mix with music** is normalized to -14 LUFS, the level YouTube, X and LinkedIn play at.
+- **A mix with music** is brought to -14 LUFS, the level YouTube, X and LinkedIn play at, with one gain measured over the whole mix, so builds and drops keep their contrast.
 - **Effects only** keep their authored level behind a limiter; normalizing sparse effects would make them blast.
 
 Previews in the browser play the same choice (`?music=none`, `?src=song.mp3&start=12&gain=.8`), but the track's level there is only approximate.

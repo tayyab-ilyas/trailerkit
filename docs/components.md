@@ -104,6 +104,14 @@ A full-screen terminal UI (a TUI, an interactive prompt) goes in its own `positi
 
 Show them with `pop('#keys', at)` just before the shortcut's effect, and `vanish('#keys', at)` before the result appears, so they never cover it.
 
+## Video clips
+
+```html
+<video id="rec" src="assets/recording.webm"></video>
+```
+
+`clip(el, at, {from, dur, rate})` plays a `<video>` in sync with the timeline: from `at` for `dur` seconds, starting `from` seconds into the file. Renders seek it to the exact time of every frame, so it never drifts; previews just play it. Use it for real screen recordings or a finished video inside a frame. WebM (VP9) is the safest format in headless browsers; the clip's own audio is ignored.
+
 ## Transitions and backdrop
 
 | Call | What it does |
@@ -136,7 +144,20 @@ Trailerkit.create({
 });
 ```
 
-Moods: `tense`, `lift`, `resolve`, `none`. `key` is any major key (`C`, `F#`, `Bb`, …). Line sections up with your story beats, and let the end card start on a `resolve`.
+Moods:
+
+| Mood | Sound | Use it for |
+| --- | --- | --- |
+| `tense` | two dark, slow chords | the problem |
+| `lift` | I–iii–vi–IV, plucks; kick after ~3 s, hats after ~5 s | a calm product story |
+| `build` | filtered arpeggio opening up, snare roll speeding up, riser | the seconds before a drop (a cold open) |
+| `drive` | four-on-the-floor kick, claps, bassline, arpeggio, pumping pad; a crash when it follows `build` | an energetic product story, 110–124 bpm |
+| `resolve` | bright tonic (softer after `drive`) | the end card |
+| `none` | silence | — |
+
+`key` is any major key (`C`, `F#`, `Bb`, …). Line sections up with your story beats, and let the end card start on a `resolve`.
+
+**Cut on the beat.** `beat(n, from)` and `bar(n, from)` return the time of the n-th beat or bar after `from`, on the score's tempo: `wipe(bar(10))` lands the wipe on the downbeat of bar 10. At 118 bpm a bar is 2.03 s.
 
 ## Credits
 

@@ -289,8 +289,39 @@
     const score = opts.score === false ? null : { bpm: 96, key: 'F', sections: [{ at: 0, mood: 'lift' }, { at: Math.max(0, DURATION - 5.5), mood: 'resolve' }], ...(opts.score || {}) };
     const buildAudio = (stem) => renderAudio({ stem, DURATION, SFX, score });
 
+    // ---------------- video clips ----------------
+    const clips = [];
+    /**
+     * Play a <video> in sync with the timeline: from `at` for `dur` seconds, starting `from` seconds
+     * into the file. Renders seek it frame by frame, so it never drifts. Use WebM (VP9) or MP4 (H.264).
+     */
+    function clip(target, at, { from = 0, dur, rate = 1 } = {}) {
+      const v = $(target); v.muted = true; v.playsInline = true; v.preload = 'auto';
+      clips.push({ v, at, from, dur, rate });
+    }
+    const clipTime = (c, t) => c.from + Math.min(Math.max(t - c.at, 0), c.dur) * c.rate;
+    function seekClips(t) {
+      const waits = [];
+      for (const c of clips) {
+        const want = clipTime(c, t);
+        if (Math.abs(c.v.currentTime - want) > 0.004) { waits.push(new Promise((r) => c.v.addEventListener('seeked', r, { once: true }))); c.v.currentTime = want; }
+      }
+      return Promise.all(waits);
+    }
+    function syncClips(t, playing) { // preview: let videos play, correcting drift
+      for (const c of clips) {
+        const inside = t >= c.at && t < c.at + c.dur;
+        if (playing && inside) { c.v.playbackRate = c.rate; if (c.v.paused) { c.v.currentTime = clipTime(c, t); c.v.play().catch(() => {}); } else if (Math.abs(c.v.currentTime - clipTime(c, t)) > 0.2) c.v.currentTime = clipTime(c, t); }
+        else { if (!c.v.paused) c.v.pause(); if (Math.abs(c.v.currentTime - clipTime(c, t)) > 0.04) c.v.currentTime = clipTime(c, t); }
+      }
+    }
+    const bpm = score?.bpm ?? 96;
+    /** Time of the n-th beat (or bar) after `from`, on the score's tempo. Land cuts on these. */
+    const beat = (n, from = 0) => from + (n * 60) / bpm;
+    const bar = (n, from = 0) => from + (n * 240) / bpm;
+
     // ---------------- seek, contract, preview ----------------
-    const seek = (t) => { tl.pause(); tl.time(t, false); if (gsap.ticker.tick) gsap.ticker.tick(); render(t); };
+    const seek = (t) => { tl.pause(); tl.time(t, false); if (gsap.ticker.tick) gsap.ticker.tick(); render(t); return seekClips(t); };
     let musicBuf = null, sfxBuf = null;
     const api = {
       W, H, DURATION, tl, seek, ready: false, music: MUSIC,
@@ -307,7 +338,9 @@
         world.style.transform = 'none';
         build();
         tl.to({}, { duration: 0.01 }, DURATION - 0.01);
-        seek(0); api.ready = true;
+        await Promise.all(clips.map((c) => (c.v.readyState >= 2 ? 0 : new Promise((r) => { c.v.addEventListener('loadeddata', r, { once: true }); c.v.addEventListener('error', r, { once: true }); }))));
+        for (const c of clips) { if (c.v.error) throw new Error('trailerkit: cannot load video ' + c.v.currentSrc); if (!(c.dur > 0)) c.dur = Math.max(0, (c.v.duration - c.from) / c.rate); }
+        await seek(0); api.ready = true;
         if (RENDER) return;
         preview();
         [sfxBuf, musicBuf] = await Promise.all([buildAudio('sfx'), score && MUSIC.mode === 'generate' ? buildAudio('music') : null]);
@@ -333,7 +366,7 @@
       const rs = el('button', '', bar); rs.textContent = 'Restart';
       const scrub = el('input', '', bar); Object.assign(scrub, { type: 'range', min: 0, max: 1000, value: 0 }); const clock = el('span', '', bar);
       ui = { btn }; let scrubbing = false;
-      (function frame() { const t = tl.time(); render(t); clock.textContent = t.toFixed(2) + 's'; if (!scrubbing) scrub.value = String((t / DURATION) * 1000); requestAnimationFrame(frame); })();
+      (function frame() { const t = tl.time(); render(t); syncClips(t, !tl.paused()); clock.textContent = t.toFixed(2) + 's'; if (!scrubbing) scrub.value = String((t / DURATION) * 1000); requestAnimationFrame(frame); })();
       const toggle = () => { if (tl.paused()) { if (tl.progress() >= 1) tl.progress(0); play(); } else pause(); };
       btn.onclick = toggle; rs.onclick = () => play(0);
       scrub.addEventListener('pointerdown', () => { scrubbing = true; pause(); }); addEventListener('pointerup', () => (scrubbing = false));
@@ -352,7 +385,7 @@
     }
 
     return {
-      W, H, DURATION, tl, stage, world, hud, rng, sfx, onFrame, rect, pt, start,
+      W, H, DURATION, tl, stage, world, hud, rng, sfx, onFrame, rect, pt, start, beat, bar, clip,
       camera, cursor, caption, title, splitChars, blurTween,
       type, blink, pop, appear, vanish, press, marker, stream, count, draw, terminal,
       wipe, flash, backdrop,
@@ -369,8 +402,12 @@
     I: { r: 0, iv: [0, 4, 7, 11, 14], b: -12 }, iii: { r: 4, iv: [0, 3, 7, 10, 15], b: -8 },
     vi: { r: -3, iv: [0, 3, 7, 10, 14], b: -15 }, IV: { r: -7, iv: [0, 7, 11, 16, 19], b: -19 }, V: { r: -5, iv: [0, 7, 12, 16, 19], b: -17 },
   };
-  /** Score moods: tense (dark, two slow chords), lift (I-iii-vi-IV with plucks, kick and hats), resolve (bright tonic), none. */
-  const MOODS = ['tense', 'lift', 'resolve', 'none'];
+  /**
+   * Score moods: tense (dark, two slow chords), lift (I-iii-vi-IV with plucks, kick and hats),
+   * build (filtered arpeggio and an accelerating snare roll into a riser), drive (four-on-the-floor,
+   * bassline, arpeggio and a pumping pad; a crash when it follows a build), resolve (bright tonic), none.
+   */
+  const MOODS = ['tense', 'lift', 'build', 'drive', 'resolve', 'none'];
 
   async function renderAudio({ stem, DURATION, SFX, score }) {
     const SR = 44100, ctx = new OfflineAudioContext(2, Math.ceil(SR * DURATION), SR), r = rng(42);
@@ -390,14 +427,14 @@
       let off = KEYS[score.key] ?? 5; if (off > 6) off -= 12; const tonic = 48 + off;
       const chord = (name) => { const c = CHORDS[name]; return { notes: c.iv.map((i) => tonic + c.r + i), bass: tonic + c.b }; };
       const B = 60 / score.bpm;
-      function pad(t, dur, name, cut, g) {
+      function pad(t, dur, name, cut, g, bassG = 0.11) {
         const c = chord(name);
         for (const m of c.notes) for (const det of [-6, 6]) {
           const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = N(m); o.detune.value = det;
           const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = cut; f.Q.value = 0.3; const gg = ctx.createGain(); env(gg, t, 1.2, Math.max(0.1, dur - 1.2), 1.8, g);
           o.connect(f); f.connect(gg); gg.connect(musicBus); o.start(t); o.stop(t + dur + 2);
         }
-        const b = ctx.createOscillator(); b.type = 'sine'; b.frequency.value = N(c.bass); const bg = ctx.createGain(); env(bg, t, 0.4, Math.max(0.1, dur - 0.6), 1.2, 0.11); b.connect(bg); bg.connect(musicBus); b.start(t); b.stop(t + dur + 1.4);
+        const b = ctx.createOscillator(); b.type = 'sine'; b.frequency.value = N(c.bass); const bg = ctx.createGain(); env(bg, t, 0.4, Math.max(0.1, dur - 0.6), 1.2, bassG); b.connect(bg); bg.connect(musicBus); b.start(t); b.stop(t + dur + 1.4);
       }
       function pluck(t, m, g) {
         const o = ctx.createOscillator(); o.type = 'triangle'; o.frequency.value = N(m); const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 2600;
@@ -412,10 +449,46 @@
         const s = noiseSrc(t, 0.06), f = ctx.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 7500; const gg = ctx.createGain();
         gg.gain.setValueAtTime(g, t); gg.gain.exponentialRampToValueAtTime(0.0001, t + 0.05); s.connect(f); f.connect(gg); gg.connect(beatBus);
       }
-      function riser(t0, t1) {
+      function riser(t0, t1, peak = 0.09) {
         const s = noiseSrc(t0, t1 - t0), f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 1.2; f.frequency.setValueAtTime(400, t0); f.frequency.exponentialRampToValueAtTime(5000, t1);
-        const g = ctx.createGain(); g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(0.09, t1 - 0.05); g.gain.linearRampToValueAtTime(0, t1 + 0.15); s.connect(f); f.connect(g); g.connect(musicBus);
+        const g = ctx.createGain(); g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(peak, t1 - 0.05); g.gain.linearRampToValueAtTime(0, t1 + 0.15); s.connect(f); f.connect(g); g.connect(musicBus);
       }
+      // ---- energetic parts (build, drive)
+      function pumpBus(t0, t1) { // level ducks on every beat, like a sidechained pad
+        const g = ctx.createGain(); g.connect(musicBus); g.gain.setValueAtTime(1, 0);
+        for (let t = t0; t < t1; t += B) { g.gain.setValueAtTime(0.25, t); g.gain.linearRampToValueAtTime(1, t + B * 0.55); }
+        return g;
+      }
+      function padTo(dest, t, dur, name, cut, g, a = 0.05) {
+        for (const m of chord(name).notes) for (const det of [-7, 7]) {
+          const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = N(m); o.detune.value = det;
+          const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = cut; f.Q.value = 0.4; const gg = ctx.createGain(); env(gg, t, a, Math.max(0.05, dur - a), 0.4, g);
+          o.connect(f); f.connect(gg); gg.connect(dest); o.start(t); o.stop(t + dur + 0.5);
+        }
+      }
+      function bassNote(dest, t, m, len, g) {
+        const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = N(m); const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 420; f.Q.value = 4;
+        const gg = ctx.createGain(); gg.gain.setValueAtTime(0, t); gg.gain.linearRampToValueAtTime(g, t + 0.008); gg.gain.exponentialRampToValueAtTime(0.0001, t + len);
+        o.connect(f); f.connect(gg); gg.connect(dest); o.start(t); o.stop(t + len + 0.05);
+      }
+      function arpNote(dest, t, m, g, cut = 2400) {
+        const o = ctx.createOscillator(); o.type = 'square'; o.frequency.value = N(m); const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = cut;
+        const gg = ctx.createGain(); gg.gain.setValueAtTime(0, t); gg.gain.linearRampToValueAtTime(g, t + 0.004); gg.gain.exponentialRampToValueAtTime(0.0001, t + 0.13);
+        o.connect(f); f.connect(gg); gg.connect(dest); o.start(t); o.stop(t + 0.16);
+      }
+      function clap(t, g = 0.12) {
+        for (const dt of [0, 0.011, 0.023]) { const s = noiseSrc(t + dt, 0.15), f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1300; f.Q.value = 1.4;
+          const gg = ctx.createGain(); gg.gain.setValueAtTime(g, t + dt); gg.gain.exponentialRampToValueAtTime(0.0001, t + dt + 0.13); s.connect(f); f.connect(gg); gg.connect(beatBus); }
+      }
+      function snare(t, g) {
+        const s = noiseSrc(t, 0.1), f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1900; f.Q.value = 0.9;
+        const gg = ctx.createGain(); gg.gain.setValueAtTime(g, t); gg.gain.exponentialRampToValueAtTime(0.0001, t + 0.09); s.connect(f); f.connect(gg); gg.connect(beatBus);
+      }
+      function crash(t, g = 0.08) {
+        const s = noiseSrc(t, 1.9), f = ctx.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 4500;
+        const gg = ctx.createGain(); gg.gain.setValueAtTime(g, t); gg.gain.exponentialRampToValueAtTime(0.0001, t + 1.9); s.connect(f); f.connect(gg); gg.connect(musicBus);
+      }
+
       const secs = [...score.sections].sort((a, b) => a.at - b.at);
       secs.forEach((s, i) => {
         if (!MOODS.includes(s.mood)) throw new Error(`trailerkit: unknown score mood "${s.mood}" (use ${MOODS.join(', ')})`);
@@ -431,9 +504,30 @@
             for (let q = 0; q < 16; q++) { const tt = t + (q * B) / 2; if (tt >= t1 - 0.1) break; pluck(tt, tones[pat[q % 8]], 0.045 * (q % 2 ? 0.7 : 1)); }
             for (let q = 0; q < 8; q++) { const tt = t + q * B; if (tt >= t1 - 0.2 || tt < t0 + 2.8) continue; if (q % 2 === 0) kick(tt, 0.22); if (tt > t0 + 5.3) hat(tt + B / 2); }
           }
+        } else if (s.mood === 'build') {
+          padTo(musicBus, t0, len, 'vi', 900, 0.008, Math.min(1, len / 3));
+          const tones = chord('vi').notes.map((m) => m + 12), pat = [0, 1, 2, 3, 4, 3, 2, 1];
+          for (let q = 0; t0 + (q * B) / 4 < t1 - 0.05; q++) { const tt = t0 + (q * B) / 4, p = (tt - t0) / len; arpNote(musicBus, tt, tones[pat[q % 8]], 0.015 + 0.017 * p, 500 + 3500 * p * p); }
+          // snare roll: eighths, then sixteenths, then thirty-seconds in the last beat
+          for (let tt = Math.max(t0, t1 - 8 * B); tt < t1 - 0.03;) { const left = t1 - tt, p = 1 - left / Math.min(len, 8 * B);
+            snare(tt, 0.02 + 0.05 * p); tt += left > 4 * B ? B / 2 : left > B ? B / 4 : B / 8; }
+          riser(t0, t1, 0.05);
+        } else if (s.mood === 'drive') {
+          if (secs[i - 1]?.mood === 'build') crash(t0);
+          const pump = pumpBus(t0, t1), bar = 4 * B, prog = ['vi', 'IV', 'I', 'V'];
+          for (let k = 0; t0 + k * bar < t1 - 0.05; k++) {
+            const t = t0 + k * bar, name = prog[k % 4], c = chord(name), dur = Math.min(bar, t1 - t);
+            padTo(pump, t, dur + 0.05, name, 2600, 0.014);
+            for (let q = 0; q < 8; q++) { const tt = t + (q * B) / 2; if (tt >= t1 - 0.05) break; bassNote(pump, tt, c.bass + 12, B * 0.45, q % 2 ? 0.2 : 0.15); }
+            const tones = c.notes.map((m) => m + 12), pat = [0, 1, 2, 3, 4, 3, 2, 1];
+            for (let q = 0; q < 16; q++) { const tt = t + (q * B) / 4; if (tt >= t1 - 0.05) break; arpNote(pump, tt, tones[pat[q % 8]], 0.03); }
+            for (let q = 0; q < 4; q++) { const tt = t + q * B; if (tt >= t1 - 0.05) break; kick(tt, 0.42); if (q % 2) clap(tt, 0.15); hat(tt + B / 2, 0.06); }
+          }
         } else if (s.mood === 'resolve') {
-          pad(t0, Math.max(1, len - 1.5), 'I', 2600, 0.022);
-          if (t0 >= 2) riser(t0 - 2, t0);
+          const afterDrive = secs[i - 1]?.mood === 'drive';
+          if (afterDrive) { crash(t0, 0.045); kick(t0, 0.36); }
+          pad(t0, Math.max(1, len - 1.5), 'I', 2200, afterDrive ? 0.009 : 0.022, afterDrive ? 0.045 : 0.11);
+          if (t0 >= 2 && secs[i - 1]?.mood !== 'drive') riser(t0 - 2, t0);
         }
       });
     }
