@@ -612,7 +612,8 @@ function build(){
 
 /* ================= AUDIO: score + effects rendered offline from the same event list ================= */
 const SR=44100;
-async function buildAudio(){
+// stem: 'music' renders only the score, 'sfx' only the effects. They share the reverb and compressor chain.
+async function buildAudio(stem){
   const ctx=new OfflineAudioContext(2,Math.ceil(SR*DURATION),SR);
   const r=rng(42);
   const noise=ctx.createBuffer(1,SR*2,SR);{const d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=r()*2-1;}
@@ -624,7 +625,8 @@ async function buildAudio(){
   const ir=ctx.createBuffer(2,SR*2.4,SR);for(let c=0;c<2;c++){const d=ir.getChannelData(c);for(let i=0;i<d.length;i++)d[i]=(r()*2-1)*Math.pow(1-i/d.length,3);}
   const verb=ctx.createConvolver();verb.buffer=ir;const vg=ctx.createGain();vg.gain.value=.32;verb.connect(vg);vg.connect(master);
   const bus=(g,wet=.5)=>{const n=ctx.createGain();n.gain.value=g;n.connect(master);if(wet){const w=ctx.createGain();w.gain.value=wet;n.connect(w);w.connect(verb);}return n;};
-  const musicBus=bus(1,.6), fxBus=bus(1,.25);
+  const on=s=>!stem||stem===s?1:0;
+  const musicBus=bus(on('music'),.6), beatBus=bus(on('music'),0), fxBus=bus(on('sfx'),.25);
   const env=(g,t,a,hold,rel,peak)=>{g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(peak,t+a);g.gain.setValueAtTime(peak,t+a+hold);g.gain.exponentialRampToValueAtTime(.0001,t+a+hold+rel);};
   const noiseSrc=(t,dur)=>{const s=ctx.createBufferSource();s.buffer=noise;s.loop=true;s.start(t,r()*1.5);s.stop(t+dur+.05);return s;};
 
@@ -640,9 +642,9 @@ async function buildAudio(){
     const gg=ctx.createGain();gg.gain.setValueAtTime(0,t);gg.gain.linearRampToValueAtTime(g,t+.006);gg.gain.exponentialRampToValueAtTime(.0001,t+.55);
     o.connect(f);f.connect(gg);gg.connect(musicBus);o.start(t);o.stop(t+.6);}
   function kick(t,g=.32){const o=ctx.createOscillator();o.frequency.setValueAtTime(110,t);o.frequency.exponentialRampToValueAtTime(42,t+.18);
-    const gg=ctx.createGain();gg.gain.setValueAtTime(g,t);gg.gain.exponentialRampToValueAtTime(.0001,t+.32);o.connect(gg);gg.connect(master);o.start(t);o.stop(t+.35);}
+    const gg=ctx.createGain();gg.gain.setValueAtTime(g,t);gg.gain.exponentialRampToValueAtTime(.0001,t+.32);o.connect(gg);gg.connect(beatBus);o.start(t);o.stop(t+.35);}
   function hat(t,g=.035){const s=noiseSrc(t,.06);const f=ctx.createBiquadFilter();f.type='highpass';f.frequency.value=7500;const gg=ctx.createGain();
-    gg.gain.setValueAtTime(g,t);gg.gain.exponentialRampToValueAtTime(.0001,t+.05);s.connect(f);f.connect(gg);gg.connect(master);}
+    gg.gain.setValueAtTime(g,t);gg.gain.exponentialRampToValueAtTime(.0001,t+.05);s.connect(f);f.connect(gg);gg.connect(beatBus);}
   const B=60/96;
   // problem: two dark chords, low cutoff
   pad(0,5,'Dm',700,.018); pad(5,5.2,'Bb',800,.018);
@@ -694,9 +696,22 @@ function wavBase64(buf){const ch=buf.numberOfChannels,len=buf.length,data=new Da
   const bytes=new Uint8Array(data.buffer);let s='';for(let i=0;i<bytes.length;i+=0x8000)s+=String.fromCharCode.apply(null,bytes.subarray(i,i+0x8000));return btoa(s);}
 
 /* ================= glue: autoplay with sound, loop, hidden controls ================= */
-let actx=null, abuf=null, asrc=null;
-function audioStop(){if(asrc){try{asrc.stop();}catch(e){}asrc=null;}}
-function audioStart(){if(!actx||!abuf||actx.state!=='running')return;audioStop();asrc=actx.createBufferSource();asrc.buffer=abuf;asrc.connect(actx.destination);asrc.start(0,Math.min(tl.time(),DURATION-.01));}
+/* Music: 'generate' (the score above), 'track' (your own file; src is relative to this page) or 'none'.
+   Effects play in every mode. Preview overrides: ?music=none, ?src=song.mp3&start=12&gain=.8.
+   The renderer's --music flags override this for renders and do the final mix (see docs/page-contract.md). */
+const MUSIC={mode:'generate',src:null,start:0,gain:1};
+if(Q.has('src')){MUSIC.mode='track';MUSIC.src=Q.get('src');}
+if(Q.has('music'))MUSIC.mode=Q.get('music');
+if(Q.has('start'))MUSIC.start=+Q.get('start');
+if(Q.has('gain'))MUSIC.gain=+Q.get('gain');
+
+let actx=null, musicBuf=null, sfxBuf=null, srcs=[], track=null;
+function audioStop(){for(const s of srcs){try{s.stop();}catch(e){}}srcs=[];if(track)track.pause();}
+function audioStart(){if(!actx||actx.state!=='running')return;audioStop();const at=Math.min(tl.time(),DURATION-.01);
+  for(const [buf,gain] of [[sfxBuf,1],[MUSIC.mode==='generate'?musicBuf:null,MUSIC.gain]]){if(!buf)continue;
+    const s=actx.createBufferSource(),g=actx.createGain();s.buffer=buf;g.gain.value=gain;s.connect(g);g.connect(actx.destination);s.start(0,at);srcs.push(s);}
+  // preview only: the level is approximate; renders level-match the track properly
+  if(MUSIC.mode==='track'&&MUSIC.src){track??=new Audio(MUSIC.src);track.volume=Math.min(1,.5*MUSIC.gain);track.currentTime=MUSIC.start+at;track.play().catch(()=>{});}}
 function play(from){if(from!=null)tl.time(from);tl.play();audioStart();}
 function pause(){tl.pause();audioStop();}
 const clock=$('#clock'),scrub=$('#scrub'),btn=$('#btn-play');let scrubbing=false;
@@ -710,13 +725,14 @@ if(Q.has('debug'))$('#ui').classList.add('on');
 tl.eventCallback('onComplete',()=>play(0));
 
 const seek=t=>{tl.pause();tl.time(t,false);if(gsap.ticker.tick)gsap.ticker.tick();render(t);};
-window.launchreel={W,H,tl,DURATION,seek,ready:false,audioReady:false,audioWav:()=>abuf?wavBase64(abuf):null};
+window.launchreel={W,H,tl,DURATION,seek,ready:false,music:MUSIC,
+  stems:{music:async()=>wavBase64(musicBuf??=await buildAudio('music')),sfx:async()=>wavBase64(sfxBuf??=await buildAudio('sfx'))}};
 
 document.fonts.ready.then(async()=>{
   build(); seek(0);
   window.launchreel.ready=true;
-  abuf=await buildAudio(); window.launchreel.audioReady=true;
-  if(Q.has('render'))return;
+  if(Q.has('render'))return; // the renderer pulls the stems it needs
+  [sfxBuf,musicBuf]=await Promise.all([buildAudio('sfx'),MUSIC.mode==='generate'?buildAudio('music'):null]);
   // try to start with sound; if the browser blocks it, hold on frame 0 and start on the first gesture
   actx=new AudioContext();
   try{await Promise.race([actx.resume(),new Promise(r=>setTimeout(r,300))]);}catch(e){}

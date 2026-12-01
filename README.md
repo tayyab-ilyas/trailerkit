@@ -18,11 +18,25 @@ node bin/launchreel.mjs snap examples/margin-notes/index.html 1 5 13 30   # stil
 
 Open the page directly in a browser to preview it with sound (`?debug=1` adds a scrub bar).
 
+## Music
+
+Every video gets sound effects timed to the animation. For music you choose:
+
+```sh
+launchreel render page.html                                   # generated score, nothing to license
+launchreel render page.html --music song.mp3 --music-start 12 # your own track (you need the rights)
+launchreel render page.html --music none                      # effects only
+```
+
+Your track is level-matched, faded and ducked under the effects; the final mix lands at -14 LUFS for social platforms. Details in [docs/page-contract.md](docs/page-contract.md#music-and-effects).
+
 A page talks to the renderer through `window.launchreel`; see [docs/page-contract.md](docs/page-contract.md).
 
 ## Roadmap
 
 1. Renderer CLI (cross-platform, contact sheets for review). ✅
+   - Music choice: generated, your own track, or none, with effects on top. ✅
+   - Beat detection for your own track, so cuts land on the beat.
 2. Scene components: cursor, typing, camera, window frames, captions, transitions, audio presets.
 3. Agent skill: scan the project → storyboard → build the page → snap, review, fix → render.
 4. Prove it on projects other than the first example.

@@ -10,9 +10,32 @@ The page sets `window.launchreel`:
 | `DURATION` | number | Length in seconds. |
 | `seek(t)` | function | Puts every element in its state at time `t` (seconds). Must not depend on wall-clock time or earlier seeks. |
 | `ready` | boolean | Set to `true` once fonts are loaded and `seek` works. |
-| `audioReady` | boolean (optional) | Set to `false` while audio is being built and `true` when done. Leave it out if the video is silent. |
-| `audioWav()` | function (optional) | Returns the whole soundtrack as a base64 WAV, or `null`. |
+| `music` | object (optional) | The page's music choice, see below. Defaults to `{ mode: 'generate' }` if the page has a music stem, else `none`. |
+| `stems.music()` | async function (optional) | The generated score as a base64 WAV, or `null`. |
+| `stems.sfx()` | async function (optional) | The sound effects (clicks, whooshes, typing) as a base64 WAV, or `null`. |
 
-With `?render=1` the page must not autoplay or show controls. Without it, the page can play itself in a browser for previews.
+With `?render=1` the page must not autoplay or show controls, and it should not build audio until a stem is asked for. Without it, the page can play itself in a browser for previews.
 
-See [examples/margin-notes/index.html](../examples/margin-notes/index.html) for a full page (GSAP timeline, Web Audio score).
+## Music and effects
+
+The soundtrack comes in two stems so that music can be swapped without losing the effects, which are timed to the animation.
+
+`music` is `{ mode, src, start, gain }`:
+
+| `mode` | Music | Notes |
+| --- | --- | --- |
+| `generate` | the page's `stems.music()` | Composed to the timeline; nothing to license. |
+| `track` | the audio file at `src` (relative to the page) | Starts `start` seconds into the file. You need the rights to use it. |
+| `none` | no music | Effects only. |
+
+`gain` scales the music (default `1`). The renderer's `--music`, `--music-start` and `--music-gain` flags override the page's choice, and `--no-sfx` drops the effects.
+
+How the renderer mixes:
+
+- **Your track** is level-matched to -17 LUFS (where the generated score sits) so a loud master doesn't bury the effects, trimmed to the video, faded in (0.4 s) and out (up to 1.5 s), and ducked under the effects.
+- **A mix with music** is normalized to -14 LUFS, the level YouTube, X and LinkedIn play at.
+- **Effects only** keep their authored level behind a limiter; normalizing sparse effects would make them blast.
+
+Previews in the browser play the same choice (`?music=none`, `?src=song.mp3&start=12&gain=.8`), but the track's level there is only approximate.
+
+See [examples/margin-notes/index.html](../examples/margin-notes/index.html) for a full page (GSAP timeline, Web Audio score and effects).
