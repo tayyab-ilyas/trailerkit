@@ -1,26 +1,36 @@
 # Releases happen by merging a PR that bumps `version` in package.json (with a CHANGELOG entry).
-# On every push to main this checks whether that version has a v<version> tag yet; if not, it
-# publishes to npm with provenance, then creates the tag and the GitHub Release from the
-# CHANGELOG section. Pushes that don't change the version do nothing.
 #
-# One-time setup on npmjs.com: package @txyyxb/trailerkit → Settings → Trusted publishing →
-# GitHub Actions, repository tayyab-ilyas/trailerkit, workflow file release.yml. No npm token
-# is stored anywhere; the package page then links back to the commit and run that built it.
+# 1. On every push to main: if that version has no v<version> tag yet, smoke-test, then
+#    `npm stage publish` it with provenance. Staged versions are not public until a maintainer
+#    approves them with 2FA (npmjs.com, or `npm stage approve <id>`), so a bad merge or a
+#    stolen GitHub token can't ship a release on its own. Then tag v<version> and create the
+#    GitHub Release as a pre-release that says it's waiting for npm.
+# 2. Hourly (or by hand): once an approved version is live on npm, its pre-release becomes the
+#    full "Latest" release.
+#
+# One-time setup on npmjs.com: @txyyxb/trailerkit → Settings → Trusted publishing → GitHub
+# Actions, repository tayyab-ilyas/trailerkit, workflow release.yml, allowed to stage publish.
 name: Release
 
 on:
   push:
     branches: [main]
+  schedule:
+    - cron: '17 * * * *'
   workflow_dispatch:
 
 permissions:
-  contents: write # create the tag and the GitHub Release
+  contents: write # tags and GitHub Releases
   id-token: write # npm trusted publishing + provenance
 
 concurrency: release
 
+env:
+  WAITING: '> ⏳ Staged on npm, waiting for maintainer approval. This turns into the full release once the version is live.'
+
 jobs:
-  release:
+  stage:
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     steps:
       # The repo uses SHA-256 object IDs; a plain clone picks that up from the remote
@@ -44,22 +54,22 @@ jobs:
       - if: steps.v.outputs.new == 'true'
         uses: actions/setup-node@v5
         with:
-          node-version: 22
-          registry-url: https://registry.npmjs.org
+          node-version: 24 # npm 12 (which has `npm stage`) needs a recent Node
 
       - if: steps.v.outputs.new == 'true'
         name: Install
         run: |
-          npm install -g npm@latest   # trusted publishing needs npm 11.5.1+
-          npm ci --ignore-scripts     # ffmpeg-static's download isn't needed to publish
+          npm install -g npm@latest
+          npm ci --ignore-scripts # ffmpeg-static's download isn't needed to publish
 
       - if: steps.v.outputs.new == 'true'
         name: Release notes from CHANGELOG.md
         run: |
           v="${{ steps.v.outputs.version }}"
           # the lines under "## [<version>]", up to the next version or the link list at the end
-          awk -v h="## [$v]" 'index($0, h) == 1 {on=1; next} on && (index($0, "## [") == 1 || $0 ~ /^\[[^]]+\]: http/) {exit} on {print}' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
-          if ! grep -q '[^[:space:]]' "$RUNNER_TEMP/notes.md"; then echo "CHANGELOG.md has no section for [$v]"; exit 1; fi
+          awk -v h="## [$v]" 'index($0, h) == 1 {on=1; next} on && (index($0, "## [") == 1 || $0 ~ /^\[[^]]+\]: http/) {exit} on {print}' CHANGELOG.md > "$RUNNER_TEMP/changes.md"
+          if ! grep -q '[^[:space:]]' "$RUNNER_TEMP/changes.md"; then echo "CHANGELOG.md has no section for [$v]"; exit 1; fi
+          { echo "$WAITING"; echo; cat "$RUNNER_TEMP/changes.md"; } > "$RUNNER_TEMP/notes.md"
           cat "$RUNNER_TEMP/notes.md"
 
       - if: steps.v.outputs.new == 'true'
@@ -71,25 +81,48 @@ jobs:
           npm pack --dry-run
 
       - if: steps.v.outputs.new == 'true'
-        name: Publish to npm
+        name: Stage on npm
         run: |
           name="$(node -p "require('./package.json').name")"; v="${{ steps.v.outputs.version }}"
-          if npm view "$name@$v" version >/dev/null 2>&1; then echo "$name@$v is already on npm; skipping publish."; exit 0; fi
-          # on failure, copy npm's error into annotations (readable without access to the logs)
+          if npm view "$name@$v" version >/dev/null 2>&1; then echo "$name@$v is already live on npm; skipping."; exit 0; fi
           set +e
-          npm publish --provenance --access public 2>&1 | tee "$RUNNER_TEMP/publish.log"
+          npm stage publish --provenance --access public 2>&1 | tee "$RUNNER_TEMP/stage.log"
           status=${PIPESTATUS[0]}
           set -e
           if [ "$status" != 0 ]; then
-            grep -E 'npm (error|ERR!)' "$RUNNER_TEMP/publish.log" | head -8 | while IFS= read -r line; do echo "::error title=npm publish failed::$line"; done
-            echo "::error title=npm publish failed::Is trusted publishing set up for this repo and release.yml on npmjs.com?"
+            # copy npm's error into annotations (readable without access to the logs)
+            grep -E 'npm (error|ERR!)' "$RUNNER_TEMP/stage.log" | head -8 | while IFS= read -r line; do echo "::error title=npm stage publish failed::$line"; done
+            echo "::error title=npm stage publish failed::Check the trusted publisher for this repo and release.yml on npmjs.com (it must allow stage publish)."
             exit 1
           fi
+          echo "::notice title=Approve on npm::$name@$v is staged. Approve it on npmjs.com or with: npm stage approve <id> (npm stage list $name shows the id)."
 
       - if: steps.v.outputs.new == 'true'
-        name: Tag and GitHub Release
+        name: Tag and GitHub pre-release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           v="v${{ steps.v.outputs.version }}"
-          gh release create "$v" --repo "${{ github.repository }}" --target "$GITHUB_SHA" --title "$v" --notes-file "$RUNNER_TEMP/notes.md"
+          gh release create "$v" --repo "${{ github.repository }}" --target "$GITHUB_SHA" --title "$v" --notes-file "$RUNNER_TEMP/notes.md" --prerelease
+
+  finalize:
+    runs-on: ubuntu-latest
+    needs: [stage]
+    if: always() && github.event_name != 'push'
+    steps:
+      - name: Promote pre-releases whose version is live on npm
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          name="$(gh api "repos/$REPO/contents/package.json" --jq .content | base64 -d | node -e "console.log(JSON.parse(require('fs').readFileSync(0,'utf8')).name)")"
+          gh release list --repo "$REPO" --json tagName,isPrerelease --jq '.[] | select(.isPrerelease) | .tagName' | while read -r tag; do
+            v="${tag#v}"
+            if npm view "$name@$v" version >/dev/null 2>&1; then
+              gh release view "$tag" --repo "$REPO" --json body --jq .body | grep -vF "$WAITING" | sed '/./,$!d' > body.md
+              gh release edit "$tag" --repo "$REPO" --prerelease=false --latest --notes-file body.md
+              echo "$tag is live on npm; promoted to the latest release."
+            else
+              echo "$tag is still waiting for approval on npm."
+            fi
+          done

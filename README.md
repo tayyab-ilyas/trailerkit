@@ -85,7 +85,7 @@ A page talks to the renderer through `window.trailerkit`; see [docs/page-contrac
 
 Versions follow [semver](https://semver.org) (0.x for now, so minor versions may break things), and every change is listed in [CHANGELOG.md](CHANGELOG.md).
 
-**Merging a PR that bumps the version releases it.** In the PR, change `version` in `package.json` and add a `## [x.y.z]` section to `CHANGELOG.md`; the [CI check](.github/workflows/ci.yml) confirms the version is new and shows "Merging this PR releases vX.Y.Z". On merge, the [release workflow](.github/workflows/release.yml) publishes to npm with [provenance](https://docs.npmjs.com/generating-provenance-statements) (the npm page links back to the commit and run that built it), then tags `vX.Y.Z` and creates the GitHub Release from the CHANGELOG section. PRs that don't touch the version just merge.
+**Merging a PR that bumps the version releases it, after a maintainer approves it on npm.** In the PR, change `version` in `package.json` and add a `## [x.y.z]` section to `CHANGELOG.md`; the [CI check](.github/workflows/ci.yml) confirms the version is new and shows "Merging this PR releases vX.Y.Z". On merge, the [release workflow](.github/workflows/release.yml) stages the version on npm with [provenance](https://docs.npmjs.com/generating-provenance-statements) (`npm stage publish`, so nothing is public until a maintainer approves it with 2FA), tags `vX.Y.Z` and creates a GitHub pre-release from the CHANGELOG section. Once the version is approved and live on npm, the pre-release becomes the latest release (checked hourly). PRs that don't touch the version just merge.
 
 ## License
 

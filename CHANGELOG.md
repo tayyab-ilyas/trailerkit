@@ -2,7 +2,7 @@
 
 All notable changes to trailerkit are listed here. Versions follow [semver](https://semver.org); while trailerkit is 0.x, a minor version may change the page contract or the runtime API.
 
-Each version is published to npm as [`@txyyxb/trailerkit`](https://www.npmjs.com/package/@txyyxb/trailerkit) and as a GitHub Release when a PR that bumps `version` in `package.json` is merged. Add your changes under the version's heading in that PR.
+Each version is released when a PR that bumps `version` in `package.json` is merged: it is staged on npm as [`@txyyxb/trailerkit`](https://www.npmjs.com/package/@txyyxb/trailerkit) for a maintainer to approve, and becomes a GitHub Release. Add your changes under the version's heading in that PR.
 
 ## [Unreleased]
 
