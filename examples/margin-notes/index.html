@@ -725,12 +725,12 @@ if(Q.has('debug'))$('#ui').classList.add('on');
 tl.eventCallback('onComplete',()=>play(0));
 
 const seek=t=>{tl.pause();tl.time(t,false);if(gsap.ticker.tick)gsap.ticker.tick();render(t);};
-window.launchreel={W,H,tl,DURATION,seek,ready:false,music:MUSIC,
+window.trailerkit={W,H,tl,DURATION,seek,ready:false,music:MUSIC,
   stems:{music:async()=>wavBase64(musicBuf??=await buildAudio('music')),sfx:async()=>wavBase64(sfxBuf??=await buildAudio('sfx'))}};
 
 document.fonts.ready.then(async()=>{
   build(); seek(0);
-  window.launchreel.ready=true;
+  window.trailerkit.ready=true;
   if(Q.has('render'))return; // the renderer pulls the stems it needs
   [sfxBuf,musicBuf]=await Promise.all([buildAudio('sfx'),MUSIC.mode==='generate'?buildAudio('music'):null]);
   // try to start with sound; if the browser blocks it, hold on frame 0 and start on the first gesture

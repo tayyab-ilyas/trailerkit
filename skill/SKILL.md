@@ -1,11 +1,11 @@
 ---
-name: launchreel
-description: Make a launch video, demo video, product promo, trailer or explainer for this project with launchreel. Use when the user asks for a video about their product, app, CLI, library, extension or site (for a launch, Product Hunt, a README, social posts or a landing page), or asks to change, re-time, re-score or re-render one in launchreel/.
+name: trailerkit
+description: Make a launch video, demo video, product promo, trailer or explainer for this project with trailerkit. Use when the user asks for a video about their product, app, CLI, library, extension or site (for a launch, Product Hunt, a README, social posts or a landing page), or asks to change, re-time, re-score or re-render one in trailerkit/.
 ---
 
-# launchreel: launch videos from this codebase
+# trailerkit: launch videos from this codebase
 
-You make a short launch video for the project you are in. The video is one HTML page, `launchreel/video.html`, built from the launchreel runtime and rendered to MP4 by the launchreel CLI. You do the thinking (what the product is, what story sells it, what the UI looks like); the runtime does the motion and sound.
+You make a short launch video for the project you are in. The video is one HTML page, `trailerkit/video.html`, built from the trailerkit runtime and rendered to MP4 by the trailerkit CLI. You do the thinking (what the product is, what story sells it, what the UI looks like); the runtime does the motion and sound.
 
 CLI: `{{CLI}}`
 
@@ -13,10 +13,10 @@ Files you work with (all relative to the project root):
 
 | Path | What it is |
 | --- | --- |
-| `launchreel/storyboard.json` | The plan you write and the user approves. Format: [storyboard.md](storyboard.md). |
-| `launchreel/video.html` | The video. Start from [template.html](template.html). |
-| `launchreel/runtime/` | The runtime (`launchreel.js`, `launchreel.css`). Don't edit it. |
-| `launchreel/out/` | Stills, contact sheets and MP4s (git-ignored). |
+| `trailerkit/storyboard.json` | The plan you write and the user approves. Format: [storyboard.md](storyboard.md). |
+| `trailerkit/video.html` | The video. Start from [template.html](template.html). |
+| `trailerkit/runtime/` | The runtime (`trailerkit.js`, `trailerkit.css`). Don't edit it. |
+| `trailerkit/out/` | Stills, contact sheets and MP4s (git-ignored). |
 
 References, read when you reach that step: [style.md](style.md) (what makes it good, read before storyboarding), [components.md](components.md) (the API), [review.md](review.md) (the checklist), [example.html](example.html) (a complete 24-second video), [page-contract.md](page-contract.md) (music modes and the render contract).
 
@@ -38,35 +38,35 @@ Do not invent features, numbers, testimonials, customer logos or press quotes. E
 
 ### 2. Storyboard, then stop for approval
 
-Write `launchreel/storyboard.json` following [storyboard.md](storyboard.md) and the rules in [style.md](style.md). Default to 20–35 seconds, 1920×1080, generated music.
+Write `trailerkit/storyboard.json` following [storyboard.md](storyboard.md) and the rules in [style.md](style.md). Default to 20–35 seconds, 1920×1080, generated music.
 
 Then show the user a short table (time, beat, what's on screen, caption) plus the music plan, and ask for changes. **Wait for their answer before building**, unless they already told you to go ahead without checking. Ask them here, once, whether they want generated music, their own track (`--music song.mp3`, they need the rights) or none.
 
 ### 3. Build the page
 
-Copy [template.html](template.html) to `launchreel/video.html` and fill it in:
+Copy [template.html](template.html) to `trailerkit/video.html` and fill it in:
 
-1. **Theme** the `.lr-stage` variables with the brand colours and fonts. For a dark product (most CLIs and developer tools) add the `dark` class to `.lr-stage` first.
+1. **Theme** the `.tk-stage` variables with the brand colours and fonts. For a dark product (most CLIs and developer tools) add the `dark` class to `.tk-stage` first.
 2. **Rebuild the product UI** in the world layer as static HTML and CSS: the screens your beats need, nothing more. Copy the real markup structure, class names' visual result, copy text, spacing and colours from the components you read, scaled for 1080p (UI text 18–28 px, so it reads on a phone). Simplify: drop navigation and chrome that no beat touches. Never screenshot or iframe the live app; it must be rebuilt so it stays sharp under camera zoom.
-3. **Put it in a frame**: `lr-terminal` for CLIs, `lr-browser` for web apps and extensions (the extension's own UI goes on top of a page), `lr-window` for desktop apps, an editor-like `lr-window` plus `lr-terminal` for libraries and APIs.
+3. **Put it in a frame**: `tk-terminal` for CLIs, `tk-browser` for web apps and extensions (the extension's own UI goes on top of a page), `tk-window` for desktop apps, an editor-like `tk-window` plus `tk-terminal` for libraries and APIs.
 4. **Schedule the beats** inside `reel.start(() => { … })`, one commented block per beat, times from the storyboard. Use the blocks in [components.md](components.md); reach for raw GSAP on `reel.tl` only for product-specific motion.
 5. **Score**: map beat moods to `score.sections` (`tense` for the problem, `lift` for the product, `resolve` under the end card).
 
 ### 4. Review loop (at least once, at most three rounds)
 
 ```sh
-{{CLI}} snap launchreel/video.html --storyboard launchreel/storyboard.json --out-dir launchreel/out
+{{CLI}} snap trailerkit/video.html --storyboard trailerkit/storyboard.json --out-dir trailerkit/out
 ```
 
-This saves a still at the start, middle and end of every beat and a labelled contact sheet at `launchreel/out/sheet.png`. **Open the sheet image and look at it.** Go through [review.md](review.md), fix what fails, and snap again. For a doubtful moment, snap the exact seconds: `{{CLI}} snap launchreel/video.html 7.4 7.6 --out-dir launchreel/out`. Page errors are printed by the CLI; fix every one.
+This saves a still at the start, middle and end of every beat and a labelled contact sheet at `trailerkit/out/sheet.png`. **Open the sheet image and look at it.** Go through [review.md](review.md), fix what fails, and snap again. For a doubtful moment, snap the exact seconds: `{{CLI}} snap trailerkit/video.html 7.4 7.6 --out-dir trailerkit/out`. Page errors are printed by the CLI; fix every one.
 
 ### 5. Render and hand over
 
 ```sh
-{{CLI}} render launchreel/video.html --out launchreel/out/video.mp4
+{{CLI}} render trailerkit/video.html --out trailerkit/out/video.mp4
 ```
 
-Add `--music path/to/song.mp3 --music-start 12` for the user's own track, or `--music none`. Rendering takes about 5 seconds per second of video. Then tell the user where the MP4 is, how long it is, the music used, and how to preview the page in a browser (open `launchreel/video.html`; `?debug=1` adds a scrub bar). Mention anything you could not verify, such as how the audio sounds.
+Add `--music path/to/song.mp3 --music-start 12` for the user's own track, or `--music none`. Rendering takes about 5 seconds per second of video. Then tell the user where the MP4 is, how long it is, the music used, and how to preview the page in a browser (open `trailerkit/video.html`; `?debug=1` adds a scrub bar). Mention anything you could not verify, such as how the audio sounds.
 
 ## Changing an existing video
 

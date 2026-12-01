@@ -4,16 +4,16 @@ import { render, snap } from '../lib/render.mjs';
 import { init } from '../lib/init.mjs';
 import { storyboardSnaps } from '../lib/storyboard.mjs';
 
-const HELP = `launchreel: launch videos from your codebase
+const HELP = `trailerkit: launch videos from your codebase
 
 Usage:
-  launchreel init   [project-dir] [--force]
-      Installs the agent skill (.claude/skills/launchreel) and the runtime (launchreel/runtime).
+  trailerkit init   [project-dir] [--force]
+      Installs the agent skill (.claude/skills/trailerkit) and the runtime (trailerkit/runtime).
       Then ask your coding agent: "make a launch video for this project".
-  launchreel render <page.html> [--out out/video.mp4] [--fps 30] [--frames N]
+  trailerkit render <page.html> [--out out/video.mp4] [--fps 30] [--frames N]
                     [--music generate|none|<file>] [--music-start S] [--music-gain X] [--no-sfx]
-  launchreel snap   <page.html> <seconds...> [--out-dir out]
-  launchreel snap   <page.html> --storyboard storyboard.json [--out-dir out]
+  trailerkit snap   <page.html> <seconds...> [--out-dir out]
+  trailerkit snap   <page.html> --storyboard storyboard.json [--out-dir out]
       Stills at the start, middle and end of every beat, plus a contact sheet.
 
 Music (default: whatever the page sets, usually generate):

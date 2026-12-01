@@ -1,33 +1,33 @@
-# launchreel
+# trailerkit
 
 Drop it into any project and get a launch video.
 
-[![launchreel's own launch video, made with launchreel](docs/media/launchreel-promo.gif)](docs/media/launchreel-promo.mp4)
+[![trailerkit's own launch video, made with trailerkit](docs/media/trailerkit-promo.gif)](docs/media/trailerkit-promo.mp4)
 
-**[▶ Watch the 31-second launch video, with sound](docs/media/launchreel-promo.mp4).** It was made with launchreel, and it shows a real run: the skill making a video for [fzf](https://github.com/junegunn/fzf) (an unofficial demo) from that repo's README and source. Both videos are in [examples/](examples/).
+**[▶ Watch the 31-second launch video, with sound](docs/media/trailerkit-promo.mp4).** It was made with trailerkit, and it shows a real run: the skill making a video for [fzf](https://github.com/junegunn/fzf) (an unofficial demo) from that repo's README and source. Both videos are in [examples/](examples/).
 
-A launchreel video is one HTML page: your product's UI rebuilt with its real styles, animated on a timeline, with a soundtrack synthesized in code (nothing to license). The renderer seeks that page frame by frame in a headless browser and encodes an MP4, so the output is identical on every machine and never drops frames.
+A trailerkit video is one HTML page: your product's UI rebuilt with its real styles, animated on a timeline, with a soundtrack synthesized in code (nothing to license). The renderer seeks that page frame by frame in a headless browser and encodes an MP4, so the output is identical on every machine and never drops frames.
 
 > Status: early. The renderer, the building blocks and the agent skill work, and the skill has made two real videos (below). Next: publishing to npm.
 
 ## Make a video for your project
 
 ```sh
-npx launchreel-cli init     # in your project's root
+npx trailerkit init     # in your project's root
 ```
 
-(Until the package is on npm, run `node path/to/launchreel/bin/launchreel.mjs init` from a clone.)
+(Until the package is on npm, run `node path/to/trailerkit/bin/trailerkit.mjs init` from a clone.)
 
-This installs a skill for your coding agent in `.claude/skills/launchreel/` and the runtime in `launchreel/runtime/`. Then ask the agent: *"make a launch video for this project"*. It reads your code, writes a storyboard (`launchreel/storyboard.json`) for you to approve, builds `launchreel/video.html` from your product's real UI and styles, checks its own frames, and renders `launchreel/out/video.mp4`.
+This installs a skill for your coding agent in `.claude/skills/trailerkit/` and the runtime in `trailerkit/runtime/`. Then ask the agent: *"make a launch video for this project"*. It reads your code, writes a storyboard (`trailerkit/storyboard.json`) for you to approve, builds `trailerkit/video.html` from your product's real UI and styles, checks its own frames, and renders `trailerkit/out/video.mp4`.
 
-The skill is written for Claude Code; other agents can follow `.claude/skills/launchreel/SKILL.md` directly.
+The skill is written for Claude Code; other agents can follow `.claude/skills/trailerkit/SKILL.md` directly.
 
 ## Write a page
 
-A video page loads `runtime/launchreel.css` and `runtime/launchreel.js`, lays out the product UI in HTML, and schedules the story:
+A video page loads `runtime/trailerkit.css` and `runtime/trailerkit.js`, lays out the product UI in HTML, and schedules the story:
 
 ```js
-const reel = Launchreel.create({ duration: 24 });
+const reel = Trailerkit.create({ duration: 24 });
 reel.backdrop();
 reel.start(() => {
   reel.caption('#hook', 0.4, 2.5);
@@ -45,8 +45,8 @@ Needs Node 20+ and Chrome, Edge, Chromium or Brave (or set `BROWSER_PATH`). ffmp
 
 ```sh
 npm install
-node bin/launchreel.mjs render examples/starter/index.html --out out/starter.mp4
-node bin/launchreel.mjs snap examples/starter/index.html 1 6.5 13 22   # stills + out/sheet.png
+node bin/trailerkit.mjs render examples/starter/index.html --out out/starter.mp4
+node bin/trailerkit.mjs snap examples/starter/index.html 1 6.5 13 22   # stills + out/sheet.png
 ```
 
 Open the page directly in a browser to preview it with sound (`?debug=1` adds a scrub bar).
@@ -56,14 +56,14 @@ Open the page directly in a browser to preview it with sound (`?debug=1` adds a 
 Every video gets sound effects timed to the animation. For music you choose:
 
 ```sh
-launchreel render page.html                                   # generated score, nothing to license
-launchreel render page.html --music song.mp3 --music-start 12 # your own track (you need the rights)
-launchreel render page.html --music none                      # effects only
+trailerkit render page.html                                   # generated score, nothing to license
+trailerkit render page.html --music song.mp3 --music-start 12 # your own track (you need the rights)
+trailerkit render page.html --music none                      # effects only
 ```
 
 Your track is level-matched, faded and ducked under the effects; the final mix lands at -14 LUFS for social platforms. Details in [docs/page-contract.md](docs/page-contract.md#music-and-effects).
 
-A page talks to the renderer through `window.launchreel`; see [docs/page-contract.md](docs/page-contract.md).
+A page talks to the renderer through `window.trailerkit`; see [docs/page-contract.md](docs/page-contract.md).
 
 ## Roadmap
 
@@ -72,9 +72,9 @@ A page talks to the renderer through `window.launchreel`; see [docs/page-contrac
    - Beat detection for your own track, so cuts land on the beat.
 2. Building blocks: camera, cursor, captions, typing, terminal and browser frames, transitions, sound effects and a sectioned score. ✅ See [docs/components.md](docs/components.md).
    - Port the Margin Notes example onto the blocks.
-3. Agent skill: scan the project → storyboard → build the page → snap, review, fix → render. ✅ (`launchreel init`, `snap --storyboard`)
-4. Prove it on projects other than the first example. ✅ fzf ([examples/fzf](examples/fzf)) and launchreel itself ([examples/launchreel](examples/launchreel)).
-5. Publish `launchreel-cli` to npm.
+3. Agent skill: scan the project → storyboard → build the page → snap, review, fix → render. ✅ (`trailerkit init`, `snap --storyboard`)
+4. Prove it on projects other than the first example. ✅ fzf ([examples/fzf](examples/fzf)) and trailerkit itself ([examples/trailerkit](examples/trailerkit)).
+5. Publish `trailerkit` to npm.
 6. Bundle GSAP and fonts so renders work offline.
 
 ## License

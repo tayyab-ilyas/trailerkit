@@ -1,15 +1,15 @@
 {
   "product": {
-    "name": "launchreel",
+    "name": "trailerkit",
     "promise": "Launch videos from your codebase, made by your coding agent",
     "audience": "Developers launching a project who have no time or skills for video editing",
     "surface": "cli",
     "evidence": [
       "README.md: 'Drop it into any project and get a launch video'",
-      "lib/init.mjs: launchreel init installs .claude/skills/launchreel and launchreel/runtime (the terminal lines are its real output)",
+      "lib/init.mjs: trailerkit init installs .claude/skills/trailerkit and trailerkit/runtime (the terminal lines are its real output)",
       "skill/SKILL.md: reads the repo, writes storyboard.json, waits for approval, builds video.html, snaps and reviews, renders",
       "lib/storyboard.mjs + bin snap --storyboard: stills at every beat and a contact sheet",
-      "runtime/launchreel.js renderAudio: generated score and effects, nothing to license",
+      "runtime/trailerkit.js renderAudio: generated score and effects, nothing to license",
       "examples/fzf: the fzf storyboard, review sheet and video shown here are the real output of that run"
     ]
   },
@@ -17,7 +17,7 @@
     "ink": "#141414", "paper": "#f5f3ee", "accent": "#ff5a1f",
     "display": "Inter", "ui": "Inter", "mono": "JetBrains Mono",
     "logo": "new: a dark rounded square with an orange play triangle, drawn in SVG",
-    "note": "launchreel has no brand yet; this palette and mark are proposals"
+    "note": "trailerkit has no brand yet; this palette and mark are proposals"
   },
   "format": { "width": 1920, "height": 1080, "duration": 31 },
   "music": { "mode": "generate", "bpm": 96, "key": "D" },
@@ -27,7 +27,7 @@
       "shows": "empty warm stage, two big captions; a timeline-editor icon flickers in and is crossed out (the week you don't have)" },
     { "at": 4.5, "end": 9.5, "role": "moment", "mood": "lift",
       "caption": "Drop it into any repo",
-      "shows": "terminal in ~/fzf: 'launchreel init' prints its real output (created .claude/skills/launchreel/SKILL.md … launchreel/runtime/launchreel.js, 'Next: ask your coding agent…')",
+      "shows": "terminal in ~/fzf: 'trailerkit init' prints its real output (created .claude/skills/trailerkit/SKILL.md … trailerkit/runtime/trailerkit.js, 'Next: ask your coding agent…')",
       "camera": "zoom 1.3 on the output" },
     { "at": 9.5, "end": 15.5, "role": "moment", "mood": "lift",
       "caption": "Your agent reads the code",
@@ -42,6 +42,6 @@
       "shows": "a player frame plays real frames of the finished fzf video (flood, narrowing, preview, Ctrl-R, end card); a chip reads 'video.mp4 · 27 s · music included'",
       "camera": "zoom 1.15 on the player" },
     { "at": 26, "end": 31, "role": "end", "mood": "resolve",
-      "shows": "orange wipe to end card: logo + 'launchreel', tagline 'Launch videos from your codebase', small line 'launchreel init · github.com/tayyab-ilyas/launchreel', tiny line 'This video was made with launchreel'" }
+      "shows": "orange wipe to end card: logo + 'trailerkit', tagline 'Launch videos from your codebase', small line 'trailerkit init · github.com/tayyab-ilyas/trailerkit', tiny line 'This video was made with trailerkit'" }
   ]
 }

@@ -39,6 +39,6 @@
       "shows": "shell prompt, Ctrl R key caps, history list; typing 'dock' finds 'docker compose up -d --build'; Enter puts it on the prompt",
       "camera": "zoom 1.35 on the history list, then the prompt" },
     { "at": 22, "end": 27, "role": "end", "mood": "resolve",
-      "shows": "pink wipe to end card: '▌ fzf' wordmark, tagline 'A command-line fuzzy finder', small line 'brew install fzf · github.com/junegunn/fzf', and 'Unofficial demo · made with launchreel'" }
+      "shows": "pink wipe to end card: '▌ fzf' wordmark, tagline 'A command-line fuzzy finder', small line 'brew install fzf · github.com/junegunn/fzf', and 'Unofficial demo · made with trailerkit'" }
   ]
 }

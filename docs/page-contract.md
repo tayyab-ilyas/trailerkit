@@ -1,8 +1,8 @@
 # Page contract
 
-A launchreel video is a single HTML page. The renderer opens it with `?render=1`, waits for it to be ready, then seeks it frame by frame and screenshots each frame. Anything the page draws at time `t` ends up in the video, so the page must be fully deterministic in `t`.
+A trailerkit video is a single HTML page. The renderer opens it with `?render=1`, waits for it to be ready, then seeks it frame by frame and screenshots each frame. Anything the page draws at time `t` ends up in the video, so the page must be fully deterministic in `t`.
 
-The page sets `window.launchreel`:
+The page sets `window.trailerkit`:
 
 | Field | Type | Meaning |
 | --- | --- | --- |

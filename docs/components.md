@@ -1,21 +1,21 @@
 # Building blocks
 
-`runtime/launchreel.js` and `runtime/launchreel.css` give a video page its camera, cursor, text motion, UI motion, transitions and soundtrack. A page then only has to describe its product UI (as HTML and CSS) and its timeline. [examples/starter/index.html](../examples/starter/index.html) uses every block.
+`runtime/trailerkit.js` and `runtime/trailerkit.css` give a video page its camera, cursor, text motion, UI motion, transitions and soundtrack. A page then only has to describe its product UI (as HTML and CSS) and its timeline. [examples/starter/index.html](../examples/starter/index.html) uses every block.
 
 ## Page skeleton
 
 ```html
-<link rel="stylesheet" href="runtime/launchreel.css">
+<link rel="stylesheet" href="runtime/trailerkit.css">
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
-<script src="runtime/launchreel.js"></script>
+<script src="runtime/trailerkit.js"></script>
 
-<div class="lr-stage">
-  <div class="lr-world"> <!-- product UI; the camera moves this layer --> </div>
-  <div class="lr-hud">   <!-- captions and end card; fixed to the screen --> </div>
+<div class="tk-stage">
+  <div class="tk-world"> <!-- product UI; the camera moves this layer --> </div>
+  <div class="tk-hud">   <!-- captions and end card; fixed to the screen --> </div>
 </div>
 
 <script>
-const reel = Launchreel.create({ duration: 24 });
+const reel = Trailerkit.create({ duration: 24 });
 reel.backdrop();
 reel.start(() => {
   // schedule everything here, in seconds
@@ -28,7 +28,7 @@ Both files are classic scripts, not modules, so the page also works when opened 
 
 **Rules that keep renders identical:** schedule everything on `reel.tl` (no `setTimeout`, CSS animations or `Math.random`; use `reel.rng(seed)`), and measure layout with `reel.rect()` inside the `start()` callback, where the camera is at rest.
 
-## `Launchreel.create(options)`
+## `Trailerkit.create(options)`
 
 | Option | Default | Meaning |
 | --- | --- | --- |
@@ -67,7 +67,7 @@ Both files are classic scripts, not modules, so the page also works when opened 
 | `blink(el, at, until)` | Blinks a caret. |
 | `stream(el, at, dur)` | Reveals the element's words one by one, like a streamed AI answer. |
 | `count(el, at, dur, from, to, {format})` | Counts a number up. |
-| `marker(el, at, {dur})` | Highlighter sweep over an element with class `lr-marker`. |
+| `marker(el, at, {dur})` | Highlighter sweep over an element with class `tk-marker`. |
 
 Caption sizes: add `sm`, `lg` or `xl`; `center` centres it horizontally.
 
@@ -87,19 +87,19 @@ Caption sizes: add `sm`, `lg` or `xl`; `center` centres it horizontally.
 Write the markup, and `create()` adds the window chrome:
 
 ```html
-<div class="lr-browser" data-url="acme.example/dashboard"> …page… </div>
-<div class="lr-window" data-title="Settings"> …app… </div>
-<div class="lr-terminal" data-title="~/acme"><div class="lr-term-body"></div></div>
+<div class="tk-browser" data-url="acme.example/dashboard"> …page… </div>
+<div class="tk-window" data-title="Settings"> …app… </div>
+<div class="tk-terminal" data-title="~/acme"><div class="tk-term-body"></div></div>
 ```
 
-`terminal(el)` returns `{ cmd(at, text, {prompt, dur}), out(at, lines, {stagger, sound}), clear(at) }`. `cmd` types a command and returns when it finishes; `out` prints lines, which may contain `<span class="lr-ok|lr-dim|lr-warn|lr-err">`; `clear` empties the screen.
+`terminal(el)` returns `{ cmd(at, text, {prompt, dur}), out(at, lines, {stagger, sound}), clear(at) }`. `cmd` types a command and returns when it finishes; `out` prints lines, which may contain `<span class="tk-ok|tk-dim|tk-warn|tk-err">`; `clear` empties the screen.
 
-A full-screen terminal UI (a TUI, an interactive prompt) goes in its own `position:absolute` layer inside the terminal, over `.lr-term-body`, with one hidden child per screen state that you switch with `tl.set(el, {display: …}, at)`. See how `examples/fzf` shows fzf narrowing as each key is typed.
+A full-screen terminal UI (a TUI, an interactive prompt) goes in its own `position:absolute` layer inside the terminal, over `.tk-term-body`, with one hidden child per screen state that you switch with `tl.set(el, {display: …}, at)`. See how `examples/fzf` shows fzf narrowing as each key is typed.
 
 ## Key caps
 
 ```html
-<div class="lr-keys" id="keys" style="left:50%;top:470px;transform:translateX(-50%)"><span>Ctrl</span><span>R</span></div>
+<div class="tk-keys" id="keys" style="left:50%;top:470px;transform:translateX(-50%)"><span>Ctrl</span><span>R</span></div>
 ```
 
 Show them with `pop('#keys', at)` just before the shortcut's effect, and `vanish('#keys', at)` before the result appears, so they never cover it.
@@ -113,7 +113,7 @@ Show them with `pop('#keys', at)` just before the shortcut's effect, and `vanish
 
 ## Theme
 
-For a dark product add `class="lr-stage dark"`: dark paper, light ink, a dark caption pocket and grain that shows on black. Then override CSS variables on `.lr-stage`: `--lr-ink`, `--lr-paper`, `--lr-accent`, `--lr-mark` (highlighter), `--lr-pocket`, `--lr-glow-1`, `--lr-glow-2`, `--lr-sans`, `--lr-display` (captions), `--lr-mono`.
+For a dark product add `class="tk-stage dark"`: dark paper, light ink, a dark caption pocket and grain that shows on black. Then override CSS variables on `.tk-stage`: `--tk-ink`, `--tk-paper`, `--tk-accent`, `--tk-mark` (highlighter), `--tk-pocket`, `--tk-glow-1`, `--tk-glow-2`, `--tk-sans`, `--tk-display` (captions), `--tk-mono`.
 
 ## Sound
 
@@ -126,7 +126,7 @@ Most blocks add their own effects. Add more with `sfx(type, at, opts)`:
 The generated score is a sequence of sections:
 
 ```js
-Launchreel.create({
+Trailerkit.create({
   duration: 24,
   score: { bpm: 96, key: 'F', sections: [
     { at: 0,   mood: 'tense' },   // the problem: two dark chords

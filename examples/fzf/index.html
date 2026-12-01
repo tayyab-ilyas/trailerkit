@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>fzf launch video (unofficial demo, made with launchreel)</title>
+<title>fzf launch video (unofficial demo, made with trailerkit)</title>
 <!--
-  Made with launchreel. Plan: storyboard.json in this folder.
+  Made with trailerkit. Plan: storyboard.json in this folder.
   Unofficial demo of fzf (github.com/junegunn/fzf, MIT). Colours are fzf's default
   Dark256 theme (src/tui/tui.go); file names, code and shell history are sample data.
   Preview: open this file in a browser (?debug=1 adds a scrub bar, H toggles it).
@@ -13,25 +13,25 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../../runtime/launchreel.css">
+<link rel="stylesheet" href="../../runtime/trailerkit.css">
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
-<script src="../../runtime/launchreel.js"></script>
+<script src="../../runtime/trailerkit.js"></script>
 <style>
 /* 1. Theme: fzf's Dark256 palette (xterm-256 colours converted to hex) */
-.lr-stage{
-  --lr-ink:#e4e4e4; --lr-paper:#121212; --lr-accent:#d7005f; --lr-pocket:rgba(18,18,18,.92);
-  --lr-glow-1:rgba(215,0,95,.10); --lr-glow-2:rgba(135,175,135,.10);
-  --lr-sans:"Inter",system-ui,sans-serif; --lr-display:"Inter",system-ui,sans-serif; --lr-mono:"JetBrains Mono",ui-monospace,monospace;
+.tk-stage{
+  --tk-ink:#e4e4e4; --tk-paper:#121212; --tk-accent:#d7005f; --tk-pocket:rgba(18,18,18,.92);
+  --tk-glow-1:rgba(215,0,95,.10); --tk-glow-2:rgba(135,175,135,.10);
+  --tk-sans:"Inter",system-ui,sans-serif; --tk-display:"Inter",system-ui,sans-serif; --tk-mono:"JetBrains Mono",ui-monospace,monospace;
   --fg:#e4e4e4; --prompt:#87afd7; --match:#87af87; --cur-match:#afd7af; --pointer:#d7005f; --info:#afaf87;
   --dark-bg:#303030; --border:#5f5f5f; --header:#87afaf;
 }
-.lr-grain{mix-blend-mode:overlay}
-.lr-caption{font-weight:600;letter-spacing:-.03em}
+.tk-grain{mix-blend-mode:overlay}
+.tk-caption{font-weight:600;letter-spacing:-.03em}
 
 /* 2. Frame */
-#term{left:160px;top:150px;width:1600px;height:800px;background:#1a1a1a;font:24px/1.55 var(--lr-mono)}
-#term .lr-chrome{background:#242424;border-color:#2e2e2e}
-.lr-prompt{color:var(--prompt)}
+#term{left:160px;top:150px;width:1600px;height:800px;background:#1a1a1a;font:24px/1.55 var(--tk-mono)}
+#term .tk-chrome{background:#242424;border-color:#2e2e2e}
+.tk-prompt{color:var(--prompt)}
 .blk{display:inline-block;width:.6em;height:1.15em;background:var(--fg);vertical-align:-.2em;margin-left:1px}
 
 /* 3. fzf, rebuilt: default layout (prompt at the bottom, best match nearest it) */
@@ -60,45 +60,45 @@
 #c2,#c4{left:1000px;top:330px}
 #c3{left:100px;top:52px}
 #keys{position:absolute;left:50%;top:470px;transform:translateX(-50%);display:flex;gap:18px;opacity:0;z-index:45}
-#keys span{font:700 52px var(--lr-sans);padding:14px 30px;border-radius:18px;background:#2a2a2a;border:2px solid #444;border-bottom-width:7px;color:#fff}
+#keys span{font:700 52px var(--tk-sans);padding:14px 30px;border-radius:18px;background:#2a2a2a;border:2px solid #444;border-bottom-width:7px;color:#fff}
 
 /* 5. End card, on the pink wipe */
 #end{position:absolute;inset:0;z-index:51;display:flex;flex-direction:column;align-items:center;justify-content:center;visibility:hidden;color:#121212}
-#end .name{font:700 220px/1 var(--lr-mono);letter-spacing:-.04em;display:flex;align-items:center}
+#end .name{font:700 220px/1 var(--tk-mono);letter-spacing:-.04em;display:flex;align-items:center}
 #end .ptr{color:#121212;margin-right:.08em}
-#end .tagline{margin-top:26px;font:600 60px var(--lr-sans);letter-spacing:-.02em}
-#end .sm{margin-top:40px;font:500 32px var(--lr-mono)}
-#end .tiny{margin-top:30px;font:600 28px var(--lr-sans);opacity:.85}
+#end .tagline{margin-top:26px;font:600 60px var(--tk-sans);letter-spacing:-.02em}
+#end .sm{margin-top:40px;font:500 32px var(--tk-mono)}
+#end .tiny{margin-top:30px;font:600 28px var(--tk-sans);opacity:.85}
 </style>
 </head>
 <body>
-<div class="lr-stage">
-  <div class="lr-world">
-    <div class="lr-terminal" id="term" data-title="~/acme · zsh">
-      <div class="lr-term-body" id="shell"></div>
+<div class="tk-stage">
+  <div class="tk-world">
+    <div class="tk-terminal" id="term" data-title="~/acme · zsh">
+      <div class="tk-term-body" id="shell"></div>
       <div class="fz" id="fz1"></div>
       <div class="fz pv" id="fz2"><div class="pane" id="pane"></div></div>
       <div class="fz" id="fz3"></div>
     </div>
   </div>
 
-  <div class="lr-hud">
-    <div class="lr-caption lg center" id="c1"><span class="txt">Where was that file again?</span></div>
-    <div class="lr-caption sm" id="c2"><span class="txt">Type a few letters</span></div>
-    <div class="lr-caption sm" id="c3"><span class="txt">See it before you open it</span></div>
-    <div class="lr-caption sm" id="c4"><span class="txt">Every command you ever ran</span></div>
+  <div class="tk-hud">
+    <div class="tk-caption lg center" id="c1"><span class="txt">Where was that file again?</span></div>
+    <div class="tk-caption sm" id="c2"><span class="txt">Type a few letters</span></div>
+    <div class="tk-caption sm" id="c3"><span class="txt">See it before you open it</span></div>
+    <div class="tk-caption sm" id="c4"><span class="txt">Every command you ever ran</span></div>
     <div id="keys"><span>Ctrl</span><span>R</span></div>
     <div id="end">
       <div class="name" id="endname"><span class="ptr">▌</span><span class="txt">fzf</span></div>
       <div class="tagline" id="endtag"><span class="txt">A command-line fuzzy finder</span></div>
       <div class="sm" id="endsm">brew install fzf · github.com/junegunn/fzf</div>
-      <div class="tiny" id="endtiny">Unofficial demo · made with launchreel</div>
+      <div class="tiny" id="endtiny">Unofficial demo · made with trailerkit</div>
     </div>
   </div>
 </div>
 
 <script>
-const reel = Launchreel.create({
+const reel = Trailerkit.create({
   duration: 27,
   score: { bpm: 96, key: 'A', sections: [{ at: 0, mood: 'tense' }, { at: 4.5, mood: 'lift' }, { at: 22, mood: 'resolve' }] },
 });
@@ -269,11 +269,11 @@ reel.start(() => {
   /* ===== 16.5–22 history ===== */
   hide(fz2, 16.2); sfx('click', 16.2);
   const t4 = sh.cmd(16.3, 'clear', { dur: 0.25 });
-  const old = () => [...document.querySelectorAll('#shell .lr-line')];
+  const old = () => [...document.querySelectorAll('#shell .tk-line')];
   const before = old();
   tl.set(before, { visibility: 'hidden', position: 'absolute' }, t4 + 0.1);
-  const promptLine = document.createElement('div'); promptLine.className = 'lr-line';
-  promptLine.innerHTML = '<span class="lr-prompt">$</span><span id="ptxt"></span><span class="blk"></span>';
+  const promptLine = document.createElement('div'); promptLine.className = 'tk-line';
+  promptLine.innerHTML = '<span class="tk-prompt">$</span><span id="ptxt"></span><span class="blk"></span>';
   document.querySelector('#shell').appendChild(promptLine);
   tl.set(promptLine, { display: 'block' }, t4 + 0.1);
 

@@ -1,16 +1,16 @@
 {
-  "name": "launchreel-cli",
+  "name": "trailerkit",
   "version": "0.1.0",
   "description": "Drop into any project and get a launch video: an agent skill writes it, a deterministic renderer turns it into an MP4.",
   "license": "MIT",
   "author": "tayyab-ilyas",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/tayyab-ilyas/launchreel.git"
+    "url": "git+https://github.com/tayyab-ilyas/trailerkit.git"
   },
-  "homepage": "https://github.com/tayyab-ilyas/launchreel#readme",
+  "homepage": "https://github.com/tayyab-ilyas/trailerkit#readme",
   "bugs": {
-    "url": "https://github.com/tayyab-ilyas/launchreel/issues"
+    "url": "https://github.com/tayyab-ilyas/trailerkit/issues"
   },
   "keywords": [
     "launch video",
@@ -25,7 +25,7 @@
   ],
   "type": "module",
   "bin": {
-    "launchreel": "bin/launchreel.mjs"
+    "trailerkit": "bin/trailerkit.mjs"
   },
   "files": [
     "bin",
@@ -41,8 +41,8 @@
     "node": ">=20"
   },
   "scripts": {
-    "example": "node bin/launchreel.mjs render examples/starter/index.html --out out/starter.mp4",
-    "example:snap": "node bin/launchreel.mjs snap examples/starter/index.html 1 3.5 6.5 8.8 11 13 14.2 15.4 16.9 17.8 19.2 22 --out-dir out/starter"
+    "example": "node bin/trailerkit.mjs render examples/starter/index.html --out out/starter.mp4",
+    "example:snap": "node bin/trailerkit.mjs snap examples/starter/index.html 1 3.5 6.5 8.8 11 13 14.2 15.4 16.9 17.8 19.2 22 --out-dir out/starter"
   },
   "dependencies": {
     "ffmpeg-static": "^5.2.0",

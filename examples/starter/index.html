@@ -3,78 +3,78 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Patchpost launch video (launchreel starter)</title>
+<title>Patchpost launch video (trailerkit starter)</title>
 <!--
-  A launchreel starter for a fictional product. It uses every building block once:
+  A trailerkit starter for a fictional product. It uses every building block once:
   backdrop, captions, camera, terminal, browser frame, cursor, typing, caret, marker,
   streamed text, counter, press, pop, wipe, end card, and the generated score.
   Preview: open this file in a browser (?debug=1 for a scrub bar).
-  Render:  node bin/launchreel.mjs render examples/starter/index.html --out out/starter.mp4
+  Render:  node bin/trailerkit.mjs render examples/starter/index.html --out out/starter.mp4
 -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../../runtime/launchreel.css">
+<link rel="stylesheet" href="../../runtime/trailerkit.css">
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
-<script src="../../runtime/launchreel.js"></script>
+<script src="../../runtime/trailerkit.js"></script>
 <style>
-.lr-stage{--lr-ink:#17181d;--lr-paper:#f7f6f2;--lr-accent:#c6f36b;--lr-mark:rgba(198,243,107,.75);--lr-glow-2:rgba(198,243,107,.18);
-  --lr-sans:"Inter",system-ui,sans-serif;--lr-display:"Instrument Serif",Georgia,serif}
-.lr-caption{font-weight:400}
+.tk-stage{--tk-ink:#17181d;--tk-paper:#f7f6f2;--tk-accent:#c6f36b;--tk-mark:rgba(198,243,107,.75);--tk-glow-2:rgba(198,243,107,.18);
+  --tk-sans:"Inter",system-ui,sans-serif;--tk-display:"Instrument Serif",Georgia,serif}
+.tk-caption{font-weight:400}
 
 #term{left:310px;top:330px;width:1300px;height:420px;opacity:0}
 
 #site{left:190px;top:110px;width:1540px;height:860px;opacity:0}
-.pg{padding:44px 72px;font:22px/1.5 var(--lr-sans);color:#26272d}
-.pg .top{display:flex;align-items:center;gap:14px;font:600 24px var(--lr-sans)}
-.logo{width:36px;height:36px;border-radius:10px;background:var(--lr-ink);display:grid;place-items:center}
-.logo i{width:16px;height:16px;border-radius:4px;background:var(--lr-accent)}
-.pg .top .pill{margin-left:12px;font:500 16px var(--lr-sans);color:#6b6c73;background:#efeee9;border-radius:999px;padding:5px 14px}
-.pg .top .btn{margin-left:auto;background:var(--lr-ink);color:#fff;border-radius:12px;padding:12px 26px;font:600 20px var(--lr-sans)}
-.pg .field{margin:36px 0 8px;height:72px;border:2px solid #d9d8d2;border-radius:14px;display:flex;align-items:center;padding:0 22px;font:600 34px var(--lr-sans)}
+.pg{padding:44px 72px;font:22px/1.5 var(--tk-sans);color:#26272d}
+.pg .top{display:flex;align-items:center;gap:14px;font:600 24px var(--tk-sans)}
+.logo{width:36px;height:36px;border-radius:10px;background:var(--tk-ink);display:grid;place-items:center}
+.logo i{width:16px;height:16px;border-radius:4px;background:var(--tk-accent)}
+.pg .top .pill{margin-left:12px;font:500 16px var(--tk-sans);color:#6b6c73;background:#efeee9;border-radius:999px;padding:5px 14px}
+.pg .top .btn{margin-left:auto;background:var(--tk-ink);color:#fff;border-radius:12px;padding:12px 26px;font:600 20px var(--tk-sans)}
+.pg .field{margin:36px 0 8px;height:72px;border:2px solid #d9d8d2;border-radius:14px;display:flex;align-items:center;padding:0 22px;font:600 34px var(--tk-sans)}
 .pg .field .ph{color:#b4b3ad;font-weight:500}
-.pg .caret{display:inline-block;width:3px;height:38px;background:var(--lr-ink);margin-left:2px;opacity:0}
+.pg .caret{display:inline-block;width:3px;height:38px;background:var(--tk-ink);margin-left:2px;opacity:0}
 .pg .meta{color:#7a7b82;font-size:18px;margin-bottom:26px}
 .pg .meta b{color:#26272d}
 .pg .sum{font-size:24px;line-height:1.55;max-width:1250px;margin-bottom:28px;min-height:76px}
 .pg .cols{display:flex;gap:28px}
 .pg .col{flex:1;border:1px solid #e6e5df;border-radius:16px;padding:20px 24px}
-.pg .col h4{font:700 15px var(--lr-sans);letter-spacing:.08em;text-transform:uppercase;color:#7a7b82;margin:0 0 12px}
+.pg .col h4{font:700 15px var(--tk-sans);letter-spacing:.08em;text-transform:uppercase;color:#7a7b82;margin:0 0 12px}
 .pg .col p{margin:0 0 10px;font-size:21px}
-.tag{display:inline-block;font:600 14px var(--lr-sans);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px}
+.tag{display:inline-block;font:600 14px var(--tk-sans);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px}
 .tag.n{background:#e9f8cf;color:#3f6212}.tag.f{background:#e8eefc;color:#1e3a8a}
 
-#toast{position:absolute;left:1180px;top:860px;padding:18px 26px;border-radius:16px;background:var(--lr-ink);color:#fff;
-  font:500 21px var(--lr-sans);display:flex;gap:14px;align-items:center;opacity:0;z-index:20;box-shadow:0 24px 60px rgba(0,0,0,.25)}
-#toast b{width:26px;height:26px;border-radius:50%;background:var(--lr-accent);color:var(--lr-ink);display:grid;place-items:center;font-size:16px}
+#toast{position:absolute;left:1180px;top:860px;padding:18px 26px;border-radius:16px;background:var(--tk-ink);color:#fff;
+  font:500 21px var(--tk-sans);display:flex;gap:14px;align-items:center;opacity:0;z-index:20;box-shadow:0 24px 60px rgba(0,0,0,.25)}
+#toast b{width:26px;height:26px;border-radius:50%;background:var(--tk-accent);color:var(--tk-ink);display:grid;place-items:center;font-size:16px}
 
 #c1{left:50%;top:420px;transform:translateX(-50%)}
 #c2{left:50%;top:420px;transform:translateX(-50%)}
 #c3{left:120px;top:110px}
 #c4{left:110px;top:930px}
 #c5{left:110px;top:930px}
-.lr-caption .num{font-variant-numeric:tabular-nums}
+.tk-caption .num{font-variant-numeric:tabular-nums}
 
-#end{position:absolute;inset:0;z-index:51;display:flex;flex-direction:column;align-items:center;justify-content:center;visibility:hidden;color:var(--lr-ink)}
+#end{position:absolute;inset:0;z-index:51;display:flex;flex-direction:column;align-items:center;justify-content:center;visibility:hidden;color:var(--tk-ink)}
 #end .lock{display:flex;align-items:center;gap:30px}
 #end .logo{width:120px;height:120px;border-radius:32px}
 #end .logo i{width:54px;height:54px;border-radius:14px;background:#fff}
-#end .name{font:400 150px/1 var(--lr-display);letter-spacing:-.02em}
-#end .tagline{margin-top:34px;font:400 64px var(--lr-display)}
-#end .sm{margin-top:34px;font:500 28px var(--lr-sans);color:rgba(23,24,29,.7)}
+#end .name{font:400 150px/1 var(--tk-display);letter-spacing:-.02em}
+#end .tagline{margin-top:34px;font:400 64px var(--tk-display)}
+#end .sm{margin-top:34px;font:500 28px var(--tk-sans);color:rgba(23,24,29,.7)}
 </style>
 </head>
 <body>
-<div class="lr-stage">
-  <div class="lr-world">
-    <div class="lr-terminal" id="term" data-title="~/acme-app"><div class="lr-term-body"></div></div>
+<div class="tk-stage">
+  <div class="tk-world">
+    <div class="tk-terminal" id="term" data-title="~/acme-app"><div class="tk-term-body"></div></div>
 
-    <div class="lr-browser" id="site" data-url="patchpost.example/acme-app/releases/new">
+    <div class="tk-browser" id="site" data-url="patchpost.example/acme-app/releases/new">
       <div class="pg">
         <div class="top"><span class="logo"><i></i></span>Patchpost<span class="pill">Draft</span><span class="btn" id="publish"><span id="pubA">Publish</span><span id="pubB" style="display:none">Published ✓</span></span></div>
         <div class="field" id="field"><span id="ttl"></span><i class="caret" id="caret"></i><span class="ph" id="ph">Release title</span></div>
         <div class="meta"><b>v2.4.0</b> · <span id="ncommits">0</span> commits since v2.3.0 · 3 features, 5 fixes</div>
-        <div class="sum" id="sum">This release makes sync <span class="lr-marker" id="mk">twice as fast</span> and keeps your work safe when you go offline. Conflicts now resolve on their own in most cases.</div>
+        <div class="sum" id="sum">This release makes sync <span class="tk-marker" id="mk">twice as fast</span> and keeps your work safe when you go offline. Conflicts now resolve on their own in most cases.</div>
         <div class="cols">
           <div class="col"><h4>New</h4><p><span class="tag n">sync</span>Offline mode with automatic catch-up</p><p><span class="tag n">sync</span>Delta uploads, 2× faster on large projects</p><p><span class="tag n">ui</span>Keyboard shortcuts for every panel</p></div>
           <div class="col"><h4>Fixed</h4><p><span class="tag f">sync</span>Duplicate files after a reconnect</p><p><span class="tag f">auth</span>Session expiring during uploads</p><p><span class="tag f">ui</span>3 more small fixes</p></div>
@@ -84,12 +84,12 @@
     <div id="toast"><b>✓</b>Published to patchpost.example/acme-app/changelog</div>
   </div>
 
-  <div class="lr-hud">
-    <div class="lr-caption lg center" id="c1"><span class="txt">You shipped 48 commits.</span></div>
-    <div class="lr-caption lg center" id="c2"><span class="txt">Now write the release notes.</span></div>
-    <div class="lr-caption sm" id="c3"><span class="txt">One command</span></div>
-    <div class="lr-caption sm" id="c4"><span class="txt">A first draft, ready to polish</span></div>
-    <div class="lr-caption sm" id="c5"><span class="txt">Published where your users look</span></div>
+  <div class="tk-hud">
+    <div class="tk-caption lg center" id="c1"><span class="txt">You shipped 48 commits.</span></div>
+    <div class="tk-caption lg center" id="c2"><span class="txt">Now write the release notes.</span></div>
+    <div class="tk-caption sm" id="c3"><span class="txt">One command</span></div>
+    <div class="tk-caption sm" id="c4"><span class="txt">A first draft, ready to polish</span></div>
+    <div class="tk-caption sm" id="c5"><span class="txt">Published where your users look</span></div>
     <div id="end">
       <div class="lock"><span class="logo" id="endlogo"><i></i></span><div class="name" id="endname">Patchpost</div></div>
       <div class="tagline" id="endtag"><span class="txt">Release notes from your commits</span></div>
@@ -99,7 +99,7 @@
 </div>
 
 <script>
-const reel = Launchreel.create({
+const reel = Trailerkit.create({
   duration: 24,
   score: { bpm: 96, key: 'F', sections: [{ at: 0, mood: 'tense' }, { at: 5.2, mood: 'lift' }, { at: 19, mood: 'resolve' }] },
 });
@@ -120,10 +120,10 @@ reel.start(() => {
   const typed = sh.cmd(5.8, 'npx patchpost', { dur: 0.9 });
   sfx('click', typed + 0.2);
   const outEnd = sh.out(typed + 0.5, [
-    '<span class="lr-dim">Reading commits since v2.3.0…</span>',
-    '<span class="lr-ok">✓</span> 48 commits, 6 authors',
-    '<span class="lr-ok">✓</span> Grouped into 3 features and 5 fixes',
-    '<span class="lr-ok">✓</span> Draft ready: <span class="lr-warn">patchpost.example/acme-app/releases/new</span>',
+    '<span class="tk-dim">Reading commits since v2.3.0…</span>',
+    '<span class="tk-ok">✓</span> 48 commits, 6 authors',
+    '<span class="tk-ok">✓</span> Grouped into 3 features and 5 fixes',
+    '<span class="tk-ok">✓</span> Draft ready: <span class="tk-warn">patchpost.example/acme-app/releases/new</span>',
   ], { stagger: 0.4, sound: true });
   caption('#c3', 6.3, 9.0, { enter: 'left', exit: 'left' });
 

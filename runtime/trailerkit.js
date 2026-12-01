@@ -1,9 +1,9 @@
 /*!
- * launchreel runtime: building blocks for launch videos written as one HTML page.
+ * trailerkit runtime: building blocks for launch videos written as one HTML page.
  * Load after GSAP 3 as classic scripts (they also work from file://):
- *   <link rel="stylesheet" href="launchreel.css">
+ *   <link rel="stylesheet" href="trailerkit.css">
  *   <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
- *   <script src="launchreel.js"></script>
+ *   <script src="trailerkit.js"></script>
  * API reference: docs/components.md. Page contract: docs/page-contract.md.
  *
  * The text-motion helpers (splitChars, blurTween and the enter/exit doors) are adapted from
@@ -24,19 +24,19 @@
   }
 
   function create(opts = {}) {
-    if (!global.gsap) throw new Error('launchreel: load GSAP before launchreel.js');
+    if (!global.gsap) throw new Error('trailerkit: load GSAP before trailerkit.js');
     const W = opts.width ?? 1920, H = opts.height ?? 1080, DURATION = opts.duration;
-    if (!(DURATION > 0)) throw new Error('launchreel: create({ duration }) needs the length in seconds');
+    if (!(DURATION > 0)) throw new Error('trailerkit: create({ duration }) needs the length in seconds');
     const Q = new URLSearchParams(location.search);
     const RENDER = Q.has('render');
 
     // ---------------- stage and layers ----------------
-    const stage = $('.lr-stage');
-    if (!stage) throw new Error('launchreel: the page needs a <div class="lr-stage">');
+    const stage = $('.tk-stage');
+    if (!stage) throw new Error('trailerkit: the page needs a <div class="tk-stage">');
     Object.assign(stage.style, { width: W + 'px', height: H + 'px' });
-    const world = $('.lr-world', stage) || el('div', 'lr-world', stage);
-    const hud = $('.lr-hud', stage) || el('div', 'lr-hud', stage);
-    const filters = document.createElementNS(NS, 'svg'); filters.setAttribute('class', 'lr-filters');
+    const world = $('.tk-world', stage) || el('div', 'tk-world', stage);
+    const hud = $('.tk-hud', stage) || el('div', 'tk-hud', stage);
+    const filters = document.createElementNS(NS, 'svg'); filters.setAttribute('class', 'tk-filters');
     const defs = document.createElementNS(NS, 'defs'); filters.appendChild(defs); document.body.prepend(filters);
     const fit = () => { const s = Math.min(innerWidth / W, innerHeight / H); stage.style.transform = `translate(-50%,-50%) scale(${s})`; };
     addEventListener('resize', fit); fit();
@@ -58,7 +58,7 @@
     }
     /** World-space rect of an element. Measure in build(), where the camera is at rest. */
     function rect(target) {
-      const e = $(target); if (!e) throw new Error('launchreel: no element ' + target);
+      const e = $(target); if (!e) throw new Error('trailerkit: no element ' + target);
       const wr = world.getBoundingClientRect(), k = wr.width / world.offsetWidth, r = e.getBoundingClientRect();
       return { x: (r.left - wr.left) / k, y: (r.top - wr.top) / k, w: r.width / k, h: r.height / k,
         get cx() { return this.x + this.w / 2; }, get cy() { return this.y + this.h / 2; } };
@@ -81,7 +81,7 @@
     // ---------------- text motion (adapted from Bang Motion, MIT) ----------------
     let fc = 0;
     function makeBlur() {
-      const id = 'lrmb' + fc++, f = document.createElementNS(NS, 'filter'); f.id = id;
+      const id = 'tkmb' + fc++, f = document.createElementNS(NS, 'filter'); f.id = id;
       for (const [k, v] of [['x', '-70%'], ['y', '-70%'], ['width', '240%'], ['height', '240%']]) f.setAttribute(k, v);
       const g = document.createElementNS(NS, 'feGaussianBlur'); g.setAttribute('stdDeviation', '0 0'); f.appendChild(g); defs.appendChild(f);
       return { url: `url(#${id})`, node: g };
@@ -98,9 +98,9 @@
     function splitChars(target) {
       const e = $(target), words = (e.textContent || '').split(' '), out = []; e.textContent = '';
       words.forEach((w, i) => {
-        const wr = el('span', 'lr-wd', e);
-        for (const c of w) { const s = el('span', 'lr-ch', wr); s.textContent = c; out.push(s); }
-        if (i < words.length - 1) { const sp = el('span', 'lr-ch', e); sp.innerHTML = '&nbsp;'; out.push(sp); }
+        const wr = el('span', 'tk-wd', e);
+        for (const c of w) { const s = el('span', 'tk-ch', wr); s.textContent = c; out.push(s); }
+        if (i < words.length - 1) { const sp = el('span', 'tk-ch', e); sp.innerHTML = '&nbsp;'; out.push(sp); }
       });
       return out;
     }
@@ -108,7 +108,7 @@
       up: (ch, e, at, { dur = 0.8, st = 0.022 } = {}) => { tl.fromTo(ch, { opacity: 0, yPercent: 60, scaleY: 1.4 }, { opacity: 1, yPercent: 0, scaleY: 1, duration: dur, ease: 'power4.out', stagger: st, immediateRender: false }, at); blurTween(e, at, 26, 0, dur, VERT); },
       left: (ch, e, at, { dur = 0.75, st = 0.018 } = {}) => { tl.fromTo(ch, { opacity: 0, xPercent: -45 }, { opacity: 1, xPercent: 0, duration: dur, ease: 'power4.out', stagger: st, immediateRender: false }, at); blurTween(e, at, 46, 0, dur, { ease: 'power4.out' }); },
       right: (ch, e, at, { dur = 0.75, st = 0.018 } = {}) => { tl.fromTo(ch, { opacity: 0, xPercent: 45 }, { opacity: 1, xPercent: 0, duration: dur, ease: 'power4.out', stagger: { each: st, from: 'end' }, immediateRender: false }, at); blurTween(e, at, 46, 0, dur, { ease: 'power4.out' }); },
-      words: (ch, e, at, { dur = 0.6, st = 0.12 } = {}) => { tl.set(ch, { opacity: 1 }, at); tl.fromTo($$('.lr-wd', e), { opacity: 0, yPercent: 40, rotateX: -55 }, { opacity: 1, yPercent: 0, rotateX: 0, duration: dur, ease: 'back.out(1.6)', stagger: st, immediateRender: false }, at); },
+      words: (ch, e, at, { dur = 0.6, st = 0.12 } = {}) => { tl.set(ch, { opacity: 1 }, at); tl.fromTo($$('.tk-wd', e), { opacity: 0, yPercent: 40, rotateX: -55 }, { opacity: 1, yPercent: 0, rotateX: 0, duration: dur, ease: 'back.out(1.6)', stagger: st, immediateRender: false }, at); },
       fade: (ch, e, at, { dur = 0.6 } = {}) => { tl.fromTo(ch, { opacity: 0 }, { opacity: 1, duration: dur, ease: 'power2.out', immediateRender: false }, at); },
     };
     const exit = {
@@ -128,7 +128,7 @@
      */
     function caption(target, at, out, { enter: en = 'up', exit: ex = 'up', pocket = true, dur } = {}) {
       const e = $(target), ch = letters(e);
-      let pk = $('.lr-pocket', e); if (pocket && !pk) { pk = el('i', 'lr-pocket'); e.prepend(pk); }
+      let pk = $('.tk-pocket', e); if (pocket && !pk) { pk = el('i', 'tk-pocket'); e.prepend(pk); }
       tl.set(e, { autoAlpha: 1 }, at);
       if (pk) tl.fromTo(pk, { opacity: 0 }, { opacity: 1, duration: 0.4, immediateRender: false }, at);
       enter[en](ch, e, at, dur ? { dur } : {});
@@ -143,7 +143,7 @@
     const title = (target, at, { enter: en = 'up', dur } = {}) => caption(target, at, null, { enter: en, pocket: false, dur });
 
     // ---------------- cursor ----------------
-    const curEl = document.createElementNS(NS, 'svg'); curEl.setAttribute('class', 'lr-cursor'); curEl.setAttribute('viewBox', '0 0 26 30');
+    const curEl = document.createElementNS(NS, 'svg'); curEl.setAttribute('class', 'tk-cursor'); curEl.setAttribute('viewBox', '0 0 26 30');
     curEl.innerHTML = '<path d="M3 2 L3 24 L9 18.5 L13 27.5 L17 25.8 L13 17 L21 17 Z" fill="#111" stroke="#fff" stroke-width="2" stroke-linejoin="round"/>';
     world.appendChild(curEl);
     // the tip of the arrow is at (4, 3) px inside the element
@@ -157,7 +157,7 @@
       move(at, dur, target, { ease = 'power2.inOut', ...o } = {}) { tl.to(curEl, { ...tip(pt(target, o)), duration: dur, ease }, at); },
       /** Click at `target` (or where the cursor is headed): press, ripple and a click sound. */
       click(at, target, o) {
-        const p = pt(target, o), r = el('i', 'lr-ripple', world); r.style.left = p.x + 'px'; r.style.top = p.y + 'px';
+        const p = pt(target, o), r = el('i', 'tk-ripple', world); r.style.left = p.x + 'px'; r.style.top = p.y + 'px';
         tl.fromTo(r, { opacity: 1, scale: 0.3 }, { opacity: 0, scale: 1.5, duration: 0.45, ease: 'power1.out', immediateRender: false }, at);
         tl.fromTo(curEl, { scale: 1 }, { scale: 0.86, duration: 0.08, yoyo: true, repeat: 1, immediateRender: false, transformOrigin: '0 0' }, at);
         sfx('click', at);
@@ -196,7 +196,7 @@
     function press(target, at, { sound = true } = {}) {
       tl.fromTo($(target), { scale: 1 }, { scale: 0.92, duration: 0.08, yoyo: true, repeat: 1, immediateRender: false }, at); if (sound) sfx('click', at);
     }
-    /** Highlighter sweep across an element with class lr-marker. */
+    /** Highlighter sweep across an element with class tk-marker. */
     function marker(target, at, { dur = 0.45, sound = true } = {}) {
       tl.fromTo($(target), { '--p': 0 }, { '--p': 1, duration: dur, ease: 'power2.inOut', immediateRender: false }, at); if (sound) sfx('marker', at, { dur });
     }
@@ -207,10 +207,10 @@
       for (const n of nodes) {
         if (!n.textContent.trim()) continue; const frag = document.createDocumentFragment();
         for (const part of n.textContent.split(/(\s+)/)) { if (!part) continue;
-          if (/^\s+$/.test(part)) frag.appendChild(document.createTextNode(part)); else { const s = el('span', 'lr-w'); s.textContent = part; frag.appendChild(s); } }
+          if (/^\s+$/.test(part)) frag.appendChild(document.createTextNode(part)); else { const s = el('span', 'tk-w'); s.textContent = part; frag.appendChild(s); } }
         n.replaceWith(frag);
       }
-      const ws = $$('.lr-w', e); gsap.set(ws, { opacity: 0 });
+      const ws = $$('.tk-w', e); gsap.set(ws, { opacity: 0 });
       tl.fromTo(ws, { opacity: 0 }, { opacity: 1, duration: 0.12, stagger: dur / ws.length, ease: 'none', immediateRender: false }, at);
       if (sound) sfx('swell', at, { dur });
       return ws;
@@ -225,20 +225,20 @@
       const p = $(target), L = p.getTotalLength(); gsap.set(p, { strokeDasharray: L, strokeDashoffset: L });
       tl.to(p, { strokeDashoffset: 0, duration: dur, ease }, at);
     }
-    /** A terminal (.lr-terminal) you can type commands into and print output to. */
+    /** A terminal (.tk-terminal) you can type commands into and print output to. */
     function terminal(target) {
-      const t = $(target), body = $('.lr-term-body', t) || t;
-      const line = (cls) => el('div', 'lr-line ' + cls, body);
+      const t = $(target), body = $('.tk-term-body', t) || t;
+      const line = (cls) => el('div', 'tk-line ' + cls, body);
       return {
         /** Clear the screen at `at` (like Ctrl-L): every line printed so far disappears. */
-        clear(at) { const ls = [...body.querySelectorAll('.lr-line')]; tl.set(ls, { visibility: 'hidden', position: 'absolute' }, at); },
+        clear(at) { const ls = [...body.querySelectorAll('.tk-line')]; tl.set(ls, { visibility: 'hidden', position: 'absolute' }, at); },
         cmd(at, text, { dur, prompt = '$', cps = 16 } = {}) {
-          const l = line('lr-cmd'); const p = el('span', 'lr-prompt', l); p.textContent = prompt; const ty = el('span', '', l);
+          const l = line('tk-cmd'); const p = el('span', 'tk-prompt', l); p.textContent = prompt; const ty = el('span', '', l);
           tl.set(l, { display: 'block' }, at); return type(ty, text, at + 0.05, { dur, cps });
         },
-        /** Print lines (strings may contain markup such as <span class="lr-ok">✓</span>). */
+        /** Print lines (strings may contain markup such as <span class="tk-ok">✓</span>). */
         out(at, lines, { stagger = 0.12, sound = false } = {}) {
-          [].concat(lines).forEach((h, i) => { const l = line('lr-out'); l.innerHTML = h; tl.set(l, { display: 'block' }, at + i * stagger); if (sound) sfx('pop', at + i * stagger, { soft: true }); });
+          [].concat(lines).forEach((h, i) => { const l = line('tk-out'); l.innerHTML = h; tl.set(l, { display: 'block' }, at + i * stagger); if (sound) sfx('pop', at + i * stagger, { soft: true }); });
           return at + ([].concat(lines).length - 1) * stagger;
         },
       };
@@ -247,34 +247,34 @@
     // ---------------- transitions and backdrop ----------------
     /** The accent colour sweeps across the screen; use it to cut to an end card. */
     function wipe(at, { dur = 0.65, color, sound = true } = {}) {
-      const w = el('div', 'lr-wipe', hud); if (color) w.style.background = color;
+      const w = el('div', 'tk-wipe', hud); if (color) w.style.background = color;
       tl.fromTo(w, { scaleX: 0 }, { scaleX: 1, duration: dur, ease: 'power3.inOut', immediateRender: false }, at);
       if (sound) sfx('marker', at, { dur: dur - 0.05, big: 1 });
       return w;
     }
     /** A white flash over a rect (a screenshot or snip). */
     function flash(at, target, { sound = true } = {}) {
-      const r = target ? rect(target) : { x: 0, y: 0, w: W, h: H }, f = el('div', 'lr-flash', world);
+      const r = target ? rect(target) : { x: 0, y: 0, w: W, h: H }, f = el('div', 'tk-flash', world);
       Object.assign(f.style, { left: r.x + 'px', top: r.y + 'px', width: r.w + 'px', height: r.h + 'px' });
       tl.fromTo(f, { opacity: 0 }, { opacity: 0.9, duration: 0.06, yoyo: true, repeat: 1, immediateRender: false }, at); if (sound) sfx('shutter', at);
     }
     /** Two slow light pools and living film grain behind everything. */
     function backdrop({ grain = 0.07 } = {}) {
-      const bg = el('div', 'lr-bg'); stage.prepend(bg); const l1 = el('i', 'lr-l1', bg), l2 = el('i', 'lr-l2', bg);
-      const gr = grain ? el('div', 'lr-grain', stage) : null; if (gr) gr.style.opacity = grain;
+      const bg = el('div', 'tk-bg'); stage.prepend(bg); const l1 = el('i', 'tk-l1', bg), l2 = el('i', 'tk-l2', bg);
+      const gr = grain ? el('div', 'tk-grain', stage) : null; if (gr) gr.style.opacity = grain;
       onFrame((t) => {
         l1.style.transform = `translate(${Math.sin(t * 0.11) * 160}px,${Math.cos(t * 0.09) * 110}px)`;
         l2.style.transform = `translate(${Math.cos(t * 0.13) * -180}px,${Math.sin(t * 0.1) * 120}px)`;
         if (gr) { const g = Math.floor(t * 12); gr.style.transform = `translate(${((g * 37) % 64) - 32}px,${((g * 53) % 64) - 32}px)`; }
       });
     }
-    /** Add window chrome to .lr-browser (data-url) and .lr-window / .lr-terminal (data-title). */
+    /** Add window chrome to .tk-browser (data-url) and .tk-window / .tk-terminal (data-title). */
     function decorate() {
-      for (const w of $$('.lr-browser,.lr-window,.lr-terminal', stage)) {
-        if ($('.lr-chrome', w)) continue;
-        const c = el('div', 'lr-chrome'); for (let i = 0; i < 3; i++) el('i', '', c);
+      for (const w of $$('.tk-browser,.tk-window,.tk-terminal', stage)) {
+        if ($('.tk-chrome', w)) continue;
+        const c = el('div', 'tk-chrome'); for (let i = 0; i < 3; i++) el('i', '', c);
         const label = w.dataset.url ?? w.dataset.title;
-        if (label) { const s = el('span', w.classList.contains('lr-browser') ? 'lr-url' : 'lr-title', c); s.textContent = label; }
+        if (label) { const s = el('span', w.classList.contains('tk-browser') ? 'tk-url' : 'tk-title', c); s.textContent = label; }
         w.prepend(c);
       }
     }
@@ -299,7 +299,7 @@
         sfx: async () => wavBase64((sfxBuf ??= await buildAudio('sfx'))),
       },
     };
-    global.launchreel = api;
+    global.trailerkit = api;
 
     /** Build the video: `build` schedules everything on the timeline. Call once, last. */
     function start(build) {
@@ -329,7 +329,7 @@
     const play = (from) => { if (from != null) tl.time(from); tl.play(); audioStart(); if (ui) ui.btn.textContent = 'Pause'; };
     const pause = () => { tl.pause(); audioStop(); if (ui) ui.btn.textContent = 'Play'; };
     function preview() {
-      const bar = el('div', 'lr-ui', document.body); const btn = el('button', '', bar); btn.textContent = 'Play';
+      const bar = el('div', 'tk-ui', document.body); const btn = el('button', '', bar); btn.textContent = 'Play';
       const rs = el('button', '', bar); rs.textContent = 'Restart';
       const scrub = el('input', '', bar); Object.assign(scrub, { type: 'range', min: 0, max: 1000, value: 0 }); const clock = el('span', '', bar);
       ui = { btn }; let scrubbing = false;
@@ -418,7 +418,7 @@
       }
       const secs = [...score.sections].sort((a, b) => a.at - b.at);
       secs.forEach((s, i) => {
-        if (!MOODS.includes(s.mood)) throw new Error(`launchreel: unknown score mood "${s.mood}" (use ${MOODS.join(', ')})`);
+        if (!MOODS.includes(s.mood)) throw new Error(`trailerkit: unknown score mood "${s.mood}" (use ${MOODS.join(', ')})`);
         const t0 = s.at, t1 = i + 1 < secs.length ? secs[i + 1].at : DURATION, len = t1 - t0;
         if (len <= 0) return;
         if (s.mood === 'tense') { const h = len / 2; pad(t0, h, 'vi', 700, 0.018); pad(t0 + h, len - h, 'IV', 800, 0.018); }
@@ -462,7 +462,7 @@
         const g = ctx.createGain(); g.gain.setValueAtTime(0, t + dt); g.gain.linearRampToValueAtTime(0.07, t + dt + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + dt + 0.9); o.connect(g); g.connect(fxBus); o.start(t + dt); o.stop(t + dt + 1); } }
       else if (e.type === 'chime') { for (const [m, dt, gn] of [[77, 0, 0.07], [84, 0.09, 0.05], [89, 0.18, 0.035]]) { const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.value = N(m);
         const g = ctx.createGain(); g.gain.setValueAtTime(0, t + dt); g.gain.linearRampToValueAtTime(gn, t + dt + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + dt + 2.6); o.connect(g); g.connect(fxBus); o.start(t + dt); o.stop(t + dt + 2.7); } }
-      else console.warn('launchreel: unknown sound effect', e.type);
+      else console.warn('trailerkit: unknown sound effect', e.type);
     }
     return ctx.startRendering();
   }
@@ -480,5 +480,5 @@
     return btoa(s);
   }
 
-  global.Launchreel = { create, rng, MOODS, version: '0.1.0' };
+  global.Trailerkit = { create, rng, MOODS, version: '0.1.0' };
 })(window);

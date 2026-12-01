@@ -1,8 +1,8 @@
-launchreel includes code adapted from third-party projects.
+trailerkit includes code adapted from third-party projects.
 
 ------------------------------------------------------------------------------
 Bang Motion (https://github.com/bangtutorial/bang-motion)
-Used in: runtime/launchreel.js (splitChars, blurTween, caption enter/exit
+Used in: runtime/trailerkit.js (splitChars, blurTween, caption enter/exit
 motion) and examples/margin-notes/index.html.
 
 MIT License

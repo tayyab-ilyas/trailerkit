@@ -5,21 +5,21 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>PRODUCT launch video</title>
 <!--
-  Made with launchreel. Plan: storyboard.json in this folder.
+  Made with trailerkit. Plan: storyboard.json in this folder.
   Preview: open this file in a browser (?debug=1 adds a scrub bar, H toggles it).
-  Render:  see the launchreel skill.
+  Render:  see the trailerkit skill.
 -->
 <!-- Fonts: load the product's own fonts here (Google Fonts link or @font-face from the repo). -->
-<link rel="stylesheet" href="runtime/launchreel.css">
+<link rel="stylesheet" href="runtime/trailerkit.css">
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
-<script src="runtime/launchreel.js"></script>
+<script src="runtime/trailerkit.js"></script>
 <style>
 /* 1. Theme: the product's colours and fonts */
-.lr-stage{
-  --lr-ink:#17181d; --lr-paper:#f7f6f2; --lr-accent:#ffd43b; --lr-mark:rgba(255,212,0,.42);
-  --lr-glow-2:rgba(255,212,0,.16);
-  --lr-sans:system-ui,sans-serif;        /* the product's UI font */
-  --lr-display:Georgia,serif;            /* caption font */
+.tk-stage{
+  --tk-ink:#17181d; --tk-paper:#f7f6f2; --tk-accent:#ffd43b; --tk-mark:rgba(255,212,0,.42);
+  --tk-glow-2:rgba(255,212,0,.16);
+  --tk-sans:system-ui,sans-serif;        /* the product's UI font */
+  --tk-display:Georgia,serif;            /* caption font */
 }
 
 /* 2. Frames: position and size (world coordinates, 1920×1080) */
@@ -31,22 +31,22 @@
 #c1{left:50%;top:420px;transform:translateX(-50%)}
 
 /* 5. End card */
-#end{position:absolute;inset:0;z-index:51;display:flex;flex-direction:column;align-items:center;justify-content:center;visibility:hidden;color:var(--lr-ink)}
-#end .name{font:400 150px/1 var(--lr-display);letter-spacing:-.02em}
-#end .tagline{margin-top:34px;font:400 64px var(--lr-display)}
-#end .sm{margin-top:34px;font:500 28px var(--lr-sans);opacity:.7}
+#end{position:absolute;inset:0;z-index:51;display:flex;flex-direction:column;align-items:center;justify-content:center;visibility:hidden;color:var(--tk-ink)}
+#end .name{font:400 150px/1 var(--tk-display);letter-spacing:-.02em}
+#end .tagline{margin-top:34px;font:400 64px var(--tk-display)}
+#end .sm{margin-top:34px;font:500 28px var(--tk-sans);opacity:.7}
 </style>
 </head>
 <body>
-<div class="lr-stage">
-  <div class="lr-world">
-    <!-- Product UI inside a frame: lr-browser (data-url), lr-window (data-title) or lr-terminal (data-title) -->
-    <div class="lr-browser" id="app" data-url="product.example">
+<div class="tk-stage">
+  <div class="tk-world">
+    <!-- Product UI inside a frame: tk-browser (data-url), tk-window (data-title) or tk-terminal (data-title) -->
+    <div class="tk-browser" id="app" data-url="product.example">
     </div>
   </div>
 
-  <div class="lr-hud">
-    <div class="lr-caption lg" id="c1"><span class="txt">Hook caption</span></div>
+  <div class="tk-hud">
+    <div class="tk-caption lg" id="c1"><span class="txt">Hook caption</span></div>
     <div id="end">
       <div class="name" id="endname">PRODUCT</div>
       <div class="tagline" id="endtag"><span class="txt">Tagline in a few words</span></div>
@@ -56,7 +56,7 @@
 </div>
 
 <script>
-const reel = Launchreel.create({
+const reel = Trailerkit.create({
   duration: 24,
   score: { bpm: 96, key: 'F', sections: [{ at: 0, mood: 'tense' }, { at: 5, mood: 'lift' }, { at: 19, mood: 'resolve' }] },
 });
