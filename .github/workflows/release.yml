@@ -42,7 +42,7 @@ jobs:
           fi
 
       - if: steps.v.outputs.new == 'true'
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v5
         with:
           node-version: 22
           registry-url: https://registry.npmjs.org
@@ -74,8 +74,17 @@ jobs:
         name: Publish to npm
         run: |
           name="$(node -p "require('./package.json').name")"; v="${{ steps.v.outputs.version }}"
-          if npm view "$name@$v" version >/dev/null 2>&1; then echo "$name@$v is already on npm; skipping publish."
-          else npm publish --provenance --access public; fi
+          if npm view "$name@$v" version >/dev/null 2>&1; then echo "$name@$v is already on npm; skipping publish."; exit 0; fi
+          # on failure, copy npm's error into annotations (readable without access to the logs)
+          set +e
+          npm publish --provenance --access public 2>&1 | tee "$RUNNER_TEMP/publish.log"
+          status=${PIPESTATUS[0]}
+          set -e
+          if [ "$status" != 0 ]; then
+            grep -E 'npm (error|ERR!)' "$RUNNER_TEMP/publish.log" | head -8 | while IFS= read -r line; do echo "::error title=npm publish failed::$line"; done
+            echo "::error title=npm publish failed::Is trusted publishing set up for this repo and release.yml on npmjs.com?"
+            exit 1
+          fi
 
       - if: steps.v.outputs.new == 'true'
         name: Tag and GitHub Release
