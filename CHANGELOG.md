@@ -6,6 +6,19 @@ Each version is released when a PR that bumps `version` in `package.json` is mer
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-02
+
+### Added
+- MCP server: `trailerkit mcp` runs trailerkit over stdio for Claude Desktop, Claude Code, Cursor, VS Code and other MCP clients, including clients without skills. Add `{ "command": "npx", "args": ["-y", "@txyyxb/trailerkit", "mcp"] }` to the client's MCP config; setup for each client is in [docs/mcp.md](https://github.com/tayyab-ilyas/trailerkit/blob/main/docs/mcp.md).
+  - Tools: `init`, `guide` (the workflow with CLI steps mapped to tools, and every reference), `check_storyboard`, `snap` (returns the contact sheet as an image for the agent to review) and `render` + `render_status` (renders run as background jobs, so long ones don't time out the client; the status reports duration, size and loudness).
+  - The docs as resources (`trailerkit://docs/<file>`) and a `launch_video` prompt that runs the whole workflow, stopping for storyboard approval.
+- `npm test`: drives the MCP server over stdio with the official MCP client.
+
+### Changed
+- `snap` reports progress and returns the paths of its stills (library API).
+- The renderer no longer lets ffmpeg write to stdout.
+- The environment variable that overrides the command written into the skill is now `TRAILERKIT_CLI` (was `LAUNCHREEL_CLI`).
+
 ## [0.1.2] - 2026-12-02
 
 ### Changed
@@ -30,6 +43,7 @@ First release to use (0.1.0 was published by mistake with a wrong `npx` command)
 ### Fixed
 - `init` takes the `npx` command it writes into the skill from `package.json`, so agents always run this package. 0.1.0 wrote `npx trailerkit`, a name this project doesn't own; don't use 0.1.0.
 
-[Unreleased]: https://github.com/tayyab-ilyas/trailerkit/compare/v0.1.2...HEAD
+[Unreleased]: https://github.com/tayyab-ilyas/trailerkit/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/tayyab-ilyas/trailerkit/compare/v0.1.2...v0.2.0
 [0.1.2]: https://github.com/tayyab-ilyas/trailerkit/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/tayyab-ilyas/trailerkit/releases/tag/v0.1.1
