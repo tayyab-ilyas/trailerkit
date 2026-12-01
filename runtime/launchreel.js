@@ -230,6 +230,8 @@
       const t = $(target), body = $('.lr-term-body', t) || t;
       const line = (cls) => el('div', 'lr-line ' + cls, body);
       return {
+        /** Clear the screen at `at` (like Ctrl-L): every line printed so far disappears. */
+        clear(at) { const ls = [...body.querySelectorAll('.lr-line')]; tl.set(ls, { visibility: 'hidden', position: 'absolute' }, at); },
         cmd(at, text, { dur, prompt = '$', cps = 16 } = {}) {
           const l = line('lr-cmd'); const p = el('span', 'lr-prompt', l); p.textContent = prompt; const ty = el('span', '', l);
           tl.set(l, { display: 'block' }, at); return type(ty, text, at + 0.05, { dur, cps });

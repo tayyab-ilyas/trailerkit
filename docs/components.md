@@ -92,7 +92,17 @@ Write the markup, and `create()` adds the window chrome:
 <div class="lr-terminal" data-title="~/acme"><div class="lr-term-body"></div></div>
 ```
 
-`terminal(el)` returns `{ cmd(at, text, {prompt, dur}), out(at, lines, {stagger, sound}) }`. `cmd` types a command and returns when it finishes; `out` prints lines, which may contain `<span class="lr-ok|lr-dim|lr-warn|lr-err">`.
+`terminal(el)` returns `{ cmd(at, text, {prompt, dur}), out(at, lines, {stagger, sound}), clear(at) }`. `cmd` types a command and returns when it finishes; `out` prints lines, which may contain `<span class="lr-ok|lr-dim|lr-warn|lr-err">`; `clear` empties the screen.
+
+A full-screen terminal UI (a TUI, an interactive prompt) goes in its own `position:absolute` layer inside the terminal, over `.lr-term-body`, with one hidden child per screen state that you switch with `tl.set(el, {display: …}, at)`. See how `examples/fzf` shows fzf narrowing as each key is typed.
+
+## Key caps
+
+```html
+<div class="lr-keys" id="keys" style="left:50%;top:470px;transform:translateX(-50%)"><span>Ctrl</span><span>R</span></div>
+```
+
+Show them with `pop('#keys', at)` just before the shortcut's effect, and `vanish('#keys', at)` before the result appears, so they never cover it.
 
 ## Transitions and backdrop
 
@@ -103,7 +113,7 @@ Write the markup, and `create()` adds the window chrome:
 
 ## Theme
 
-Override CSS variables on `.lr-stage`: `--lr-ink`, `--lr-paper`, `--lr-accent`, `--lr-mark` (highlighter), `--lr-pocket`, `--lr-glow-1`, `--lr-glow-2`, `--lr-sans`, `--lr-display` (captions), `--lr-mono`.
+For a dark product add `class="lr-stage dark"`: dark paper, light ink, a dark caption pocket and grain that shows on black. Then override CSS variables on `.lr-stage`: `--lr-ink`, `--lr-paper`, `--lr-accent`, `--lr-mark` (highlighter), `--lr-pocket`, `--lr-glow-1`, `--lr-glow-2`, `--lr-sans`, `--lr-display` (captions), `--lr-mono`.
 
 ## Sound
 

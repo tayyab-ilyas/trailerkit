@@ -32,6 +32,16 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#0e0f13}
 .lr-wd{display:inline-block;white-space:nowrap}
 .lr-ch{display:inline-block;will-change:transform,opacity;opacity:0}
 
+/* dark products: add class "dark" to .lr-stage */
+.lr-stage.dark{--lr-ink:#e9e9ea;--lr-paper:#121214;--lr-pocket:rgba(18,18,20,.92);--lr-glow-1:rgba(255,255,255,.06);--lr-glow-2:rgba(255,255,255,.04)}
+.lr-stage.dark .lr-grain{mix-blend-mode:overlay}
+
+/* key caps: <div class="lr-keys"><span>Ctrl</span><span>R</span></div> */
+.lr-keys{position:absolute;display:flex;gap:16px;opacity:0;z-index:45}
+.lr-keys span{font:700 48px var(--lr-sans);padding:12px 28px;border-radius:16px;background:#fff;color:var(--lr-ink);
+  border:2px solid rgba(0,0,0,.14);border-bottom-width:7px;box-shadow:0 10px 30px rgba(0,0,0,.18)}
+.lr-stage.dark .lr-keys span{background:#2a2a2d;color:#fff;border-color:#45454a}
+
 /* highlighter: animate --p from 0 to 1 */
 .lr-marker{--p:0;background-image:linear-gradient(var(--lr-mark),var(--lr-mark));background-repeat:no-repeat;
   background-size:calc(var(--p)*100%) 100%;-webkit-box-decoration-break:slice;box-decoration-break:slice}

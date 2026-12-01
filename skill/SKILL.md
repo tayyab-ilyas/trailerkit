@@ -46,7 +46,7 @@ Then show the user a short table (time, beat, what's on screen, caption) plus th
 
 Copy [template.html](template.html) to `launchreel/video.html` and fill it in:
 
-1. **Theme** the `.lr-stage` variables with the brand colours and fonts.
+1. **Theme** the `.lr-stage` variables with the brand colours and fonts. For a dark product (most CLIs and developer tools) add the `dark` class to `.lr-stage` first.
 2. **Rebuild the product UI** in the world layer as static HTML and CSS: the screens your beats need, nothing more. Copy the real markup structure, class names' visual result, copy text, spacing and colours from the components you read, scaled for 1080p (UI text 18–28 px, so it reads on a phone). Simplify: drop navigation and chrome that no beat touches. Never screenshot or iframe the live app; it must be rebuilt so it stays sharp under camera zoom.
 3. **Put it in a frame**: `lr-terminal` for CLIs, `lr-browser` for web apps and extensions (the extension's own UI goes on top of a page), `lr-window` for desktop apps, an editor-like `lr-window` plus `lr-terminal` for libraries and APIs.
 4. **Schedule the beats** inside `reel.start(() => { … })`, one commented block per beat, times from the storyboard. Use the blocks in [components.md](components.md); reach for raw GSAP on `reel.tl` only for product-specific motion.

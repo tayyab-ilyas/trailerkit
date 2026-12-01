@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>fzf launch video (unofficial demo, made with launchreel)</title>
+<!--
+  Made with launchreel. Plan: storyboard.json in this folder.
+  Unofficial demo of fzf (github.com/junegunn/fzf, MIT). Colours are fzf's default
+  Dark256 theme (src/tui/tui.go); file names, code and shell history are sample data.
+  Preview: open this file in a browser (?debug=1 adds a scrub bar, H toggles it).
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../runtime/launchreel.css">
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+<script src="../../runtime/launchreel.js"></script>
+<style>
+/* 1. Theme: fzf's Dark256 palette (xterm-256 colours converted to hex) */
+.lr-stage{
+  --lr-ink:#e4e4e4; --lr-paper:#121212; --lr-accent:#d7005f; --lr-pocket:rgba(18,18,18,.92);
+  --lr-glow-1:rgba(215,0,95,.10); --lr-glow-2:rgba(135,175,135,.10);
+  --lr-sans:"Inter",system-ui,sans-serif; --lr-display:"Inter",system-ui,sans-serif; --lr-mono:"JetBrains Mono",ui-monospace,monospace;
+  --fg:#e4e4e4; --prompt:#87afd7; --match:#87af87; --cur-match:#afd7af; --pointer:#d7005f; --info:#afaf87;
+  --dark-bg:#303030; --border:#5f5f5f; --header:#87afaf;
+}
+.lr-grain{mix-blend-mode:overlay}
+.lr-caption{font-weight:600;letter-spacing:-.03em}
+
+/* 2. Frame */
+#term{left:160px;top:150px;width:1600px;height:800px;background:#1a1a1a;font:24px/1.55 var(--lr-mono)}
+#term .lr-chrome{background:#242424;border-color:#2e2e2e}
+.lr-prompt{color:var(--prompt)}
+.blk{display:inline-block;width:.6em;height:1.15em;background:var(--fg);vertical-align:-.2em;margin-left:1px}
+
+/* 3. fzf, rebuilt: default layout (prompt at the bottom, best match nearest it) */
+.fz{position:absolute;left:0;right:0;top:48px;bottom:0;padding:22px 28px;background:#1a1a1a;display:none}
+.fz .st{position:absolute;inset:22px 28px;display:none;flex-direction:column;justify-content:flex-end}
+.row{white-space:pre;color:var(--fg);height:1.55em}
+.row .g{color:var(--dark-bg)}
+.row b{color:var(--match);font-weight:400}
+.row.cur{background:var(--dark-bg);color:#e4e4e4}
+.row.cur .g{color:var(--pointer)}
+.row.cur b{color:var(--cur-match);font-weight:700}
+.row .n{color:#8a8a8a}
+.info{white-space:pre;color:var(--info)}
+.info .sep{color:var(--border)}
+.pr{white-space:pre}
+.pr .p{color:var(--prompt)}
+/* preview layout: list on the left, bat output on the right */
+.pv .st{right:calc(50% + 14px)}
+.pane{position:absolute;top:22px;bottom:22px;right:28px;width:calc(50% - 42px);border:2px solid var(--border);border-radius:12px;padding:10px 14px;overflow:hidden;display:none;font-size:20px;line-height:1.5}
+.bat{white-space:pre;color:#f8f8f2}
+.bat .gr{color:#5f5f5f}.bat .hd{color:#e4e4e4;font-weight:700}
+.k{color:#f92672}.s{color:#e6db74}.nu{color:#ae81ff}.c{color:#75715e}.t{color:#66d9ef;font-style:italic}.f{color:#a6e22e}
+
+/* 4. Captions */
+#c1{left:50%;top:440px}
+#c2,#c4{left:1000px;top:330px}
+#c3{left:100px;top:52px}
+#keys{position:absolute;left:50%;top:470px;transform:translateX(-50%);display:flex;gap:18px;opacity:0;z-index:45}
+#keys span{font:700 52px var(--lr-sans);padding:14px 30px;border-radius:18px;background:#2a2a2a;border:2px solid #444;border-bottom-width:7px;color:#fff}
+
+/* 5. End card, on the pink wipe */
+#end{position:absolute;inset:0;z-index:51;display:flex;flex-direction:column;align-items:center;justify-content:center;visibility:hidden;color:#121212}
+#end .name{font:700 220px/1 var(--lr-mono);letter-spacing:-.04em;display:flex;align-items:center}
+#end .ptr{color:#121212;margin-right:.08em}
+#end .tagline{margin-top:26px;font:600 60px var(--lr-sans);letter-spacing:-.02em}
+#end .sm{margin-top:40px;font:500 32px var(--lr-mono)}
+#end .tiny{margin-top:30px;font:600 28px var(--lr-sans);opacity:.85}
+</style>
+</head>
+<body>
+<div class="lr-stage">
+  <div class="lr-world">
+    <div class="lr-terminal" id="term" data-title="~/acme · zsh">
+      <div class="lr-term-body" id="shell"></div>
+      <div class="fz" id="fz1"></div>
+      <div class="fz pv" id="fz2"><div class="pane" id="pane"></div></div>
+      <div class="fz" id="fz3"></div>
+    </div>
+  </div>
+
+  <div class="lr-hud">
+    <div class="lr-caption lg center" id="c1"><span class="txt">Where was that file again?</span></div>
+    <div class="lr-caption sm" id="c2"><span class="txt">Type a few letters</span></div>
+    <div class="lr-caption sm" id="c3"><span class="txt">See it before you open it</span></div>
+    <div class="lr-caption sm" id="c4"><span class="txt">Every command you ever ran</span></div>
+    <div id="keys"><span>Ctrl</span><span>R</span></div>
+    <div id="end">
+      <div class="name" id="endname"><span class="ptr">▌</span><span class="txt">fzf</span></div>
+      <div class="tagline" id="endtag"><span class="txt">A command-line fuzzy finder</span></div>
+      <div class="sm" id="endsm">brew install fzf · github.com/junegunn/fzf</div>
+      <div class="tiny" id="endtiny">Unofficial demo · made with launchreel</div>
+    </div>
+  </div>
+</div>
+
+<script>
+const reel = Launchreel.create({
+  duration: 27,
+  score: { bpm: 96, key: 'A', sections: [{ at: 0, mood: 'tense' }, { at: 4.5, mood: 'lift' }, { at: 22, mood: 'resolve' }] },
+});
+const { tl, sfx, camera, caption, title, type, pop, appear, vanish, terminal, wipe, rect, rng } = reel;
+reel.backdrop({ grain: 0.05 });
+
+/* ---------- sample data (not from any real project) ---------- */
+const DIRS = ['src/server', 'src/server/routes', 'src/server/jobs', 'src/client', 'src/client/components', 'src/client/hooks', 'src/lib', 'src/db',
+  'src/db/migrations', 'test/server', 'test/client', 'scripts', 'docs', 'infra/k8s', 'packages/ui/src', 'packages/api/src', 'apps/admin/src'];
+const NAMES = ['config.ts', 'config.test.ts', 'index.ts', 'router.ts', 'auth.ts', 'session.ts', 'users.ts', 'billing.ts', 'queue.ts', 'cache.ts',
+  'logger.ts', 'server.ts', 'app.tsx', 'Button.tsx', 'Modal.tsx', 'useConfig.ts', 'useSession.ts', 'schema.sql', 'seed.ts', 'deploy.sh',
+  'README.md', 'settings.json', 'format.ts', 'retry.ts', 'routes.ts', 'service.yaml', 'values.yaml', 'scheduler.ts', 'search.ts', 'store.ts'];
+const PATHS = DIRS.flatMap((d) => NAMES.map((n) => `${d}/${n}`));
+const HISTORY = ['git status', 'npm run dev', 'git log --oneline -20', 'docker ps', 'kubectl get pods -n staging', 'git pull --rebase', 'make test',
+  'docker compose logs -f api', 'vim ~/.zshrc', 'curl -s localhost:8080/health', 'git checkout -b fix/session-timeout', 'npm test -- auth',
+  'docker system prune -f', 'ssh deploy@staging.example', 'git push -u origin HEAD', 'docker compose down', 'npm run build', 'git stash pop',
+  'docker build -t acme/api .', 'kubectl rollout status deploy/api', 'docker compose up -d --build'];
+
+/* ---------- a small fuzzy matcher (greedy forward, then tightened backward, like fzf v1) ---------- */
+function fuzzy(text, q) {
+  if (!q) return { pos: [], score: 0 };
+  const lt = text.toLowerCase(); let i = 0, end = -1;
+  for (let k = 0; k < lt.length && i < q.length; k++) if (lt[k] === q[i]) { i++; if (i === q.length) end = k; }
+  if (end < 0) return null;
+  const pos = []; let j = q.length - 1;
+  for (let k = end; k >= 0 && j >= 0; k--) if (lt[k] === q[j]) { pos.unshift(k); j--; }
+  let score = 100 - (pos.at(-1) - pos[0]) * 2 - text.length * 0.2;
+  pos.forEach((p, n) => { if (p === 0 || '/._- '.includes(text[p - 1])) score += 8; if (n && pos[n - 1] === p - 1) score += 4; });
+  return { pos, score };
+}
+const esc = (s) => s.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
+const marked = (text, pos) => [...text].map((ch, k) => (pos.includes(k) ? `<b>${esc(ch)}</b>` : esc(ch))).join('');
+
+/** One fzf screen: rows best-first (rendered bottom-up), info line, prompt. */
+function screen(parent, { rows, count, total, query, rowsMax = 15, numbered = false }) {
+  const st = document.createElement('div'); st.className = 'st';
+  const shown = rows.slice(0, rowsMax);
+  let html = '';
+  for (let k = shown.length - 1; k >= 0; k--) {
+    const r = shown[k], label = numbered ? `<span class="n">${String(r.n).padStart(5)}  </span>${marked(r.text, r.pos)}` : marked(r.text, r.pos);
+    html += `<div class="row${k === (r.cur ?? 0) || r.isCur ? ' cur' : ''}"><span class="g">▌</span> ${label}</div>`;
+  }
+  const c = `${count.toLocaleString('en-US')}/${total.toLocaleString('en-US')}`;
+  html += `<div class="info">  ${c} <span class="sep">${'─'.repeat(Math.max(4, 60 - c.length))}</span></div>`;
+  html += `<div class="pr"><span class="p">&gt; </span>${esc(query)}<span class="blk"></span></div>`;
+  st.innerHTML = html; parent.appendChild(st);
+  return st;
+}
+/** Ranked rows for a query; `top` forces a given text first (the result the story needs). */
+function rank(list, q, top) {
+  let rows = list.map((text, n) => ({ text, n, ...(fuzzy(text, q) || { score: -1e9 }) })).filter((r) => r.score > -1e9);
+  rows.sort((a, b) => b.score - a.score || a.text.length - b.text.length);
+  if (top) { const i = rows.findIndex((r) => r.text === top); if (i > 0) rows.unshift(...rows.splice(i, 1)); }
+  return rows;
+}
+
+/* ---------- bat-style preview (default 'full' style: header, grid, line numbers; Monokai colours) ---------- */
+const CODE = {
+  'src/server/config.ts': `// Server settings, read once at startup
+export interface ServerConfig {
+  port: number;
+  databaseUrl: string;
+  logLevel: "debug" | "info" | "warn";
+}
+
+export const config: ServerConfig = {
+  port: Number(process.env.PORT ?? 8080),
+  databaseUrl: process.env.DATABASE_URL ?? "",
+  logLevel: "info",
+};`,
+  'src/client/config.ts': `// Client defaults; the server can override them
+export const clientConfig = {
+  apiBase: "/api",
+  retries: 3,
+  timeoutMs: 5000,
+  theme: "system",
+};`,
+  'test/server/config.test.ts': `import { config } from "../../src/server/config";
+
+test("falls back to port 8080", () => {
+  expect(config.port).toBe(8080);
+});
+
+test("logs at info by default", () => {
+  expect(config.logLevel).toBe("info");
+});`,
+};
+function hl(line) {
+  return line.replace(/(\/\/.*$)|("[^"]*")|\b(\d+)\b|\b(export|import|from|const|interface|test|return)\b|\b(number|string)\b|\b([a-zA-Z_]\w*)(?=\()/g,
+    (m, c, s, n, k, t, f) => c ? `<span class="c">${esc(c)}</span>` : s ? `<span class="s">${esc(s)}</span>` : n ? `<span class="nu">${n}</span>` : k ? `<span class="k">${k}</span>` : t ? `<span class="t">${t}</span>` : `<span class="f">${f}</span>`);
+}
+function batView(path) {
+  const d = document.createElement('div'); d.className = 'bat'; d.style.display = 'none';
+  const rule = (j) => `<span class="gr">${'─'.repeat(7)}${j}${'─'.repeat(60)}</span>`;
+  d.innerHTML = [rule('┬'), `       <span class="gr">│</span> <span class="hd">File: ${esc(path)}</span>`, rule('┼'),
+    ...CODE[path].split('\n').map((l, k) => `<span class="gr">${String(k + 1).padStart(4)}   │</span> ${hl(esc(l)).replace(/&amp;(lt|gt|amp);/g, '&$1;')}`), rule('┴')].join('\n');
+  return d;
+}
+
+reel.start(() => {
+  const sh = terminal('#term');
+  const T = rect('#term');
+  const shot = (at, dur, x, y, zoom, ease) => camera.move(at, dur, { x, y }, { zoom, ease });
+  const show = (el, at) => tl.set(el, { display: 'flex' }, at);
+  const hide = (el, at) => tl.set(el, { display: 'none' }, at);
+  const keys = (at, text, dur) => { for (let k = 0; k < text.length; k++) sfx('key', at + (k * dur) / text.length, { k }); };
+
+  /* ===== 0–4.5 problem: find floods the screen ===== */
+  camera.set({ x: 960, y: 540 }, { zoom: 1 });
+  shot(0.3, 4.1, 960, 560, 1.12, 'sine.inOut');
+  const t1 = sh.cmd(0.5, 'find . -name "*config*"', { dur: 0.9 });
+  sfx('click', t1 + 0.1);
+  const r = rng(3), flood = [];
+  for (let k = 0; k < 150; k++) {
+    const d = DIRS[Math.floor(r() * DIRS.length)], deep = r() < 0.5 ? `node_modules/.cache/${['vite', 'babel', 'swc'][k % 3]}-${Math.floor(r() * 900 + 100)}/` : '';
+    const n = ['config.ts', 'config.json', 'app.config.ts', 'config.yaml', 'tsconfig.json', 'config.local.json', 'useConfig.ts'][Math.floor(r() * 7)];
+    flood.push(`./${deep}${d}/${n}`);
+  }
+  sh.out(t1 + 0.3, flood, { stagger: 0.011 });
+  sfx('swell', 1.6, { dur: 2.4 });
+  caption('#c1', 0.9, 4.3, { enter: 'up', exit: 'up' });
+
+  /* ===== 4.5–11 type a few letters ===== */
+  const t2 = sh.cmd(4.55, 'fzf', { dur: 0.3 });
+  sfx('click', t2 + 0.08);
+  const fz1 = document.querySelector('#fz1');
+  show(fz1, t2 + 0.15);
+  const Q1 = 'srvcfg', counts1 = [48213, 31877, 9204, 1312, 341, 57, 12];
+  const s1 = [...Array(Q1.length + 1)].map((_, i) => screen(fz1, { rows: rank(PATHS, Q1.slice(0, i), i === Q1.length ? 'src/server/config.ts' : null), count: counts1[i], total: 48213, query: Q1.slice(0, i) }));
+  const typeAt = 5.9, gap = 0.24;
+  show(s1[0], t2 + 0.15);
+  s1.forEach((st, i) => { if (!i) return; const at = typeAt + i * gap; hide(s1[i - 1], at); show(st, at); sfx('key', at, { k: i }); });
+  shot(4.6, 1.0, T.x + 560, T.y + T.h - 210, 1.45);
+  shot(7.9, 1.2, T.x + 640, T.y + T.h - 330, 1.22, 'power2.inOut');
+  caption('#c2', 5.4, 8.9, { enter: 'left', exit: 'left' });
+
+  /* ===== 11–16.5 preview ===== */
+  hide(fz1, 10.5); sfx('click', 10.5);
+  shot(10.4, 1.0, 960, 560, 1.0);
+  const t3 = sh.cmd(10.6, "fzf --preview 'bat --color=always {}'", { dur: 1.0 });
+  sfx('click', t3 + 0.1);
+  const fz2 = document.querySelector('#fz2'), pane = document.querySelector('#pane');
+  show(fz2, t3 + 0.2); tl.set(pane, { display: 'block' }, t3 + 0.2);
+  const Q2 = 'config', at2 = t3 + 0.45, gap2 = 0.1;
+  const tops = ['src/server/config.ts', 'test/server/config.test.ts', 'src/client/config.ts'];
+  const counts2 = [48213, 20411, 7120, 2210, 940, 512, 488];
+  const s2 = [...Array(Q2.length + 1)].map((_, i) => {
+    let rows = rank(PATHS, Q2.slice(0, i));
+    if (i === Q2.length) { rows = rows.filter((x) => !tops.includes(x.text)); rows.unshift(...tops.map((t) => ({ text: t, ...fuzzy(t, Q2) }))); }
+    return { rows, i };
+  });
+  const scr2 = s2.map(({ rows, i }) => screen(fz2, { rows, count: counts2[i], total: 48213, query: Q2.slice(0, i) }));
+  show(scr2[0], t3 + 0.2);
+  scr2.forEach((st, i) => { if (!i) return; const at = at2 + i * gap2; hide(scr2[i - 1], at); show(st, at); sfx('key', at, { k: i }); });
+  // the final query, with the pointer on rows 0, 1 and 2 in turn; the preview follows
+  const qEnd = at2 + Q2.length * gap2, last = s2.at(-1).rows;
+  const moves = [qEnd, 14.1, 14.9];
+  const finals = moves.map((at, m) => { const st = screen(fz2, { rows: last.map((x, k) => ({ ...x, isCur: k === m, cur: -1 })), count: counts2.at(-1), total: 48213, query: Q2 }); return st; });
+  hide(scr2.at(-1), qEnd);
+  const views = tops.map((p) => { const v = batView(p); pane.appendChild(v); return v; });
+  moves.forEach((at, m) => {
+    if (m) { hide(finals[m - 1], at); tl.set(views[m - 1], { display: 'none' }, at); sfx('key', at, { k: m }); }
+    show(finals[m], at); tl.set(views[m], { display: 'block' }, at);
+  });
+  shot(13.0, 1.3, 1060, 470, 1.08, 'sine.inOut');
+  caption('#c3', 12.5, 16.1, { enter: 'up', exit: 'up' });
+
+  /* ===== 16.5–22 history ===== */
+  hide(fz2, 16.2); sfx('click', 16.2);
+  const t4 = sh.cmd(16.3, 'clear', { dur: 0.25 });
+  const old = () => [...document.querySelectorAll('#shell .lr-line')];
+  const before = old();
+  tl.set(before, { visibility: 'hidden', position: 'absolute' }, t4 + 0.1);
+  const promptLine = document.createElement('div'); promptLine.className = 'lr-line';
+  promptLine.innerHTML = '<span class="lr-prompt">$</span><span id="ptxt"></span><span class="blk"></span>';
+  document.querySelector('#shell').appendChild(promptLine);
+  tl.set(promptLine, { display: 'block' }, t4 + 0.1);
+
+  pop('#keys', 16.6); sfx('click', 16.75);
+  tl.to('#keys', { opacity: 0, duration: 0.2 }, 17.1);
+  const fz3 = document.querySelector('#fz3');
+  const hist = HISTORY.map((text, k) => text).reverse(); // newest first, like --scheme=history
+  const n0 = 1964;
+  const Q3 = 'dock', counts3 = [1964, 612, 201, 47, 9];
+  const s3 = [...Array(Q3.length + 1)].map((_, i) => {
+    const q = Q3.slice(0, i);
+    const rows = hist.map((text, k) => ({ text, n: n0 - k, ...(fuzzy(text, q) || { score: null }) })).filter((x) => x.score !== null);
+    return screen(fz3, { rows, count: counts3[i], total: 1964, query: q, numbered: true });
+  });
+  show(fz3, 17.1); show(s3[0], 17.1);
+  s3.forEach((st, i) => { if (!i) return; const at = 17.7 + i * 0.2; hide(s3[i - 1], at); show(st, at); sfx('key', at, { k: i }); });
+  shot(16.5, 1.0, T.x + 640, T.y + T.h - 230, 1.35);
+  hide(fz3, 19.5); sfx('click', 19.45);
+  type('#ptxt', ' docker compose up -d --build', 19.5, { dur: 0.05, sound: false });
+  shot(19.4, 1.2, T.x + 520, T.y + T.h - 120, 1.5);
+  sfx('rise', 19.6);
+  caption('#c4', 17.5, 21.4, { enter: 'left', exit: 'up' });
+
+  /* ===== 22–27 end card ===== */
+  wipe(21.9);
+  tl.set('#end', { visibility: 'visible' }, 22.5);
+  title('#endname', 22.6, { enter: 'up', dur: 0.9 });
+  title('#endtag', 23.5, { enter: 'words' });
+  appear('#endsm', 24.4, { y: 16 });
+  appear('#endtiny', 24.9, { y: 10 });
+  tl.fromTo('#end', { scale: 1 }, { scale: 1.035, duration: 4.5, ease: 'sine.inOut', immediateRender: false }, 22.5);
+  sfx('chime', 22.6);
+});
+</script>
+</body>
+</html>

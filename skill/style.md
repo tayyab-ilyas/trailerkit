@@ -15,7 +15,7 @@ Read this before storyboarding, and again before the review pass. These are rule
 
 - **3–6 words**, sentence case, no full stop on fragments, no emoji, no exclamation marks.
 - **On screen for at least** `0.8 + words / 3` seconds. Two captions never overlap in time.
-- **One at a time, placed in empty space**: top-left, bottom-left or centred over a quiet frame. Never over the thing the cursor is acting on.
+- **One at a time, placed in empty space**: top-left, bottom-left or centred over a quiet frame. Never over the thing the cursor is acting on. When a window fills the frame, find where it is empty at that moment: lists, code and terminal output are left-aligned and mostly short, so the right half is usually free. If nothing is free, move the camera to make room (look a little higher to open a band at the top).
 - **Banned words**: introducing, revolutionary, seamless(ly), supercharge, game-changer, effortless(ly), unleash, elevate, next-level, cutting-edge, AI-powered (say what it does instead).
 - Use `lg` (104 px) for hook and problem captions over an empty stage, `sm` (64 px) over UI.
 
