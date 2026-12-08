@@ -66,6 +66,26 @@ test('init installs the skill and runtime, and is idempotent', async () => {
   assert.match(textOf(again), /unchanged\s+\.claude\/skills\/trailerkit\/SKILL\.md/);
 });
 
+test('init explains a symlink that git checked out as a file, and writes nothing', async () => {
+  const { mkdirSync } = await import('node:fs');
+  const proj = join(tmp, 'stub');
+  mkdirSync(join(proj, '.claude'), { recursive: true });
+  writeFileSync(join(proj, '.claude', 'skills'), '../agents/skills'); // what git writes with core.symlinks=false
+  const res = await client.callTool({ name: 'init', arguments: { project_dir: proj } });
+  assert.ok(res.isError, textOf(res));
+  assert.match(textOf(res), /\.claude\/skills is a file, not a folder\. It holds "\.\.\/agents\/skills"/);
+  assert.match(textOf(res), /git config core\.symlinks true/);
+  assert.ok(!existsSync(join(proj, 'trailerkit')), 'nothing is installed');
+
+  const other = join(tmp, 'plainfile');
+  mkdirSync(other);
+  writeFileSync(join(other, 'trailerkit'), 'not a folder\n');
+  const res2 = await client.callTool({ name: 'init', arguments: { project_dir: other } });
+  assert.ok(res2.isError);
+  assert.match(textOf(res2), /^trailerkit is a file, not a folder, so trailerkit cannot install into trailerkit\/runtime\/\./m);
+  assert.ok(!existsSync(join(other, '.claude')), 'nothing is installed');
+});
+
 test('guide returns the workflow with the MCP substitutions, and every reference', async () => {
   const wf = textOf(await client.callTool({ name: 'guide', arguments: { topic: 'workflow' } }));
   assert.match(wf, /through its MCP server/);
