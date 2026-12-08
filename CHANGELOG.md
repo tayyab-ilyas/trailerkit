@@ -6,6 +6,11 @@ Each version is released when a PR that bumps `version` in `package.json` is mer
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-08
+
+### Fixed
+- `init` (CLI and MCP tool) no longer fails with `ENOTDIR` in projects that link `.claude/skills` to another folder with a symlink checked out with git symlinks off, the default on Windows: git writes the link as a small file. `init` now says so, with the commands to restore the link, and writes nothing. Any other file standing where a folder is needed gets a plain error too.
+
 ## [0.2.0] - 2026-12-02
 
 ### Added
@@ -43,7 +48,8 @@ First release to use (0.1.0 was published by mistake with a wrong `npx` command)
 ### Fixed
 - `init` takes the `npx` command it writes into the skill from `package.json`, so agents always run this package. 0.1.0 wrote `npx trailerkit`, a name this project doesn't own; don't use 0.1.0.
 
-[Unreleased]: https://github.com/tayyab-ilyas/trailerkit/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/tayyab-ilyas/trailerkit/compare/v0.2.1...HEAD
+[0.2.1]: https://github.com/tayyab-ilyas/trailerkit/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/tayyab-ilyas/trailerkit/compare/v0.1.2...v0.2.0
 [0.1.2]: https://github.com/tayyab-ilyas/trailerkit/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/tayyab-ilyas/trailerkit/releases/tag/v0.1.1
