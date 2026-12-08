@@ -76,8 +76,8 @@ Caption sizes: add `sm`, `lg` or `xl`; `center` centres it horizontally.
 
 | Call | What it does |
 | --- | --- |
-| `appear(el, at, {y, scale, dur, sound})` | Rises into place; hidden until `at`. `sound: 'whoosh'` adds a whoosh. |
-| `pop(el, at, {x, y, soft})` | Pops in (menus, toasts, popovers) with a pop sound; hidden until `at`. |
+| `appear(el, at, {y, scale, dur, sound})` | Rises into place; hidden until `at`, then shown even if CSS sets `visibility: hidden`. `sound: 'whoosh'` adds a whoosh. |
+| `pop(el, at, {x, y, soft})` | Pops in (menus, toasts, popovers) with a pop sound; hidden until `at`, then shown like `appear`. |
 | `vanish(el, at, {y, dur})` | Fades out. |
 | `press(el, at)` | Button press with a click sound. |
 | `draw(path, at, dur)` | Draws an SVG path or line (charts). |

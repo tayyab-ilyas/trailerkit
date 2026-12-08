@@ -182,17 +182,18 @@
     function blink(target, at, until, { rate = 0.5 } = {}) {
       const n = Math.max(1, Math.floor((until - at) / rate)); tl.to($(target), { opacity: 0, duration: 0.01, repeat: n, yoyo: true, repeatDelay: rate - 0.01 }, at);
     }
+    // pop and appear use autoAlpha, so an element hidden with `visibility: hidden` in CSS shows too.
     /** Pop in (menus, toasts, popovers), hidden until `at`. Optional x/y places it first. */
     function pop(target, at, { x, y, from = 0.9, sound = true, soft = false } = {}) {
       const e = $(target); if (x != null || y != null) gsap.set(e, { left: x, top: y });
-      gsap.set(e, { opacity: 0 });
-      tl.fromTo(e, { opacity: 0, scale: from }, { opacity: 1, scale: 1, duration: 0.22, ease: 'back.out(2)', immediateRender: false }, at);
+      gsap.set(e, { autoAlpha: 0 });
+      tl.fromTo(e, { autoAlpha: 0, scale: from }, { autoAlpha: 1, scale: 1, duration: 0.22, ease: 'back.out(2)', immediateRender: false }, at);
       if (sound) sfx('pop', at, { soft });
     }
     /** Rise into place (cards, windows). The element is hidden until `at`. */
     function appear(target, at, { y = 40, scale = 1, dur = 0.6, ease = 'power3.out', sound } = {}) {
-      gsap.set($(target), { opacity: 0 });
-      tl.fromTo($(target), { opacity: 0, y, scale }, { opacity: 1, y: 0, scale: 1, duration: dur, ease, immediateRender: false }, at);
+      gsap.set($(target), { autoAlpha: 0 });
+      tl.fromTo($(target), { autoAlpha: 0, y, scale }, { autoAlpha: 1, y: 0, scale: 1, duration: dur, ease, immediateRender: false }, at);
       if (sound) sfx(sound, at, { dur });
     }
     /** Fade out (optionally drifting by y). */
