@@ -6,6 +6,15 @@ Each version is released when a PR that bumps `version` in `package.json` is mer
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-12-08
+
+### Fixed
+- `appear()` and `pop()` now show an element that CSS hides with `visibility: hidden`. They used to animate only its opacity, so the element never appeared and the frame stayed blank. Seeking back before the entrance hides it again.
+
+### Changed
+- When `.claude/skills` is a symlink that git checked out as a file, `init` now also gives the Windows command for a directory junction (`mklink /J`), which needs neither Developer Mode nor an admin shell.
+- The review checklist asks the agent to check growing editors and terminals for lines cut off at the frame edge, and says how to fix it.
+
 ## [0.2.1] - 2026-12-08
 
 ### Fixed
@@ -48,7 +57,8 @@ First release to use (0.1.0 was published by mistake with a wrong `npx` command)
 ### Fixed
 - `init` takes the `npx` command it writes into the skill from `package.json`, so agents always run this package. 0.1.0 wrote `npx trailerkit`, a name this project doesn't own; don't use 0.1.0.
 
-[Unreleased]: https://github.com/tayyab-ilyas/trailerkit/compare/v0.2.1...HEAD
+[Unreleased]: https://github.com/tayyab-ilyas/trailerkit/compare/v0.2.2...HEAD
+[0.2.2]: https://github.com/tayyab-ilyas/trailerkit/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/tayyab-ilyas/trailerkit/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/tayyab-ilyas/trailerkit/compare/v0.1.2...v0.2.0
 [0.1.2]: https://github.com/tayyab-ilyas/trailerkit/compare/v0.1.1...v0.1.2
