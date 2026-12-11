@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Patchpost launch video, studio style (trailerkit)</title>
+<!--
+  The fictional Patchpost from examples/starter, directed in the studio style (skill/styles.md):
+  a motion-designer promo with a typed hook, an extruded 3D title among floating cubes, UI tilted in
+  perspective, a light ring, staircase and halftone transitions, and character tiles, at 120 bpm.
+  Preview: open this file in a browser (?debug=1 for a scrub bar).
+  Render:  node bin/trailerkit.mjs render examples/styles/studio/index.html --out out/styles/studio.mp4
+-->
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../../runtime/trailerkit.css">
+<link rel="stylesheet" href="../../../runtime/fx.css">
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+<script src="../../../runtime/trailerkit.js"></script>
+<script src="../../../runtime/fx.js"></script>
+<style>
+.tk-stage{--tk-accent:#c6f36b;--tk-second:#1f45e0;--tk-glow:#9be7ff;
+  --tk-sans:"Inter",system-ui,sans-serif;--tk-display:"Inter",system-ui,sans-serif;--tk-mono:"JetBrains Mono",ui-monospace,monospace}
+.tk-stage.dark{--tk-ink:#f4f4f1;--tk-paper:#0b0c12}
+
+/* scenes are full-frame layers in the world; one is visible at a time */
+.scene{position:absolute;inset:0;opacity:0}
+.scene .tkfx-halftone{position:absolute;inset:0}
+
+/* 1. hook */
+#hook{left:50%;top:470px;transform:translateX(-50%);color:#fff}
+
+/* 2. title */
+#s-title{display:grid;place-items:center;perspective:1400px}
+#s-title .stack{position:relative;display:flex;flex-direction:column;align-items:center;gap:40px;z-index:2}
+.big{font:900 250px/1 var(--tk-display);letter-spacing:-.04em;color:#fff;visibility:hidden}
+.chip{visibility:hidden;font:700 34px var(--tk-sans);color:#0d0e12;background:var(--tk-accent);padding:12px 34px;border-radius:999px;
+  box-shadow:0 0 0 3px rgba(255,255,255,.4),0 10px 40px rgba(198,243,107,.45)}
+
+/* 3. terminal */
+#term{left:330px;top:300px;width:1260px;height:470px;opacity:0;font-size:30px}
+#c-term{left:120px;top:120px;color:#fff}
+
+/* 4. draft */
+#site{left:230px;top:150px;width:1460px;height:820px;opacity:0}
+.pg{padding:44px 72px;font:22px/1.5 var(--tk-sans);color:#26272d}
+.pg .top{display:flex;align-items:center;gap:14px;font:600 24px var(--tk-sans)}
+.logo{width:36px;height:36px;border-radius:10px;background:#17181d;display:grid;place-items:center}
+.logo i{width:16px;height:16px;border-radius:4px;background:var(--tk-accent)}
+.pg .top .pill{margin-left:12px;font:500 16px var(--tk-sans);color:#6b6c73;background:#efeee9;border-radius:999px;padding:5px 14px}
+.pg .top .btn{margin-left:auto;background:#17181d;color:#fff;border-radius:12px;padding:12px 26px;font:600 20px var(--tk-sans)}
+.pg .field{margin:36px 0 8px;height:72px;border:2px solid #d9d8d2;border-radius:14px;display:flex;align-items:center;padding:0 22px;font:600 34px var(--tk-sans)}
+.pg .field .ph{color:#b4b3ad;font-weight:500}
+.pg .caret{display:inline-block;width:3px;height:38px;background:#17181d;margin-left:2px;opacity:0}
+.pg .meta{color:#7a7b82;font-size:18px;margin-bottom:26px}
+.pg .meta b{color:#26272d}
+.pg .sum{font-size:24px;line-height:1.55;max-width:1250px;margin-bottom:28px;min-height:76px}
+.pg .cols{display:flex;gap:28px}
+.pg .col{flex:1;border:1px solid #e6e5df;border-radius:16px;padding:20px 24px}
+.pg .col h4{font:700 15px var(--tk-sans);letter-spacing:.08em;text-transform:uppercase;color:#7a7b82;margin:0 0 12px}
+.pg .col p{margin:0 0 10px;font-size:21px}
+.tag{display:inline-block;font:600 14px var(--tk-sans);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px}
+.tag.n{background:#e9f8cf;color:#3f6212}.tag.f{background:#e8eefc;color:#1e3a8a}
+#c-draft{left:120px;top:900px}
+
+/* 5. tiles */
+#s-tiles{display:grid;place-items:center}
+#s-tiles .stack{display:flex;flex-direction:column;align-items:center;gap:46px}
+#ver{font-size:190px;visibility:hidden}
+#cnt{font:800 64px var(--tk-display);color:#fff;letter-spacing:-.02em;visibility:hidden}
+#cnt b{color:var(--tk-accent)}
+
+/* 6. publish */
+#toast{position:absolute;left:1120px;top:850px;padding:18px 26px;border-radius:16px;background:#17181d;color:#fff;
+  font:500 21px var(--tk-sans);display:flex;gap:14px;align-items:center;opacity:0;z-index:20;box-shadow:0 24px 60px rgba(0,0,0,.35)}
+#toast b{width:26px;height:26px;border-radius:50%;background:var(--tk-accent);color:#17181d;display:grid;place-items:center;font-size:16px}
+#c-ship{left:120px;top:120px}
+
+/* 7. end card */
+#s-end{display:grid;place-items:center;perspective:1400px}
+#s-end .stack{position:relative;display:flex;flex-direction:column;align-items:center;gap:44px;z-index:2}
+#endlogo{width:150px;height:150px;border-radius:40px;background:#17181d;display:grid;place-items:center;visibility:hidden;
+  box-shadow:0 0 0 6px #fff,0 20px 60px rgba(0,0,0,.35)}
+#endlogo i{width:66px;height:66px;border-radius:17px;background:var(--tk-accent)}
+#endname{font-size:220px}
+#endsm{font-family:var(--tk-mono)}
+</style>
+</head>
+<body>
+<div class="tk-stage dark">
+  <div class="tk-world">
+    <div class="scene" id="s-hook"></div>
+
+    <div class="scene" id="s-title">
+      <div class="stack"><div class="big" id="name1">Patchpost</div><div class="chip" id="chip1">release notes from your commits</div></div>
+    </div>
+
+    <div class="scene" id="s-term">
+      <div class="tk-terminal" id="term" data-title="~/acme-app"><div class="tk-term-body"></div></div>
+    </div>
+
+    <div class="scene" id="s-site">
+      <div class="tk-browser" id="site" data-url="patchpost.example/acme-app/releases/new">
+        <div class="pg">
+          <div class="top"><span class="logo"><i></i></span>Patchpost<span class="pill">Draft</span><span class="btn" id="publish"><span id="pubA">Publish</span><span id="pubB" style="display:none">Published ✓</span></span></div>
+          <div class="field" id="field"><span id="ttl"></span><i class="caret" id="caret"></i><span class="ph" id="ph">Release title</span></div>
+          <div class="meta"><b>v2.4.0</b> · 48 commits since v2.3.0 · 3 features, 5 fixes</div>
+          <div class="sum" id="sum">This release makes sync <span class="tk-marker" id="mk">twice as fast</span> and keeps your work safe when you go <span class="tk-marker" id="mk2">offline</span>. Conflicts now resolve on their own in most cases.</div>
+          <div class="cols">
+            <div class="col"><h4>New</h4><p><span class="tag n">sync</span>Offline mode with automatic catch-up</p><p><span class="tag n">sync</span>Delta uploads, 2× faster on large projects</p><p><span class="tag n">ui</span>Keyboard shortcuts for every panel</p></div>
+            <div class="col"><h4>Fixed</h4><p><span class="tag f">sync</span>Duplicate files after a reconnect</p><p><span class="tag f">auth</span>Session expiring during uploads</p><p><span class="tag f">ui</span>3 more small fixes</p></div>
+          </div>
+        </div>
+      </div>
+      <div id="toast"><b>✓</b>Published to patchpost.example/acme-app/changelog</div>
+    </div>
+
+    <div class="scene" id="s-tiles">
+      <div class="stack"><div id="ver">v2.4.0</div><div id="cnt"><b id="n48">0</b> commits, one draft</div></div>
+    </div>
+
+    <div class="scene" id="s-end">
+      <div class="stack">
+        <span id="endlogo"><i></i></span>
+        <div class="big" id="endname">Patchpost</div>
+        <div class="chip" id="endsm">npx patchpost</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="tk-hud">
+    <div class="tk-caption lg" id="hook"><span class="txt"></span></div>
+    <div class="tk-caption lg shadow" id="c-term"><span class="txt">One command</span></div>
+    <div class="tk-caption lg plate" id="c-draft"><span class="txt">The draft writes itself</span></div>
+    <div class="tk-caption lg plate" id="c-ship"><span class="txt">Shipped</span></div>
+  </div>
+</div>
+
+<script>
+const BPM = 120, END = 34;
+const reel = Trailerkit.create({
+  style: 'studio',
+  duration: END,
+  score: { bpm: BPM, key: 'A', sections: [{ at: 0, mood: 'build' }, { at: 4, mood: 'drive' }, { at: 30, mood: 'resolve' }] },
+});
+const fx = TrailerkitFX.install(reel);
+const { tl, sfx, camera, cursor, caption, appear, vanish, press, marker, stream, count, terminal, flash, pop, type, blink, rect, beat, bar } = reel;
+const b = (n) => beat(n); // a beat is 0.5 s, a bar 2 s
+
+// every scene gets its own halftone field: blue for the type scenes, dark for the product
+for (const [id, kind] of [['s-hook', 'radial'], ['s-title', 'radial'], ['s-term', 'dark'], ['s-site', 'dark'], ['s-tiles', 'radial'], ['s-end', 'radial']]) {
+  const h = document.createElement('div'); h.className = 'tkfx-halftone ' + kind; document.getElementById(id).prepend(h);
+}
+fx.cubes('#s-title', { seed: 4 });
+fx.cubes('#s-end', { seed: 11, n: 11 });
+fx.extrude('#name1', { depth: 18, glow: 'rgba(155,231,255,.35)' });
+fx.extrude('#endname', { depth: 18, glow: 'rgba(155,231,255,.35)' });
+fx.extrude('#ver', { depth: 0 });
+
+// scenes switch with opacity: a child that sets its own visibility cannot leak through a hidden scene
+const show = (id, at, until) => { const e = '#' + id, p = id.startsWith('s-') ? 'opacity' : 'visibility', on = p === 'opacity' ? 1 : 'visible', off = p === 'opacity' ? 0 : 'hidden';
+  tl.set(e, { [p]: on }, at); if (until != null) tl.set(e, { [p]: off }, until); };
+
+reel.start(() => {
+  /* bars 0-2 (build): a typed hook on a blue halftone field */
+  show('s-hook', 0, bar(2));
+  fx.typeline('#hook', 'Release day. No notes?', b(1.2), bar(2) - 0.02, { cps: 15 });
+
+  /* bars 2-4 (drop): speedline burst, the name swings in as a solid 3D block among cubes */
+  show('s-title', bar(2), bar(4) + 0.4);
+  fx.burst(bar(2), { color: 'rgba(255,255,255,.85)' });
+  fx.swing('#name1', bar(2));
+  tl.fromTo('#name1', { scale: 1 }, { scale: 1.07, duration: bar(2), ease: 'none', immediateRender: false }, bar(2) + 1);
+  fx.pill('#chip1', bar(3));
+
+  /* bars 4-7: staircase wipe to the terminal, tilted in perspective, a light ring around it */
+  const w1 = fx.stairs(bar(4) - b(1));
+  show('s-term', w1.mid, bar(7) + 0.4);
+  tl.set('#term', { opacity: 1 }, w1.mid);
+  fx.tilt('#term', w1.mid, bar(3), { ry: 32, rx: 12, z: -300 }, { ry: -6, rx: 4, z: 0 }, { ease: 'expo.out' });
+  const sh = terminal('#term');
+  const typed = sh.cmd(bar(5), 'npx patchpost', { cps: 18 });
+  sh.out(typed + b(1), [
+    '<span class="tk-dim">Reading commits since v2.3.0…</span>',
+    '<span class="tk-ok">✓</span> 48 commits, 6 authors',
+    '<span class="tk-ok">✓</span> 3 features, 5 fixes',
+    '<span class="tk-ok">✓</span> Draft ready',
+  ], { stagger: b(1), sound: true });
+  fx.orbit('#term', bar(5) + b(2), bar(2) + b(2), { turns: 1.6 });
+  caption('#c-term', bar(5), bar(7));
+
+  /* bars 7-11: halftone dots close in, open on the draft, tilted the other way */
+  const d1 = fx.dots(bar(7) - 0.55).mid;
+  show('s-site', d1, bar(11) + 0.4);
+  tl.set('#site', { opacity: 1 }, d1);
+  fx.tilt('#site', d1, bar(4), { ry: -24, rx: 10, z: -200 }, { ry: 4, rx: 2, z: 0 }, { ease: 'expo.out' });
+  const f = rect('#field');
+  camera.move(d1, 0.001, { x: f.x + 520, y: f.cy + 150 }, { zoom: 1.45 });
+  tl.set('#field', { borderColor: '#17181d' }, bar(8));
+  tl.set('#caret', { opacity: 1 }, bar(8));
+  const titled = type('#ttl', 'Faster sync and offline mode', bar(8) + b(1), { cps: 26, hide: '#ph' });
+  blink('#caret', titled, bar(11));
+  camera.move(bar(9) + b(1), b(2.5), '#sum', { zoom: 1.4, dy: 60, ease: 'expo.inOut' });
+  stream('#sum', bar(9) + b(1), b(3));
+  marker('#mk', bar(10) + b(1), { dur: 0.35 });
+  marker('#mk2', bar(10) + b(2.5), { dur: 0.3 });
+  caption('#c-draft', bar(8), bar(11));
+
+  /* bars 11-13: burst to character tiles, the version decodes and the count runs */
+  show('s-tiles', bar(11));
+  camera.move(bar(11), 0.001, { x: 960, y: 540 }, { zoom: 1 });
+  fx.burst(bar(11), { bg: 'var(--tk-accent)', color: 'rgba(255,255,255,.7)', dur: 0.5 });
+  fx.tiles('#ver', bar(11) + b(1), { stagger: b(0.5) });
+  appear('#cnt', bar(12), { y: 30 });
+  count('#n48', bar(12), b(2), 0, 48);
+
+  /* bars 13-15: staircase back to the draft, publish on the beat */
+  const w2 = fx.stairs(bar(13) - b(1), { dir: -1 });
+  show('s-tiles', bar(11), w2.mid);
+  show('s-site', w2.mid, bar(15) + 0.5);
+  const pub = rect('#publish');
+  camera.move(w2.mid, 0.001, { x: pub.cx - 420, y: pub.cy + 300 }, { zoom: 1.35 });
+  fx.tilt('#site', w2.mid, bar(2), { ry: 18, rx: 6, z: -120 }, { ry: 0, rx: 0, z: 0 }, { ease: 'expo.out' });
+  cursor.place(0, { x: pub.cx - 260, y: pub.cy + 220 });
+  cursor.show(bar(13) + b(1));
+  cursor.move(bar(13) + b(1), b(1.6), '#publish', { ease: 'expo.inOut' });
+  cursor.click(bar(14), '#publish');
+  press('#publish', bar(14), { sound: false });
+  tl.set('#pubA', { display: 'none' }, bar(14) + b(0.2));
+  tl.set('#pubB', { display: 'inline' }, bar(14) + b(0.2));
+  flash(bar(14), '#publish');
+  pop('#toast', bar(14) + b(1));
+  cursor.hide(bar(14) + b(1));
+  camera.punch(bar(14) + b(1), '#toast', { zoom: 1.4, dx: -330, dy: -90 });
+  caption('#c-ship', bar(14) + b(1), bar(15) + b(0.5));
+
+  /* bar 15 to the end (resolve at bar 14): dots to the end card; the name swings in, then the logo and command */
+  const d2 = fx.dots(bar(15) - 0.55, { x: 1180, y: 880 }).mid;
+  show('s-end', d2);
+  camera.move(d2, 0.001, { x: 960, y: 540 }, { zoom: 1 });
+  fx.burst(d2 + 0.1, { color: 'rgba(255,255,255,.8)' });
+  show('endlogo', d2 + 0.1);
+  tl.fromTo('#endlogo', { scale: 2, rotation: -30, opacity: 0 }, { scale: 1, rotation: 0, opacity: 1, duration: 0.5, ease: 'back.out(1.8)', immediateRender: false }, d2 + 0.1);
+  fx.swing('#endname', d2 + b(1));
+  fx.pill('#endsm', d2 + b(3));
+  tl.fromTo('#s-end .stack', { scale: 1 }, { scale: 1.05, duration: END - d2, ease: 'none', immediateRender: false }, d2);
+  sfx('chime', d2 + b(1));
+});
+</script>
+</body>
+</html>

@@ -10,14 +10,16 @@ The style changes the direction, never the product. Every style still uses the p
 | `keynote` | A calm product film: big quiet type, lots of space | 25–40 s | 3.5–6 s | 72 bpm, `air` → `resolve` |
 | `pitch` | A demo-day pitch: plain, direct, problem → proof | 30–45 s | 3–6 s | 100 bpm `lift` low under the voice of the captions, or `none` |
 | `hype` | A trailer: fast cuts on the beat, kinetic type | 15–25 s | 1–2.5 s | 124 bpm, `build` → `drive` → `resolve` |
+| `studio` | A motion designer's promo: 3D type, tilted UI, graphic transitions | 30–50 s | 2–5 s | 120 bpm, `build` → `drive` → `resolve` |
 
 ## Choosing
 
-If the user names a style, use it. "Apple style" or "minimal" means `keynote`, "YC" or "demo day" means `pitch`, and "high energy" or "trailer" means `hype`. Otherwise suggest one in the storyboard step, with one line on why, and let them change it:
+If the user names a style, use it. "Apple style" or "minimal" means `keynote`, "YC" or "demo day" means `pitch`, "high energy" or "trailer" means `hype`, and "motion design", "After Effects look", "3D" or a reference to a motion designer's promo means `studio`. Otherwise suggest one in the storyboard step, with one line on why, and let them change it:
 
 - Polished consumer apps, design tools and anything with a beautiful UI: `keynote`.
 - B2B, infrastructure, devtools with a clear pain, or a video for investors or a launch post: `pitch`.
 - CLIs, games, social clips and launches that need energy: `hype`.
+- Developer tools and products with a strong two-colour brand, when the launch post is the main showcase and the user wants it to look designed rather than recorded: `studio`.
 - When unsure, or the product needs explaining step by step: `classic`.
 
 ## classic
@@ -68,6 +70,22 @@ A trailer: it moves on the beat and lands every cut on a drum hit.
 - **Restraint still applies:** no glitch, RGB split, shake, spins or strobing. Energy comes from timing, not effects.
 - **End card:** the name slams in on the downbeat of `resolve`, the tagline lands a beat later, and the install line a bar after that. Hold it 3 s or more.
 - **Music:** `score: { bpm: 124, sections: [{ at: 0, mood: 'build' }, { at: bar(2), mood: 'drive' }, { at: END, mood: 'resolve' }] }`.
+
+## studio
+
+A motion designer's promo, like the ones made in After Effects: bold graphic scenes between the product shots, 3D type, UI tilted in perspective and transitions that are part of the design. It needs the fx blocks: load `fx.css` and `fx.js` after the core and call `const fx = TrailerkitFX.install(reel)` (API in components.md, "Studio effects").
+
+- **Story:** typed hook → title drop (a `moment` in the storyboard) → three or four product moments, each opened by a graphic transition → one proof frame → end card. The hook is a question or a tension in 3–5 words, typed with `fx.typeline`. The title drop is the product name, extruded, with `fx.burst` and `fx.swing`, and the promise in an `fx.pill` a bar later.
+- **Colour:** two brand colours at full strength. The accent is `--tk-accent`; the second colour (`--tk-second`) fills the type scenes as a halftone field. If the brand has one colour, use its darkest tint or near-black as the second. The product's UI keeps its own colours.
+- **Scenes:** alternate *type scenes* (halftone field, extruded type, `fx.cubes`, `fx.tiles`) with *product scenes* (the real UI on a dark halftone field, tilted). Never put more than one product scene between two type scenes or transitions.
+- **Captions:** 2–5 words, weight 800. Over a type scene, white, `lg`. Over the UI, use `plate` (dark text on the accent), always in a corner the UI leaves empty. They enter with `rise` and leave with `cut` (the defaults).
+- **Type:** one grotesque at 800–900 for display, and the product's mono for code, tiles and commands. Extrude only the product name and at most one other word.
+- **Camera:** product scenes enter tilted, with `fx.tilt` from 20–35° on Y settling to within 6° over 1.5–3 bars (`expo.out`). Inside a scene, `camera.move` with `expo.inOut` and at most one `camera.punch`. Alternate the tilt's direction from scene to scene.
+- **Motion:** at most one `fx.orbit` light ring, on the moment that matters most. Markers are solid accent bars (the style's CSS). `appear` is a quick scale from 0.92.
+- **Transitions:** every scene change is a designed transition on a bar line: `fx.stairs` (staircase in accent, white and the second colour), `fx.dots` (halftone dots close and open, from the point of interest) or `fx.burst` (speedlines into a type scene). Swap scenes at the returned `mid`. Use each kind at least once, and never the same kind twice in a row.
+- **Restraint:** no glitch, RGB split, shake or strobing. The design does the work.
+- **End card:** a `fx.dots` transition from the last thing touched, then the logo, the extruded name with `fx.swing` among cubes, and the install command or URL in an `fx.pill`. Hold it 3.5 s or more. Sound: `chime`.
+- **Music:** `score: { bpm: 120, sections: [{ at: 0, mood: 'build' }, { at: bar(2), mood: 'drive' }, { at: END_CARD, mood: 'resolve' }] }`. The title drops on the `drive`.
 
 ## Storyboard
 
