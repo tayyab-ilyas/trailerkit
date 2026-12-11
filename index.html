@@ -87,8 +87,9 @@
   #styles .ex-frame { --ratio: 56.25%; margin-top: var(--s-5); background: #000; }
   #styles .ex-frame::after { content: attr(data-style) " \00b7  rendering soon"; position: absolute; inset: 0; z-index: 0; display: grid; place-items: center; color: var(--muted); font: 500 15px/1 var(--font-mono); }
   #styles .ex-frame > .frame__img { z-index: 1; }
-  #styles .style-how { --p-h: auto; padding: 0; margin-top: var(--s-5); background: #0f0f0f; border: 1px solid var(--line); border-radius: 10px; }
-  #styles .style-how pre { margin: 0; padding: var(--s-5); font: 500 14px/1.7 var(--font-mono); color: var(--ink); white-space: pre-wrap; }
+  /* the "choose a style" code: a frame like the videos beside it, so it is exactly as tall */
+  #styles .style-how { --ratio: 56.25%; margin-top: var(--s-5); background: #0f0f0f; }
+  #styles .style-how pre { position: absolute; inset: 0; overflow: auto; margin: 0; padding: var(--s-5); font: 500 14px/1.7 var(--font-mono); color: var(--ink); white-space: pre-wrap; }
   #styles .style-how .c { color: var(--muted); }
   .figs { display: grid; gap: var(--s-5); align-content: start; }
   .stat { border-top: 1px solid var(--line); padding-top: var(--s-4); display: grid; gap: var(--s-2); }
@@ -193,38 +194,47 @@
         </article>
       </div>
       </div>
-      <div class="group" id="styles">
+    </div>
+  </section>
+
+  <section class="section g2" id="styles" aria-labelledby="styles-h">
+    <div class="wrap">
+      <div class="group">
         <div class="section-head"><h2 id="styles-h">One product, in every style</h2><p>The same fictional app, Patchpost, in each style. Pick one when you ask your agent, or set it in the storyboard.</p></div>
         <div class="grid">
-        <article class="card card--row card--open span-6">
+        <article class="card card--row card--open span-4">
           <h3>Classic</h3>
           <p>The default. Captions over the product, a moving camera and an upbeat score.</p>
           <div class="frame ex-frame" data-style="Classic"><video class="frame__img" playsinline controls preload="none" poster="media/styles/classic.jpg" aria-label="Patchpost in the classic style"><source src="media/styles/classic.mp4" type="video/mp4"></video></div>
         </article>
-        <article class="card card--row card--open span-6">
+        <article class="card card--row card--open span-4">
           <h3>Keynote</h3>
           <p>Calm and minimal. Large centred type, slow camera moves and a quiet score.</p>
           <div class="frame ex-frame" data-style="Keynote"><video class="frame__img" playsinline controls preload="none" poster="media/styles/keynote.jpg" aria-label="Patchpost in the keynote style"><source src="media/styles/keynote.mp4" type="video/mp4"></video></div>
         </article>
-        <article class="card card--row card--open span-6">
+        <article class="card card--row card--open span-4">
           <h3>Pitch</h3>
-          <p>Plain and direct, like a demo day: the problem, what it does, a demo, proof and how to get it.</p>
+          <p>Plain and direct, like demo day: the problem, the product, the proof.</p>
           <div class="frame ex-frame" data-style="Pitch"><video class="frame__img" playsinline controls preload="none" poster="media/styles/pitch.jpg" aria-label="Patchpost in the pitch style"><source src="media/styles/pitch.mp4" type="video/mp4"></video></div>
         </article>
-        <article class="card card--row card--open span-6">
+        </div>
+      </div>
+      <div class="group">
+        <div class="grid">
+        <article class="card card--row card--open span-4">
           <h3>Hype</h3>
           <p>Fast and dark. A word per beat, punch-in cuts and a driving score.</p>
           <div class="frame ex-frame" data-style="Hype"><video class="frame__img" playsinline controls preload="none" poster="media/styles/hype.jpg" aria-label="Patchpost in the hype style"><source src="media/styles/hype.mp4" type="video/mp4"></video></div>
         </article>
-        <article class="card card--row card--open span-6">
+        <article class="card card--row card--open span-4">
           <h3>Studio</h3>
           <p>A motion designer's promo: 3D type, tilted UI, pixel wipes and speedlines.</p>
           <div class="frame ex-frame" data-style="Studio"><video class="frame__img" playsinline controls preload="none" poster="media/styles/studio.jpg" aria-label="Patchpost in the studio style"><source src="media/styles/studio.mp4" type="video/mp4"></video></div>
         </article>
-        <article class="card card--row card--open span-6">
+        <article class="card card--row card--open span-4">
           <h3>Choose a style</h3>
           <p>Name it when you ask, or set it in the storyboard. Classic is the default.</p>
-          <div class="panel style-how"><pre><span class="c"># ask for a style</span>
+          <div class="frame style-how"><pre><span class="c"># ask for a style</span>
 make a launch video in the keynote style
 <span class="c"># or set it in storyboard.json</span>
 "style": "keynote"</pre></div>
