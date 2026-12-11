@@ -1,0 +1,24 @@
+{
+  "style": "hype",
+  "product": {
+    "name": "Patchpost",
+    "promise": "Release notes from your commits",
+    "audience": "Maintainers who ship often and hate writing changelogs",
+    "surface": "cli",
+    "evidence": ["Fictional product, the same one as examples/starter, used to compare the four styles"]
+  },
+  "brand": {
+    "ink": "#17181d", "paper": "#0f1012", "accent": "#c6f36b",
+    "display": "Inter", "ui": "Inter",
+    "logo": "dark rounded square with a lime square inside"
+  },
+  "format": { "width": 1920, "height": 1080, "duration": 20 },
+  "music": { "mode": "generate", "bpm": 124, "key": "A", "style": "2-bar build into a drive on bar 2; resolve on bar 8 under the end card (one bar = 1.94 s)" },
+  "beats": [
+    { "at": 0, "end": 3.87, "role": "hook", "mood": "build", "caption": ["48 commits", "Zero release notes"], "shows": "kinetic type, one word per beat, on a dark stage" },
+    { "at": 3.87, "end": 7.74, "role": "moment", "mood": "drive", "caption": "One command", "shows": "on the drop the terminal slams in, npx patchpost, four lines of output on the beat", "camera": "punch 1.25, then 1.45 on the output" },
+    { "at": 7.74, "end": 11.61, "role": "moment", "mood": "drive", "caption": "Draft written", "shows": "hard cut to the draft: title typed fast, summary streams, marker on the beat", "camera": "punch 1.5 on the title, move to the summary" },
+    { "at": 11.61, "end": 15.48, "role": "proof", "mood": "drive", "caption": "Shipped", "shows": "cursor clicks Publish on the beat, flash, toast", "camera": "punch on Publish, then the toast" },
+    { "at": 15.48, "end": 20, "role": "end", "mood": "resolve", "shows": "accent slam wipe one beat early; name and logo slam on the downbeat, tagline a beat later, npx patchpost a bar later" }
+  ]
+}

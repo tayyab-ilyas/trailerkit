@@ -33,9 +33,10 @@ Both files are classic scripts, not modules, so the page also works when opened 
 | Option | Default | Meaning |
 | --- | --- | --- |
 | `duration` | required | Length in seconds. |
+| `style` | `classic` | The directing preset: `classic`, `keynote`, `pitch` or `hype`. See [Styles](#styles). |
 | `width`, `height` | `1920`, `1080` | Frame size. Use `1080`×`1920` for vertical video. |
-| `breathe` | `0.006` | Slow camera "breathing" (scale wobble); `0` turns it off. |
-| `score` | lift, then resolve for the last 5.5 s | Generated music, or `false` for none. See [Score](#score). |
+| `breathe` | the style's (`0.006` for classic) | Slow camera "breathing" (scale wobble); `0` turns it off. |
+| `score` | the style's tempo and mood, then resolve for the last 5.5 s | Generated music, or `false` for none. See [Score](#score). |
 | `music` | `{ mode: 'generate' }` | Default music choice; see [page-contract.md](page-contract.md#music-and-effects). |
 
 ## Layout and camera
@@ -47,6 +48,7 @@ Both files are classic scripts, not modules, so the page also works when opened 
 | `camera.set(target, {zoom, dx, dy})` | Frame `target` from the first frame. |
 | `camera.move(at, dur, target, {zoom, dx, dy, ease})` | Move/zoom the camera to `target`. |
 | `camera.reset(at, dur)` | Back to the whole stage. |
+| `camera.punch(at, target, {zoom, dur, sound})` | A fast punch-in that lands hard (zoom 1.3, 0.35 s, `expo.out`); for `hype`. |
 
 ## Cursor
 
@@ -57,12 +59,30 @@ Both files are classic scripts, not modules, so the page also works when opened 
 | `cursor.move(at, dur, target, {dx, dy, ease})` | Glide there; the arrow's tip lands on the point. |
 | `cursor.click(at, target, {dx, dy})` | Press, ripple and click sound. |
 
+## Styles
+
+`create({ style })` sets the defaults of the blocks below and adds the class `tk-style-<name>` to the stage, which sets the caption type. Options you pass explicitly win. How to direct each style (story, pacing, caption length) is in the skill's `styles.md`.
+
+| | `classic` | `keynote` | `pitch` | `hype` |
+| --- | --- | --- | --- | --- |
+| Caption enter / exit | `up` / `up`, pocket | `rise` / `fade` | `cut` / `cut` | `slam` / `cut` |
+| Caption type | 500 | 600, tight, larger `lg`/`xl` | 700, with `.tk-eyebrow` labels | 800, very tight, `.caps` |
+| Camera ease | `power2.inOut` | `expo.inOut` | `power3.inOut` | `expo.inOut`, plus `camera.punch` |
+| `appear` | y 40, 0.6 s | y 70, scale 0.96, 1.2 s | 0.2 s, no movement | scale 0.86, 0.35 s |
+| `wipe` | `sweep` | `fade` | `cut` | `slam` |
+| Grain / breathe | 0.07 / 0.006 | 0 / 0.003 | 0 / 0 | 0.09 / 0.01 |
+| Score | 96 bpm, `lift` | 72 bpm, `air` | 100 bpm, `lift` | 124 bpm, `drive` |
+| Effects level | 100% | 55% | 90% | 100% |
+
+`Trailerkit.STYLES` lists the names; `reel.style` is the page's style.
+
 ## Text
 
 | Call | What it does |
 | --- | --- |
-| `caption(el, at, out, {enter, exit, pocket})` | A line on the hud. `enter`: `up` `left` `right` `words` `fade`. `exit`: `up` `down` `left` `fade`. `out = null` keeps it. Text in `.txt` spans animates; icons and other children just appear. A soft paper "pocket" keeps it readable over busy UI (`pocket: false` to drop it). |
+| `caption(el, at, out, {enter, exit, pocket})` | A line on the hud. `enter`: `up` `left` `right` `words` `fade` `rise` `slam` `cut`. `exit`: `up` `down` `left` `fade` `cut`. Both default to the style's. `out = null` keeps it. Text in `.txt` spans animates; icons and other children just appear. A soft paper "pocket" keeps it readable over busy UI (`pocket: false` to drop it). |
 | `title(el, at, {enter})` | Same motion for any element, without a pocket, and it stays. |
+| `kinetic(el, at, out, {every, enter, sound})` | Kinetic type: the element's words land one at a time in the same spot, each replacing the last, `every` seconds apart (default one beat of the score). The last stays until `out` (`null` keeps it). Returns when the last word lands. |
 | `type(el, text, at, {dur, cps, hide})` | Types text with key sounds; `hide` hides a placeholder. Returns the end time. |
 | `text(el, at, value)` | Changes an element's text at `at` (a status, a count, a label); scrubbing back restores it. GSAP's `tl.set` can't do this. |
 | `blink(el, at, until)` | Blinks a caret. |
@@ -117,7 +137,7 @@ Show them with `pop('#keys', at)` just before the shortcut's effect, and `vanish
 
 | Call | What it does |
 | --- | --- |
-| `wipe(at, {color, dur})` | The accent colour sweeps across the screen; cut to the end card under it. |
+| `wipe(at, {kind, color, dur})` | Covers the screen to cut to the end card. `kind`: `sweep` (the accent sweeps across), `fade` (through the paper colour), `cut` (paper, instantly), `slam` (the accent closes in from the middle); defaults to the style's. |
 | `backdrop({grain})` | Two slow light pools and moving film grain behind everything. |
 
 ## Theme
@@ -153,7 +173,8 @@ Moods:
 | `lift` | I–iii–vi–IV, plucks; kick after ~3 s, hats after ~5 s | a calm product story |
 | `build` | filtered arpeggio opening up, snare roll speeding up, riser | the seconds before a drop (a cold open) |
 | `drive` | four-on-the-floor kick, claps, bassline, arpeggio, pumping pad; a crash when it follows `build` | an energetic product story, 110–124 bpm |
-| `resolve` | bright tonic (softer after `drive`) | the end card |
+| `air` | soft pads and sparse bells, no drums | a calm product film (`keynote`), 66–80 bpm |
+| `resolve` | bright tonic (softer after `drive`, a bell after `air`) | the end card |
 | `none` | silence | — |
 
 `key` is any major key (`C`, `F#`, `Bb`, …). Line sections up with your story beats, and let the end card start on a `resolve`.
