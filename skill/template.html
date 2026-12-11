@@ -13,6 +13,7 @@
 <link rel="stylesheet" href="runtime/trailerkit.css">
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
 <script src="runtime/trailerkit.js"></script>
+<!-- studio style only: <link rel="stylesheet" href="runtime/fx.css"> <script src="runtime/fx.js"></script>, then TrailerkitFX.install(reel) -->
 <style>
 /* 1. Theme: the product's colours and fonts */
 .tk-stage{
@@ -57,7 +58,7 @@
 
 <script>
 const reel = Trailerkit.create({
-  style: 'classic',   // classic, keynote, pitch or hype: the storyboard's style (styles.md)
+  style: 'classic',   // classic, keynote, pitch, hype or studio: the storyboard's style (styles.md)
   duration: 24,
   score: { bpm: 96, key: 'F', sections: [{ at: 0, mood: 'tense' }, { at: 5, mood: 'lift' }, { at: 19, mood: 'resolve' }] },
 });

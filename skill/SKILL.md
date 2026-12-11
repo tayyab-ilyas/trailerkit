@@ -18,7 +18,7 @@ Files you work with (all relative to the project root):
 | `trailerkit/runtime/` | The runtime (`trailerkit.js`, `trailerkit.css`). Don't edit it. |
 | `trailerkit/out/` | Stills, contact sheets and MP4s (git-ignored). |
 
-References, read when you reach that step: [style.md](style.md) (what makes it good, read before storyboarding), [styles.md](styles.md) (the style presets: classic, keynote, pitch, hype), [components.md](components.md) (the API), [review.md](review.md) (the checklist), [example.html](example.html) (a complete 24-second video), [page-contract.md](page-contract.md) (music modes and the render contract).
+References, read when you reach that step: [style.md](style.md) (what makes it good, read before storyboarding), [styles.md](styles.md) (the style presets: classic, keynote, pitch, hype, studio), [components.md](components.md) (the API), [review.md](review.md) (the checklist), [example.html](example.html) (a complete 24-second video), [page-contract.md](page-contract.md) (music modes and the render contract).
 
 ## Workflow
 
@@ -38,17 +38,17 @@ Do not invent features, numbers, testimonials, customer logos or press quotes. E
 
 ### 2. Storyboard, then stop for approval
 
-First pick the **style** from [styles.md](styles.md): `classic`, `keynote` (calm, Apple-like), `pitch` (demo-day, YC-like) or `hype` (fast, on the beat). Use the one the user asked for; otherwise choose the one that fits the product and say why. The style sets the length, beat lengths, caption length, camera, transitions and music, so read its section before writing beats.
+First pick the **style** from [styles.md](styles.md): `classic`, `keynote` (calm, Apple-like), `pitch` (demo-day, YC-like), `hype` (fast, on the beat) or `studio` (a motion designer's promo: 3D type, tilted UI, graphic wipes). Use the one the user asked for; otherwise choose the one that fits the product and say why. The style sets the length, beat lengths, caption length, camera, transitions and music, so read its section before writing beats.
 
 Write `trailerkit/storyboard.json` following [storyboard.md](storyboard.md), the rules in [style.md](style.md) and the style's section. Default to 1920×1080 and generated music, at the style's length (20–35 seconds for `classic`).
 
-Then show the user the style (and the other three in one line each, so they can switch), a short table (time, beat, what's on screen, caption) and the music plan, and ask for changes. **Wait for their answer before building**, unless they already told you to go ahead without checking. Ask them here, once, whether they want generated music, their own track (`--music song.mp3`, they need the rights) or none.
+Then show the user the style (and the others in one line each, so they can switch), a short table (time, beat, what's on screen, caption) and the music plan, and ask for changes. **Wait for their answer before building**, unless they already told you to go ahead without checking. Ask them here, once, whether they want generated music, their own track (`--music song.mp3`, they need the rights) or none.
 
 ### 3. Build the page
 
 Copy [template.html](template.html) to `trailerkit/video.html` and fill it in:
 
-1. **Style and theme**: pass the storyboard's style to `Trailerkit.create({ style, … })`. Theme the `.tk-stage` variables with the brand colours and fonts. For a dark product (most CLIs and developer tools) add the `dark` class to `.tk-stage` first.
+1. **Style and theme**: pass the storyboard's style to `Trailerkit.create({ style, … })`. For `studio`, also load `runtime/fx.css` and `runtime/fx.js` and call `const fx = TrailerkitFX.install(reel)` for its blocks (see the "Studio effects" section of [components.md](components.md)). Theme the `.tk-stage` variables with the brand colours and fonts. For a dark product (most CLIs and developer tools) add the `dark` class to `.tk-stage` first.
 2. **Rebuild the product UI** in the world layer as static HTML and CSS: the screens your beats need, nothing more. Copy the real markup structure, class names' visual result, copy text, spacing and colours from the components you read, scaled for 1080p (UI text 18–28 px, so it reads on a phone). Simplify: drop navigation and chrome that no beat touches. Never screenshot or iframe the live app; it must be rebuilt so it stays sharp under camera zoom.
 3. **Put it in a frame**: `tk-terminal` for CLIs, `tk-browser` for web apps and extensions (the extension's own UI goes on top of a page), `tk-window` for desktop apps, an editor-like `tk-window` plus `tk-terminal` for libraries and APIs.
 4. **Schedule the beats** inside `reel.start(() => { … })`, one commented block per beat, times from the storyboard. Use the blocks in [components.md](components.md); reach for raw GSAP on `reel.tl` only for product-specific motion.

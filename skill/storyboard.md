@@ -33,7 +33,7 @@ The storyboard is the plan for the video. Write it before building, show it to t
 
 | Field | Required | Notes |
 | --- | --- | --- |
-| `style` | no | `classic` (default), `keynote`, `pitch` or `hype`; see [styles.md](styles.md). The checks use its lengths. |
+| `style` | no | `classic` (default), `keynote`, `pitch`, `hype` or `studio`; see [styles.md](styles.md). The checks use its lengths. |
 | `product.name`, `promise`, `audience`, `surface` | yes | `surface`: `cli`, `web`, `extension`, `desktop`, `api`, `mobile`. |
 | `product.evidence` | yes | Where in the repo each claim comes from. Keeps the video honest. |
 | `brand` | yes | Colours and fonts from the code; `logo` is a file path or a short description of a mark you will draw in HTML/SVG. |
