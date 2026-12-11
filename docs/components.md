@@ -159,7 +159,7 @@ Show them with `pop('#keys', at)` just before the shortcut's effect, and `vanish
 | `fx.dots(at, {x, y, size, color, dur})` | Halftone transition: dots grow from (x, y) until they cover the screen, then shrink away to reveal. Returns `{ mid, end }`. |
 | `fx.burst(at, {x, y, rays, color, bg, dur})` | Speedlines fly out from a point over an optional flash of `bg`. |
 | `fx.tilt(target, at, dur, from, to, {ease, persp})` | Turns an element in 3D between poses `{ rx, ry, rz, z, x, y, scale }` (degrees, px). |
-| `fx.orbit(target, at, dur, {color, turns, tilt, pad})` | Two glowing streaks orbit the element on a tilted ellipse. Drawn in the world, so the camera carries it. |
+| `fx.orbit(target, at, dur, {color, turns, tilt, pad, behind})` | Two glowing streaks orbit the element on a tilted ellipse, passing behind it so they frame it without crossing its text. `behind: false` draws a flatter ring in front, for windows with nothing to read. The camera carries it. |
 | `fx.extrude(target, {depth, side, glow})` | Makes text a solid 3D block with stacked offset layers in `side` (default `--tk-second`). |
 | `fx.swing(target, at, {dur, ry, rx, z})` | The element swings in from a 3D angle and settles (use on extruded titles). |
 | `fx.cubes(container, {n, seed, colors, size})` | Floating, turning 3D cubes in the brand colours near the container's edges. |
