@@ -1,6 +1,6 @@
 {
   "name": "@txyyxb/trailerkit",
-  "version": "0.2.2",
+  "version": "0.3.0",
   "description": "Drop into any project and get a launch video: an agent skill writes it, a deterministic renderer turns it into an MP4.",
   "license": "MIT",
   "author": "tayyab-ilyas",

@@ -6,6 +6,20 @@ Each version is released when a PR that bumps `version` in `package.json` is mer
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-12
+
+### Added
+- Style presets. A style sets the pacing, how captions enter and leave, the camera ease, scene transitions, grain and the music. Choose one with `Trailerkit.create({ style })` and `"style"` in `storyboard.json`: `classic` (the default, as before), `keynote` (calm, big quiet type), `pitch` (demo day, problem then proof), `hype` (fast cuts on the beat) and `studio` (motion-design promo: 3D type, tilted UI, graphic transitions). Every block defaults to the active style, and explicit options still win. The stage gets the class `tk-style-<name>`.
+- `skill/styles.md`: how to choose a style and the rules for each one. It is installed with the skill, available from the MCP `guide` tool (topic `styles`) and as a resource.
+- `runtime/fx.js` and `fx.css`, motion-design blocks that work in any style: `typeline`, `stairs`, `dots`, `burst`, `tilt`, `orbit`, `extrude`, `swing`, `cubes`, `tiles`, `pill` and `halftone`. Install them with `TrailerkitFX.install(reel)`; see `docs/components.md`.
+- Caption options: the `rise` entrance, `plate` (the caption on a solid accent block) and `.tk-eyebrow` labels. Wipes gain the `fade`, `cut` and `slam` kinds, and the score gains the `air` mood.
+- The MCP `launch_video` prompt takes an optional `style`.
+- Examples: `examples/styles/` has a storyboard and page in the `hype`, `keynote`, `pitch` and `studio` styles.
+
+### Changed
+- `check_storyboard` and `snap --storyboard` check the style: the video length, the length of moment and proof beats, and the caption word limit each depend on it. An unknown style gets a warning.
+- `init` installs every file in `runtime/`, so `fx.js` and `fx.css` are installed too.
+
 ## [0.2.2] - 2026-12-08
 
 ### Fixed
@@ -57,7 +71,8 @@ First release to use (0.1.0 was published by mistake with a wrong `npx` command)
 ### Fixed
 - `init` takes the `npx` command it writes into the skill from `package.json`, so agents always run this package. 0.1.0 wrote `npx trailerkit`, a name this project doesn't own; don't use 0.1.0.
 
-[Unreleased]: https://github.com/tayyab-ilyas/trailerkit/compare/v0.2.2...HEAD
+[Unreleased]: https://github.com/tayyab-ilyas/trailerkit/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/tayyab-ilyas/trailerkit/compare/v0.2.2...v0.3.0
 [0.2.2]: https://github.com/tayyab-ilyas/trailerkit/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/tayyab-ilyas/trailerkit/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/tayyab-ilyas/trailerkit/compare/v0.1.2...v0.2.0
