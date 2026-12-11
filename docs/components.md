@@ -90,7 +90,7 @@ Both files are classic scripts, not modules, so the page also works when opened 
 | `count(el, at, dur, from, to, {format})` | Counts a number up. |
 | `marker(el, at, {dur})` | Highlighter sweep over an element with class `tk-marker`. |
 
-Caption sizes: add `sm`, `lg` or `xl`; `center` centres it horizontally.
+Caption sizes: add `sm`, `lg` or `xl`; `center` centres it horizontally. `caps` sets it in capitals, and `plate` puts it on a solid accent block (for captions over busy or light UI without a pocket). `<span class="tk-eyebrow">Problem</span>` before the `.txt` span adds a small uppercase label above the line (the `pitch` style).
 
 ## UI motion
 

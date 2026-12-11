@@ -59,7 +59,7 @@ A trailer: it moves on the beat and lands every cut on a drum hit.
 
 - **Story:** hook → three fast moments → name. The hook is a `kinetic()` phrase of 3–5 words, one word per beat, all caps (`caps` class, `xl`). After it, one word or a short phrase per beat.
 - **Timing:** everything lands on the score's beat grid. With `bpm: 124` a beat is 0.48 s and a bar is 1.94 s. Use `reel.beat(n, from)` and `reel.bar(n, from)` for every time, and make beats 1–2 bars long. Start the `drive` on a bar line; the build before it is 1–2 bars.
-- **Captions:** 1–4 words, `xl` over empty stage or `lg` over UI. They enter with `slam` and leave with `cut` (the defaults). Each one holds at least 1 beat per word plus 1 beat. Kinetic words need at least one beat each.
+- **Captions:** 1–4 words, `xl` over empty stage or `lg` over UI. Over light UI, add the `plate` class (a solid accent block with dark text) so the caption reads without a pocket. They enter with `slam` and leave with `cut` (the defaults). Each one holds at least 1 beat per word plus 1 beat. Kinetic words need at least one beat each.
 - **Type:** weight 800, very tight tracking (the style's CSS), uppercase for kinetic words. One typeface.
 - **Layout:** dark stage (`dark` class) unless the brand is light-only. The accent colour is used boldly, for the slam wipe and highlights. Grain is on.
 - **Camera:** `camera.punch(at, target, { zoom })` lands on what matters: zoom 1.2–1.6, 0.35 s, on a beat. Between punches, `camera.move` with `expo.inOut` (0.5–0.8 s). Something moves on every beat.
