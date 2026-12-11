@@ -83,6 +83,13 @@
 .ph-badge { display: inline-block; line-height: 0; margin-top: var(--s-5); }
 .ph-badge img { width: 250px; height: 54px; display: block; }
 @media (max-width: 639px) { .hero .ph-badge { margin-top: var(--s-4); } .hero .ph-badge img { width: 200px; height: 43px; } }
+  /* placeholder until media/styles/<name>.jpg exists: the style name shows behind the empty video */
+  #styles .ex-frame { --ratio: 56.25%; margin-top: var(--s-5); background: #000; }
+  #styles .ex-frame::after { content: attr(data-style) " \00b7  rendering soon"; position: absolute; inset: 0; z-index: 0; display: grid; place-items: center; color: var(--muted); font: 500 15px/1 var(--font-mono); }
+  #styles .ex-frame > .frame__img { z-index: 1; }
+  #styles .style-how { --p-h: auto; padding: 0; margin-top: var(--s-6); max-width: 560px; background: #0f0f0f; border: 1px solid var(--line); border-radius: 10px; }
+  #styles .style-how pre { margin: 0; padding: var(--s-5); font: 500 14px/1.7 var(--font-mono); color: var(--ink); white-space: pre-wrap; }
+  #styles .style-how .c { color: var(--muted); }
   .figs { display: grid; gap: var(--s-5); align-content: start; }
   .stat { border-top: 1px solid var(--line); padding-top: var(--s-4); display: grid; gap: var(--s-2); }
   @media (max-width: 639px) { #agents, #install { --hm: 2; } #how { --hm: 2; } #how .panel { --p-h: 190px; } .cmd { font-size: 14px; } }
@@ -105,6 +112,7 @@
     <nav class="nav__links" aria-label="Main">
       <div class="nav__item"><a class="nav__link" href="#video">Video</a></div>
       <div class="nav__item"><a class="nav__link" href="#examples">Examples</a></div>
+      <div class="nav__item"><a class="nav__link" href="#styles">Styles</a></div>
       <div class="nav__item"><a class="nav__link" href="#how">Steps</a></div>
       <div class="nav__item"><a class="nav__link" href="#agents">Agents</a></div>
       <div class="nav__item"><a class="nav__link" href="#faq">Questions</a></div>
@@ -183,6 +191,36 @@
           <p>A browser extension. Its popup, shown switching an article to dark mode.</p>
           <div class="frame ex-frame"><video class="frame__img" muted loop playsinline controls preload="none" poster="media/poster-dr.jpg" aria-label="The Dark Reader demo video"><source src="media/clip-mont-dr.webm" type="video/webm"></video></div>
         </article>
+      </div>
+      </div>
+      <div class="group" id="styles">
+        <div class="section-head"><h2 id="styles-h">Four styles, one product</h2><p>The same fictional app, Patchpost, in each style. Pick one when you ask your agent, or set it in the storyboard.</p></div>
+        <div class="grid">
+        <article class="card card--row card--open span-6">
+          <h3>Classic</h3>
+          <p>The default. Captions over the product, a moving camera and an upbeat score.</p>
+          <div class="frame ex-frame" data-style="Classic"><video class="frame__img" playsinline controls preload="none" poster="media/styles/classic.jpg" aria-label="Patchpost in the classic style"><source src="media/styles/classic.mp4" type="video/mp4"></video></div>
+        </article>
+        <article class="card card--row card--open span-6">
+          <h3>Keynote</h3>
+          <p>Calm and minimal. Large centred type, slow camera moves and a quiet score.</p>
+          <div class="frame ex-frame" data-style="Keynote"><video class="frame__img" playsinline controls preload="none" poster="media/styles/keynote.jpg" aria-label="Patchpost in the keynote style"><source src="media/styles/keynote.mp4" type="video/mp4"></video></div>
+        </article>
+        <article class="card card--row card--open span-6">
+          <h3>Pitch</h3>
+          <p>Plain and direct, like a demo day: the problem, what it does, a demo, proof and how to get it.</p>
+          <div class="frame ex-frame" data-style="Pitch"><video class="frame__img" playsinline controls preload="none" poster="media/styles/pitch.jpg" aria-label="Patchpost in the pitch style"><source src="media/styles/pitch.mp4" type="video/mp4"></video></div>
+        </article>
+        <article class="card card--row card--open span-6">
+          <h3>Hype</h3>
+          <p>Fast and dark. A word per beat, punch-in cuts and a driving score.</p>
+          <div class="frame ex-frame" data-style="Hype"><video class="frame__img" playsinline controls preload="none" poster="media/styles/hype.jpg" aria-label="Patchpost in the hype style"><source src="media/styles/hype.mp4" type="video/mp4"></video></div>
+        </article>
+        </div>
+        <div class="panel style-how"><pre><span class="c"># ask for a style</span>
+make a launch video in the keynote style
+<span class="c"># or set it in storyboard.json</span>
+"style": "keynote"</pre></div>
       </div>
     </div>
   </section>
@@ -311,7 +349,7 @@ snap  render  render_status</pre></div>
           <a class="nav__logo" href="#top"><svg class="logo-svg" viewBox="0 0 128 128" width="24" height="24" aria-hidden="true"><use href="#logo"/></svg>trailerkit</a>
           <p class="footer__lede">Launch videos from your codebase.</p>
         </div>
-        <div class="span-2 footer__col"><h3>Video</h3><ul><li><a href="#video">Launch video</a></li><li><a href="#examples">Examples</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Video</h3><ul><li><a href="#video">Launch video</a></li><li><a href="#examples">Examples</a></li><li><a href="#styles">Styles</a></li></ul></div>
         <div class="span-2 footer__col"><h3>Steps</h3><ul><li><a href="#how">How it works</a></li><li><a href="#agents">Agents</a></li><li><a href="#install">Install</a></li></ul></div>
         <div class="span-2 footer__col"><h3>Source</h3><ul><li><a href="https://github.com/tayyab-ilyas/trailerkit" data-goatcounter-click="out-github-footer">GitHub</a></li><li><a href="https://www.npmjs.com/package/@txyyxb/trailerkit" data-goatcounter-click="out-npm-footer">npm</a></li><li><a href="https://github.com/tayyab-ilyas/trailerkit/blob/main/docs/mcp.md" data-goatcounter-click="out-mcp-footer">MCP setup</a></li></ul></div>
         <div class="span-2 footer__col"><h3>Questions</h3><ul><li><a href="#faq">Answers</a></li><li><a href="https://github.com/tayyab-ilyas/trailerkit/blob/main/CHANGELOG.md">Changelog</a></li></ul></div>
