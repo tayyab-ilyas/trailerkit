@@ -5,20 +5,23 @@
     "promise": "Release notes from your commits",
     "audience": "Maintainers who ship often and hate writing changelogs",
     "surface": "cli",
-    "evidence": ["Fictional product, the same one as examples/starter, used to compare the four styles"]
+    "evidence": ["Fictional product, the same one as examples/starter, used to compare the styles"]
   },
   "brand": {
-    "ink": "#17181d", "paper": "#0f1012", "accent": "#c6f36b",
-    "display": "Inter", "ui": "Inter",
-    "logo": "dark rounded square with a lime square inside"
+    "ink": "#17181d", "paper": "#050506", "accent": "#c6f36b",
+    "display": "Anton (kinetic words only)", "ui": "Inter", "mono": "JetBrains Mono",
+    "logo": "rounded square with a square inside, in lime and black"
   },
-  "format": { "width": 1920, "height": 1080, "duration": 20 },
-  "music": { "mode": "generate", "bpm": 124, "key": "A", "style": "2-bar build into a drive on bar 2; resolve on bar 8 under the end card (one bar = 1.94 s)" },
+  "format": { "width": 1920, "height": 1080, "duration": 19.4 },
+  "music": { "mode": "generate", "bpm": 124, "key": "A", "style": "2-bar build, drop into the drive on bar 2, resolve on bar 8 under the end card (one bar = 1.94 s)" },
   "beats": [
-    { "at": 0, "end": 3.87, "role": "hook", "mood": "build", "caption": ["48 commits", "Zero release notes"], "shows": "kinetic type, one word per beat, on a dark stage" },
-    { "at": 3.87, "end": 7.74, "role": "moment", "mood": "drive", "caption": "One command", "shows": "on the drop the terminal slams in, npx patchpost, four lines of output on the beat", "camera": "punch 1.25, then 1.45 on the output" },
-    { "at": 7.74, "end": 11.61, "role": "moment", "mood": "drive", "caption": "Draft written", "shows": "hard cut to the draft: title typed fast, summary streams, marker on the beat", "camera": "punch 1.5 on the title, move to the summary" },
-    { "at": 11.61, "end": 15.48, "role": "proof", "mood": "drive", "caption": "Shipped", "shows": "cursor clicks Publish on the beat, flash, toast", "camera": "punch on Publish, then the toast" },
-    { "at": 15.48, "end": 20, "role": "end", "mood": "resolve", "shows": "accent slam wipe one beat early; name and logo slam on the downbeat, tagline a beat later, npx patchpost a bar later" }
+    { "at": 0, "end": 3.87, "role": "hook", "mood": "build", "caption": ["48", "commits", "zero", "notes", "one", "command"], "shows": "one huge condensed word per beat on black, edge to edge; between them a tilted crop of npx patchpost being typed" },
+    { "at": 3.87, "end": 5.81, "role": "moment", "mood": "drive", "caption": "Patchpost", "shows": "white flash frame, then the name on lime, inverted on the half beat; cut to a tilted crop of the output, a line every beat" },
+    { "at": 5.81, "end": 7.74, "role": "moment", "mood": "drive", "caption": "Drafted", "shows": "DRAFTED with the draft showing through its letters; a tight tilted crop of the title being typed", "camera": "punch-in crops, motion blur on every cut" },
+    { "at": 7.74, "end": 9.68, "role": "proof", "mood": "drive", "caption": ["2×", "faster"], "shows": "flash on the downbeat, 2× and FASTER one per beat, then a 3.2× crop of 'twice as fast' as the lime marker lands" },
+    { "at": 9.68, "end": 11.61, "role": "moment", "mood": "drive", "caption": "Ship", "shows": "SHIP, then a tilted crop of Publish; the cursor lands and clicks on the beat" },
+    { "at": 11.61, "end": 13.55, "role": "moment", "mood": "drive", "caption": "Shipped", "shows": "flash on the downbeat; SHIPPED with the page and the toast showing through the letters; a crop of the toast" },
+    { "at": 13.55, "end": 15.48, "role": "moment", "mood": "drive", "caption": ["from", "your", "commits"], "shows": "the promise, one word per beat, edge to edge" },
+    { "at": 15.48, "end": 19.4, "role": "end", "mood": "resolve", "shows": "flash; the name slams in on the downbeat, logo a beat later, the tagline on a lime bar, npx patchpost typed a bar later" }
   ]
 }

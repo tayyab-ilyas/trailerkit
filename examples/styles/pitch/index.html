@@ -5,201 +5,369 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Patchpost launch video, pitch style (trailerkit)</title>
 <!--
-  The starter's fictional product, Patchpost, in the pitch style: plain and direct, like a demo day.
-  Problem, solution, demo, why it works, how to get it. Bold left-aligned lines under small eyebrows,
-  hard cuts, almost no camera. Every number is sample data for the demo repo acme-app.
+  The starter's fictional product, Patchpost, in the pitch style: a demo-day talk as a seven-slide
+  deck. Problem, solution, demo, numbers, before/after, try it. Each section has its own solid
+  ground, the statement sits left and the evidence right, slides change on hard cuts and the camera
+  never moves. Every number is sample data for the demo repo acme-app, and the slides say so.
   Render: node bin/trailerkit.mjs render examples/styles/pitch/index.html --out out/styles/pitch.mp4
 -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../../../runtime/trailerkit.css">
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
 <script src="../../../runtime/trailerkit.js"></script>
 <style>
-.tk-stage{--tk-ink:#17181d;--tk-paper:#ffffff;--tk-accent:#5b8a00;--tk-mark:rgba(198,243,107,.85);
-  --tk-sans:"Inter",system-ui,sans-serif;--tk-display:"Inter",system-ui,sans-serif}
+.tk-stage{--tk-ink:#17181d;--tk-paper:#ffffff;--tk-accent:#c6f36b;--tk-mark:rgba(198,243,107,.9);
+  --lime:#c6f36b;--blue:#1e3a8a;--ink:#17181d;--olive:#4d7c0f;
+  --tk-sans:"Inter",system-ui,sans-serif;--tk-display:"Inter",system-ui,sans-serif;--tk-mono:"JetBrains Mono",ui-monospace,monospace}
 
-/* every caption sits at the same spot, top-left: an eyebrow, then one or two bold lines */
-.slide{left:120px;top:110px;font-size:72px;line-height:1.08}
-.slide .txt{display:block}
-.slide .txt.dim{color:#9a9ba1}
+/* ---------- the deck: full-frame slides, each on its own ground ---------- */
+.sl{position:absolute;left:0;top:0;width:1920px;height:1080px;overflow:hidden;visibility:hidden;font-family:var(--tk-sans)}
+.sl.ink{background:var(--ink);color:#fff}
+.sl.lime{background:var(--lime);color:var(--ink)}
+.sl.white{background:#fff;color:var(--ink)}
+.sl.blue{background:var(--blue);color:#fff}
 
-.right{left:1000px;top:330px;width:800px;height:560px}
+/* chrome on every slide: logo + deck title, slide counter, progress segments */
+.hd{position:absolute;left:120px;right:120px;top:58px;display:flex;align-items:center;gap:16px;font:700 26px var(--tk-sans);letter-spacing:-.01em}
+.hd .mk{width:34px;height:34px;border-radius:9px;background:currentColor;display:grid;place-items:center}
+.hd .mk i{width:14px;height:14px;border-radius:4px;background:var(--lime)}
+.sl.lime .hd .mk i{background:var(--lime)}
+.hd .deck{opacity:.55;font-weight:500;margin-left:10px}
+.hd .ct{margin-left:auto;font:700 26px var(--tk-mono);font-variant-numeric:tabular-nums;opacity:.85}
+.ft{position:absolute;left:120px;right:120px;bottom:58px;display:flex;gap:12px}
+.ft i{flex:1;height:8px;border-radius:4px;background:currentColor;opacity:.16}
+.ft i.on{opacity:1}
+.clipL{clip-path:inset(-20px 50% -20px -20px)}.clipR{clip-path:inset(-20px -20px -20px 50%)}
 
-#site{left:120px;top:262px;width:1680px;height:790px}
-.pg{padding:44px 72px;font:22px/1.5 var(--tk-sans);color:#26272d}
+/* the left column: eyebrow, statement, support */
+.L{position:absolute;left:120px;top:250px;width:740px}
+.eb{font:800 30px/1 var(--tk-sans);letter-spacing:.16em;text-transform:uppercase;display:flex;gap:18px;align-items:center}
+.eb b{font:700 30px var(--tk-mono);letter-spacing:0;opacity:.5}
+.sl.ink .eb,.sl.blue .eb{color:var(--lime)}
+.sl.white .eb{color:var(--olive)}
+.st{margin-top:34px;font:800 108px/1.0 var(--tk-display);letter-spacing:-.05em}
+.sup{margin-top:38px;font:500 34px/1.35 var(--tk-sans);opacity:.62;max-width:700px}
+
+/* 1. problem: the git log scrolls on the right */
+#log{position:absolute;left:1010px;top:0;width:900px;height:1080px;overflow:hidden;
+  -webkit-mask-image:linear-gradient(transparent 130px,#000 290px,#000 700px,transparent 850px);mask-image:linear-gradient(transparent 130px,#000 290px,#000 700px,transparent 850px)}
+#loglines{position:absolute;left:0;top:0;font:500 30px/56px var(--tk-mono);color:#9fa1aa;white-space:nowrap}
+#loglines span{color:#f2cc60;margin-right:22px}
+#logtag{position:absolute;left:1010px;top:880px;font:700 30px var(--tk-mono);color:var(--lime)}
+
+/* 2. solution: the terminal, cropped by the frame */
+#term{left:1000px;top:300px;width:1180px;height:900px;border-radius:22px;font-size:32px;box-shadow:0 40px 100px rgba(23,24,29,.35)}
+#term .tk-term-body{justify-content:flex-start;padding:34px 40px}
+
+/* 3-4. demo: the product cropped into a grey panel on the right half */
+#pan{position:absolute;left:940px;top:0;width:980px;height:1080px;background:#eeede8;overflow:hidden}
+#site{left:70px;top:190px;width:1120px;height:1000px;transform-origin:0 0;box-shadow:0 30px 80px rgba(23,24,29,.16)}
+.pg{padding:40px 56px;font:22px/1.5 var(--tk-sans);color:#26272d}
 .pg .top-row{display:flex;align-items:center;gap:14px;font:600 24px var(--tk-sans)}
-.logo{width:36px;height:36px;border-radius:10px;background:var(--tk-ink);display:grid;place-items:center}
-.logo i{width:16px;height:16px;border-radius:4px;background:#c6f36b}
+.logo{width:36px;height:36px;border-radius:10px;background:var(--ink);display:grid;place-items:center}
+.logo i{width:16px;height:16px;border-radius:4px;background:var(--lime)}
 .pg .pill{margin-left:12px;font:500 16px var(--tk-sans);color:#6b6c73;background:#efeee9;border-radius:999px;padding:5px 14px}
-.pg .btn{margin-left:auto;background:var(--tk-ink);color:#fff;border-radius:12px;padding:12px 26px;font:600 20px var(--tk-sans)}
-.pg .field{margin:36px 0 8px;height:72px;border:2px solid #d9d8d2;border-radius:14px;display:flex;align-items:center;padding:0 22px;font:600 34px var(--tk-sans)}
+.pg .btn{margin-left:auto;background:var(--ink);color:#fff;border-radius:12px;padding:12px 26px;font:600 20px var(--tk-sans)}
+.pg .field{margin:34px 0 8px;height:72px;border:2px solid #d9d8d2;border-radius:14px;display:flex;align-items:center;padding:0 22px;font:600 32px var(--tk-sans)}
 .pg .field .ph{color:#b4b3ad;font-weight:500}
-.pg .caret{display:inline-block;width:3px;height:38px;background:var(--tk-ink);margin-left:2px;opacity:0}
-.pg .meta{color:#7a7b82;font-size:18px;margin-bottom:26px}
+.pg .caret{display:inline-block;width:3px;height:38px;background:var(--ink);margin-left:2px;opacity:0}
+.pg .meta{color:#7a7b82;font-size:18px;margin-bottom:24px}
 .pg .meta b{color:#26272d}
-.pg .sum{font-size:24px;line-height:1.55;max-width:1250px;margin-bottom:28px;min-height:76px}
-.pg .cols{display:flex;gap:28px}
-.pg .col{flex:1;border:1px solid #e6e5df;border-radius:16px;padding:20px 24px}
+.pg .sum{font-size:24px;line-height:1.55;margin-bottom:26px;min-height:112px}
+.pg .cols{display:flex;gap:24px}
+.pg .col{flex:1;border:1px solid #e6e5df;border-radius:16px;padding:20px 22px}
 .pg .col h4{font:700 15px var(--tk-sans);letter-spacing:.08em;text-transform:uppercase;color:#7a7b82;margin:0 0 12px}
-.pg .col p{margin:0 0 10px;font-size:21px}
+.pg .col p{margin:0 0 10px;font-size:20px}
 .tag{display:inline-block;font:600 14px var(--tk-sans);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px}
 .tag.n{background:#e9f8cf;color:#3f6212}.tag.f{background:#e8eefc;color:#1e3a8a}
+#toast{position:absolute;left:410px;top:610px;padding:22px 30px;border-radius:18px;background:var(--ink);color:#fff;visibility:hidden;
+  font:600 26px var(--tk-sans);display:flex;gap:16px;align-items:center;z-index:20;box-shadow:0 24px 60px rgba(0,0,0,.3)}
+#toast b{width:32px;height:32px;border-radius:50%;background:var(--lime);color:var(--ink);display:grid;place-items:center;font-size:18px}
+.steps{margin-top:54px;display:flex;flex-direction:column;gap:22px;font:600 34px var(--tk-sans)}
+.steps div{display:flex;align-items:center;gap:20px;opacity:.28}
+.steps i{width:44px;height:44px;border-radius:12px;border:3px solid currentColor;display:grid;place-items:center;font:800 24px var(--tk-sans);font-style:normal}
 
-#toast{position:absolute;left:1150px;top:955px;padding:18px 26px;border-radius:16px;background:var(--tk-ink);color:#fff;
-  font:500 21px var(--tk-sans);display:flex;gap:14px;align-items:center;z-index:20;box-shadow:0 24px 60px rgba(0,0,0,.25)}
-#toast b{width:26px;height:26px;border-radius:50%;background:#c6f36b;color:var(--tk-ink);display:grid;place-items:center;font-size:16px}
+/* 5. numbers: full frame */
+.big{position:absolute;font:900 400px/.8 var(--tk-display);letter-spacing:-.07em;font-variant-numeric:tabular-nums}
+.big small{display:block;margin-top:38px;font:700 42px/1 var(--tk-sans);letter-spacing:-.01em;opacity:.7}
+#n48{left:110px;top:330px}
+#n3{left:1010px;top:330px;color:var(--lime)}
+#n5{left:1450px;top:330px;color:var(--lime)}
+#arrow{position:absolute;left:770px;top:420px;font:800 160px/1 var(--tk-sans);opacity:.45}
+.note{position:absolute;left:120px;bottom:112px;font:500 26px var(--tk-sans);opacity:.6}
 
-/* why it works: commits in, a grouped draft out */
-#why{position:absolute;left:1000px;top:330px;width:800px;height:560px;visibility:hidden;font-family:var(--tk-sans);color:var(--tk-ink)}
-#why .box{position:absolute;border:2px solid #e3e3e0;border-radius:22px;padding:30px 36px;background:#fff}
-#why .num{font:800 110px/1 var(--tk-sans);letter-spacing:-.04em;font-variant-numeric:tabular-nums}
-#why .lbl{margin-top:10px;font:600 26px var(--tk-sans);color:#6b6c73}
-#w-in{left:0;top:40px;width:300px}
-#w-arrow{position:absolute;left:345px;top:140px;font:700 70px var(--tk-sans);color:#c4c4c0}
-#w-feat{left:460px;top:0;width:340px}
-#w-fix{left:460px;top:250px;width:340px}
-#w-feat .num{color:#3f6212}#w-fix .num{color:#1e3a8a}
-#w-note{position:absolute;left:0;top:520px;font:500 22px var(--tk-sans);color:#9a9ba1}
+/* 6. before / after: the frame splits */
+#s6 .half{position:absolute;top:0;width:960px;height:1080px}
+#s6 .hl{left:0;background:var(--ink);color:#fff}
+#s6 .hr{left:960px;background:var(--lime);color:var(--ink)}
+.ba{position:absolute;left:120px;top:330px}
+.hr .ba{left:100px}
+.ba .k{font:800 34px var(--tk-sans);letter-spacing:.16em;text-transform:uppercase;opacity:.6}
+.ba .v{margin-top:30px;font:900 112px/.92 var(--tk-display);letter-spacing:-.06em;white-space:nowrap;position:relative;font-variant-numeric:tabular-nums}
+#after .v{font-size:190px}#after .v .u{font-size:120px}
+#strike{position:absolute;left:-10px;top:52%;height:16px;width:calc(100% + 20px);background:var(--lime);transform-origin:0 50%;transform:scaleX(0);border-radius:8px}
+.ba .s{margin-top:36px;font:500 32px/1.35 var(--tk-sans);opacity:.7;max-width:700px}
+#s6 .eb{position:absolute;left:120px;top:190px;color:var(--lime)}
 
-#end{position:absolute;inset:0;z-index:51;visibility:hidden;color:var(--tk-ink);font-family:var(--tk-sans)}
-#end .tk-eyebrow{position:absolute;left:140px;top:300px}
-#end .lock{position:absolute;left:140px;top:360px;display:flex;align-items:center;gap:26px;font:800 120px/1 var(--tk-sans);letter-spacing:-.045em}
-#end .lock .logo{width:104px;height:104px;border-radius:28px}
-#end .lock .logo i{width:46px;height:46px;border-radius:12px}
-#end .cmd{position:absolute;left:140px;top:560px;padding:22px 34px;border-radius:18px;background:#f2f2ef;font:500 56px "JetBrains Mono",ui-monospace,monospace}
-#end .cmd b{color:var(--tk-accent);font-weight:500}
-#end .sm{position:absolute;left:140px;top:720px;font:600 34px var(--tk-sans);color:#6b6c73}
+/* 7. try it */
+/* 7. try it: the ask on the left (white), the shipped result on the right (dark) */
+#s7 .L{top:190px;width:800px}
+#s7 .dark{position:absolute;left:960px;top:0;width:960px;height:1080px;background:var(--ink)}
+.lock7{margin-top:56px;display:flex;align-items:center;gap:30px;font:900 136px/1 var(--tk-display);letter-spacing:-.055em}
+.lock7 .logo{width:118px;height:118px;border-radius:32px;flex:none}
+.lock7 .logo i{width:52px;height:52px;border-radius:14px}
+.tag7{margin-top:40px;font:800 64px/1.04 var(--tk-display);letter-spacing:-.045em}
+.cmd{display:inline-flex;margin-top:56px;align-items:center;gap:26px;padding:28px 44px;border-radius:24px;background:var(--ink);color:#fff;font:700 74px/1 var(--tk-mono);letter-spacing:-.03em}
+.cmd b{color:var(--lime)}
+.sm7{margin-top:40px;font:600 32px var(--tk-sans);opacity:.55}
+/* the published changelog entry */
+#log7{position:absolute;left:1070px;top:190px;width:740px;height:740px;border-radius:28px;background:#fff;color:#26272d;padding:50px 54px;font:26px/1.5 var(--tk-sans);box-shadow:0 40px 100px rgba(0,0,0,.45)}
+#log7 .u{font:500 21px var(--tk-mono);color:#8a8b92}
+#log7 .row{margin-top:26px;display:flex;align-items:center;gap:14px}
+#log7 .ver{font:700 24px var(--tk-mono);background:#17181d;color:var(--lime);padding:6px 14px;border-radius:9px}
+#log7 .pub{margin-left:auto;font:800 26px var(--tk-sans);color:#17181d;background:var(--lime);border-radius:999px;padding:9px 22px}
+#log7 h3{margin:30px 0 18px;font:800 60px/1.04 var(--tk-display);letter-spacing:-.035em;color:#17181d}
+#log7 .p{font-size:27px;color:#4a4b52;margin-bottom:28px}
+#log7 .p b{background:var(--tk-mark);font-weight:500;color:#26272d;padding:0 3px}
+#log7 .li{margin:0 0 14px;font-size:26px}
+#log7 hr{border:0;border-top:1px solid #e6e5df;margin:26px 0 22px}
+#log7 .by{font-size:21px;color:#8a8b92}
 </style>
 </head>
 <body>
 <div class="tk-stage">
   <div class="tk-world">
-    <div class="tk-terminal right" id="t1" data-title="~/acme-app"><div class="tk-term-body"></div></div>
-    <div class="tk-terminal right" id="t2" data-title="~/acme-app"><div class="tk-term-body"></div></div>
 
-    <div class="tk-browser" id="site" data-url="patchpost.example/acme-app/releases/new">
-      <div class="pg">
-        <div class="top-row"><span class="logo"><i></i></span>Patchpost<span class="pill">Draft</span><span class="btn" id="publish"><span id="pubA">Publish</span><span id="pubB" style="display:none">Published ✓</span></span></div>
-        <div class="field" id="field"><span id="ttl"></span><i class="caret" id="caret"></i><span class="ph" id="ph">Release title</span></div>
-        <div class="meta"><b>v2.4.0</b> · 48 commits since v2.3.0 · 3 features, 5 fixes</div>
-        <div class="sum" id="sum">This release makes sync <span class="tk-marker" id="mk">twice as fast</span> and keeps your work safe when you go offline. Conflicts now resolve on their own in most cases.</div>
-        <div class="cols">
-          <div class="col"><h4>New</h4><p><span class="tag n">sync</span>Offline mode with automatic catch-up</p><p><span class="tag n">sync</span>Delta uploads, 2× faster on large projects</p><p><span class="tag n">ui</span>Keyboard shortcuts for every panel</p></div>
-          <div class="col"><h4>Fixed</h4><p><span class="tag f">sync</span>Duplicate files after a reconnect</p><p><span class="tag f">auth</span>Session expiring during uploads</p><p><span class="tag f">ui</span>3 more small fixes</p></div>
+    <!-- 1 PROBLEM: dark -->
+    <section class="sl ink" id="s1">
+      <div class="L">
+        <div class="eb"><b>01</b>Problem</div>
+        <div class="st">Release notes eat an afternoon.</div>
+        <div class="sup" id="s1sup">48 commits since the last tag. Someone has to read every one.</div>
+      </div>
+      <div id="log"><div id="loglines"></div></div>
+      <div id="logtag">48 commits · v2.3.0..HEAD</div>
+    </section>
+
+    <!-- 2 SOLUTION: lime -->
+    <section class="sl lime" id="s2">
+      <div class="L">
+        <div class="eb"><b>02</b>Solution</div>
+        <div class="st">Patchpost drafts them from commits.</div>
+        <div class="sup" id="s2sup">One command reads the history and opens a draft.</div>
+      </div>
+      <div class="tk-terminal" id="term" data-title="~/acme-app"><div class="tk-term-body"></div></div>
+    </section>
+
+    <!-- 3-4 DEMO: white, the product cropped on the right -->
+    <section class="sl white" id="s3">
+      <div class="L" id="L3">
+        <div class="eb"><b>03</b>Demo</div>
+        <div class="st">A draft in seconds.</div>
+        <div class="steps">
+          <div id="st1"><i>✓</i>Reads 48 commits</div>
+          <div id="st2"><i>✓</i>Groups 3 features, 5 fixes</div>
+          <div id="st3"><i>✓</i>Writes the summary</div>
         </div>
       </div>
-    </div>
-    <div id="toast"><b>✓</b>Published to patchpost.example/acme-app/changelog</div>
+      <div class="L" id="L4" style="visibility:hidden">
+        <div class="eb"><b>04</b>Demo</div>
+        <div class="st">Review, then one click.</div>
+        <div class="sup">Published to the changelog your users already read.</div>
+      </div>
+      <div id="pan">
+        <div class="tk-browser" id="site" data-url="patchpost.example/acme-app/releases/new">
+          <div class="pg">
+            <div class="top-row"><span class="logo"><i></i></span>Patchpost<span class="pill">Draft</span><span class="btn" id="publish"><span id="pubA">Publish</span><span id="pubB" style="display:none">Published ✓</span></span></div>
+            <div class="field" id="field"><span id="ttl"></span><i class="caret" id="caret"></i><span class="ph" id="ph">Release title</span></div>
+            <div class="meta"><b>v2.4.0</b> · 48 commits since v2.3.0 · 3 features, 5 fixes</div>
+            <div class="sum" id="sum">This release makes sync <span class="tk-marker" id="mk">twice as fast</span> and keeps your work safe when you go offline. Conflicts now resolve on their own in most cases.</div>
+            <div class="cols">
+              <div class="col"><h4>New</h4><p><span class="tag n">sync</span>Offline mode with automatic catch-up</p><p><span class="tag n">sync</span>Delta uploads, 2× faster</p><p><span class="tag n">ui</span>Keyboard shortcuts</p></div>
+              <div class="col"><h4>Fixed</h4><p><span class="tag f">sync</span>Duplicate files after a reconnect</p><p><span class="tag f">auth</span>Session expiring during uploads</p><p><span class="tag f">ui</span>3 more small fixes</p></div>
+            </div>
+          </div>
+        </div>
+        <div id="toast"><b>✓</b>Published to the changelog</div>
+      </div>
+    </section>
 
-    <div id="why">
-      <div class="box" id="w-in"><div class="num" id="n-in">0</div><div class="lbl">commits</div></div>
-      <div id="w-arrow">→</div>
-      <div class="box" id="w-feat"><div class="num" id="n-feat">0</div><div class="lbl">features</div></div>
-      <div class="box" id="w-fix"><div class="num" id="n-fix">0</div><div class="lbl">fixes</div></div>
-      <div id="w-note">Sample numbers from the demo repo acme-app</div>
-    </div>
-  </div>
+    <!-- 5 NUMBERS: blue, full frame -->
+    <section class="sl blue" id="s5">
+      <div class="L" style="top:190px"><div class="eb"><b>05</b>One release, in numbers</div></div>
+      <div class="big" id="n48"><span id="c48">0</span><small>commits read</small></div>
+      <div id="arrow">→</div>
+      <div class="big" id="n3"><span id="c3">3</span><small>features</small></div>
+      <div class="big" id="n5"><span id="c5">5</span><small>fixes</small></div>
+      <div class="note">Sample release from the demo repo acme-app</div>
+    </section>
 
-  <div class="tk-hud">
-    <div class="tk-caption slide" id="c1"><span class="tk-eyebrow">Problem</span><span class="txt">Release notes</span><span class="txt dim">eat an afternoon.</span></div>
-    <div class="tk-caption slide" id="c2"><span class="tk-eyebrow">Solution</span><span class="txt">Patchpost drafts</span><span class="txt dim">them from commits.</span></div>
-    <div class="tk-caption slide" id="c3"><span class="tk-eyebrow">Demo</span><span class="txt">A draft in seconds.</span></div>
-    <div class="tk-caption slide" id="c4"><span class="tk-eyebrow">Demo</span><span class="txt">Review, then publish.</span></div>
-    <div class="tk-caption slide" id="c5"><span class="tk-eyebrow">Why it works</span><span class="txt">It reads every commit</span><span class="txt dim">and groups them.</span></div>
-    <div id="end">
-      <span class="tk-eyebrow">Get it</span>
-      <div class="lock" id="endname"><span class="logo"><i></i></span>Patchpost</div>
-      <div class="cmd" id="endcmd"><b>$</b> npx patchpost</div>
-      <div class="sm" id="endsm">Free for open source</div>
-    </div>
+    <!-- 6 BEFORE / AFTER: the frame splits -->
+    <section class="sl ink" id="s6">
+      <div class="half hl"><div class="ba" id="before"><div class="k">Before</div><div class="v">An afternoon<i id="strike"></i></div><div class="s">Reading commits, grouping them, writing it up.</div></div></div>
+      <div class="half hr"><div class="ba" id="after"><div class="k">With Patchpost</div><div class="v"><span id="c30">0</span><span class="u"> sec</span></div><div class="s">To a first draft you can edit and publish.</div></div></div>
+      <div class="eb"><b>06</b>Time to a first draft</div>
+    </section>
+
+    <!-- 7 TRY IT: white -->
+    <section class="sl white" id="s7">
+      <div class="dark"></div>
+      <div class="L">
+        <div class="eb"><b>07</b>Try it</div>
+        <div class="lock7" id="lock7"><span class="logo"><i></i></span>Patchpost</div>
+        <div class="tag7" id="tag7">Release notes from<br>your commits.</div>
+        <div class="cmd" id="cmd"><b>$</b>npx patchpost</div>
+        <div class="sm7" id="sm7">Free for open source · patchpost.example</div>
+      </div>
+      <div id="log7">
+        <div class="u">patchpost.example/acme-app/changelog</div>
+        <div class="row"><span class="ver">v2.4.0</span><span class="by">Today · 48 commits</span><span class="pub" id="pub7">Published ✓</span></div>
+        <h3>Faster sync and offline mode</h3>
+        <div class="p">This release makes sync <b>twice as fast</b> and keeps your work safe when you go offline.</div>
+        <div class="li"><span class="tag n">sync</span>Offline mode with automatic catch-up</div>
+        <div class="li"><span class="tag n">sync</span>Delta uploads, 2× faster</div>
+        <div class="li"><span class="tag f">sync</span>Duplicate files after a reconnect</div>
+        <hr><div class="by">3 features · 5 fixes · sample release from the demo repo acme-app</div>
+      </div>
+    </section>
+
   </div>
 </div>
 
 <script>
-// style 'pitch' sets the defaults: captions cut in and out, appear is a 0.2 s cut with no movement,
-// no grain or glow, the 'lift' score at 100 bpm resolving for the last 5.5 s, kept low under the captions
-const reel = Trailerkit.create({ style: 'pitch', duration: 35, music: { gain: 0.6 } });
-const { tl, sfx, camera, cursor, caption, type, blink, pop, appear, vanish, press, marker, stream, count, terminal } = reel;
-reel.backdrop();
-const cut = (sel, at) => tl.set(sel, { autoAlpha: 0 }, at);
+// 100 bpm: a beat is 0.6 s, a bar 2.4 s. Slides cut on bar lines.
+const END = 35;
+const reel = Trailerkit.create({
+  style: 'pitch',
+  duration: END,
+  score: { bpm: 100, key: 'F', sections: [{ at: 0, mood: 'lift' }, { at: 27.6, mood: 'resolve' }] },
+  music: { gain: 0.6 },
+});
+const { tl, sfx, cursor, type, blink, appear, press, marker, stream, count, terminal, text, rect, bar, beat } = reel;
+
+// ---- deck chrome on every slide: logo + deck title, slide counter, seven progress segments
+const DECK = 7;
+function chrome(slide, n, cls = '') {
+  const hd = document.createElement('div'); hd.className = 'hd ' + cls;
+  hd.innerHTML = `<span class="mk"><i></i></span>Patchpost<span class="deck">Demo day</span><span class="ct">0${n} / 0${DECK}</span>`;
+  const ft = document.createElement('div'); ft.className = 'ft ' + cls;
+  ft.innerHTML = Array.from({ length: DECK }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('');
+  slide.append(hd, ft);
+  return { hd, ft };
+}
+chrome(document.getElementById('s1'), 1);
+chrome(document.getElementById('s2'), 2);
+const c3 = chrome(document.getElementById('s3'), 3);
+chrome(document.getElementById('s5'), 5);
+// the split slide: white chrome on the dark half, ink chrome on the lime half
+const s6 = document.getElementById('s6'); chrome(s6, 6, 'clipL'); const r6 = chrome(s6, 6, 'clipR');
+r6.hd.style.color = r6.ft.style.color = 'var(--ink)';
+const s7 = document.getElementById('s7'); chrome(s7, 7, 'clipL'); const r7 = chrome(s7, 7, 'clipR');
+r7.hd.style.color = r7.ft.style.color = '#fff';
+
+// ---- the problem's git log: 48 plausible sample commits
+const msgs = ['fix reconnect dupes', 'wip offline queue', 'bump deps', 'delta upload chunks', 'fix session expiry on upload', 'shortcuts for panels',
+  'typo', 'refactor sync worker', 'offline: persist queue', 'ui: focus ring', 'fix flaky test', 'delta: hash blocks', 'review feedback', 'auth: refresh token',
+  'ci: cache deps', 'conflict auto-merge', 'docs: sync', 'fix race in uploader'];
+const lines = document.getElementById('loglines'); let h = 0x5a3c91;
+for (let i = 0; i < 48; i++) { h = (h * 1103515245 + 12345) & 0xffffff; lines.insertAdjacentHTML('beforeend', `<div><span>${h.toString(16).padStart(6, '0')}</span>${msgs[i % msgs.length]}</div>`); }
+
+/** A demo step ticks: full strength, a filled check. */
+function tick(id, at) {
+  tl.set(id, { opacity: 1 }, at);
+  tl.set(id + ' i', { backgroundColor: '#17181d', borderColor: '#17181d', color: '#c6f36b' }, at);
+  sfx('pop', at, { soft: true });
+}
+
+/** Hard cut from slide `a` to slide `b` at `at`, with a slide-change tick. */
+function cut(a, b, at) {
+  if (a) tl.set(a, { autoAlpha: 0 }, at);
+  tl.set(b, { autoAlpha: 1 }, at);
+  sfx('click', at);
+}
 
 reel.start(() => {
-  /* 0–5.5 PROBLEM: the commit log nobody wants to read */
-  caption('#c1', 0.3, 5.5);
-  appear('#t1', 0.3);
-  const s1 = terminal('#t1');
-  const t1 = s1.cmd(0.8, 'git log --oneline v2.3.0..', { dur: 0.8 });
-  s1.out(t1 + 0.3, [
-    '<span class="tk-warn">a41c9e2</span> fix reconnect dupes',
-    '<span class="tk-warn">9be01f7</span> wip offline queue',
-    '<span class="tk-warn">77d2a10</span> bump deps',
-    '<span class="tk-warn">c03e5b8</span> delta upload chunks',
-    '<span class="tk-warn">5f1aa92</span> fix session expiry on upload',
-    '<span class="tk-warn">e8d4c61</span> shortcuts for panels',
-    '<span class="tk-warn">12ab7f0</span> typo',
-    '<span class="tk-dim">… 41 more</span>',
-  ], { stagger: 0.22, sound: true });
-  cut('#t1', 5.5);
+  const S = (n) => '#s' + n;
 
-  /* 5.5–11 SOLUTION: one command */
-  caption('#c2', 5.5, 11);
-  appear('#t2', 5.5);
-  const s2 = terminal('#t2');
-  const t2 = s2.cmd(6.0, 'npx patchpost', { dur: 0.8 });
-  sfx('click', t2 + 0.15);
-  s2.out(t2 + 0.4, [
+  /* 0-4.8 PROBLEM: dark ground, the log scrolls past on the right */
+  cut(null, S(1), 0);
+  tl.fromTo('#loglines', { y: 180 }, { y: -1700, duration: bar(2), ease: 'none', immediateRender: false }, 0);
+  appear('#s1sup', beat(4));
+
+  /* 4.8-9.6 SOLUTION: lime ground, the command runs in a terminal cropped by the frame */
+  cut(S(1), S(2), bar(2));
+  appear('#s2sup', bar(2) + beat(2));
+  const sh = terminal('#term');
+  const typed = sh.cmd(bar(2) + beat(1), 'npx patchpost', { cps: 18 });
+  sh.out(typed + 0.3, [
     '<span class="tk-dim">Reading commits since v2.3.0…</span>',
     '<span class="tk-ok">✓</span> 48 commits, 6 authors',
     '<span class="tk-ok">✓</span> 3 features, 5 fixes',
     '<span class="tk-ok">✓</span> Draft ready',
-  ], { stagger: 0.45, sound: true });
-  cut('#t2', 11);
+  ], { stagger: beat(1), sound: true });
 
-  /* 11–17.5 DEMO: the draft */
-  caption('#c3', 11, 17.5);
-  appear('#site', 11);
-  cursor.place(0, { x: 1500, y: 960 });
-  cursor.show(11.3);
-  cursor.move(11.4, 0.7, '#field', { dx: -520 });
-  cursor.click(12.2, '#field', { dx: -520 });
-  tl.set('#field', { borderColor: '#17181d' }, 12.2);
-  tl.set('#caret', { opacity: 1 }, 12.25);
-  const titled = type('#ttl', 'Faster sync and offline mode', 12.4, { dur: 1.4, hide: '#ph' });
-  blink('#caret', titled, 17.5);
-  cursor.move(12.6, 0.5, { x: 1450, y: 760 }, { ease: 'sine.inOut' });
-  stream('#sum', 14.0, 1.4);
-  marker('#mk', 15.6);
+  /* 9.6-14.4 DEMO (03): white ground, the draft fills in; steps tick on the left */
+  cut(S(2), S(3), bar(4));
+  const t0 = bar(4);
+  tick('#st1', t0 + beat(1));
+  tl.set('#field', { borderColor: '#17181d' }, t0 + beat(1.5));
+  tl.set('#caret', { opacity: 1 }, t0 + beat(1.5));
+  const titled = type('#ttl', 'Faster sync and offline mode', t0 + beat(1.6), { cps: 24, hide: '#ph' });
+  tick('#st2', t0 + beat(3));
+  stream('#sum', t0 + beat(4), beat(2.5));
+  tick('#st3', t0 + beat(5.5));
+  marker('#mk', t0 + beat(6.5), { dur: 0.35 });
+  blink('#caret', titled, bar(6));
 
-  /* 17.5–22 DEMO: publish */
-  caption('#c4', 17.5, 22);
-  cursor.move(17.8, 0.7, '#publish');
-  cursor.click(18.6, '#publish');
-  press('#publish', 18.6, { sound: false });
-  tl.set('#pubA', { display: 'none' }, 18.75);
-  tl.set('#pubB', { display: 'inline' }, 18.75);
-  pop('#toast', 18.85);
-  sfx('rise', 18.9);
-  cursor.hide(19.3);
-  cut('#site', 22); cut('#toast', 22); cut('.tk-cursor', 22);
+  /* 14.4-18 DEMO (04): hard cut to a tighter crop on Publish; one click, the toast */
+  const t1 = bar(6), CROP = { scale: 1.45, x: -700, y: -40 };
+  // measure the button in the new crop, then put the crop back for the first demo slide
+  gsap.set('#site', CROP); const pub = rect('#publish'); gsap.set('#site', { scale: 1, x: 0, y: 0 });
+  tl.set('#site', CROP, t1);
+  tl.set('#L3', { autoAlpha: 0 }, t1); tl.set('#L4', { autoAlpha: 1 }, t1);
+  text(c3.hd.querySelector('.ct'), t1, `04 / 0${DECK}`);
+  tl.set(c3.ft.children[3], { opacity: 1 }, t1);
+  sfx('click', t1);
+  cursor.place(0, { x: pub.cx - 180, y: pub.cy + 260 });
+  cursor.show(t1 + beat(0.5));
+  cursor.move(t1 + beat(0.5), 0.7, '#publish');
+  const click = t1 + beat(2);
+  cursor.click(click, '#publish');
+  press('#publish', click, { sound: false });
+  tl.set('#pubA', { display: 'none' }, click + 0.12);
+  tl.set('#pubB', { display: 'inline' }, click + 0.12);
+  tl.set('#toast', { autoAlpha: 1 }, click + beat(0.5)); sfx('rise', click + beat(0.5));
+  cursor.hide(click + beat(1));
 
-  /* 22–28.5 WHY IT WORKS: commits in, grouped changes out (sample numbers) */
-  caption('#c5', 22, 28.5);
-  tl.set('#why', { autoAlpha: 1 }, 22);
-  count('#n-in', 22.3, 0.9, 0, 48);
-  appear('#w-feat', 23.6, { sound: 'pop' });
-  count('#n-feat', 23.6, 0.5, 0, 3);
-  appear('#w-fix', 24.3, { sound: 'pop' });
-  count('#n-fix', 24.3, 0.5, 0, 5);
-  cut('#why', 28.5);
+  /* 18-22.8 NUMBERS: blue, full frame; 48 counts up, then 3 and 5 land */
+  cut(S(3), S(5), bar(7.5));
+  const t2 = bar(7.5);
+  count('#c48', t2 + 0.1, beat(2.5), 0, 48);
+  tl.set(['#n3', '#n5', '#arrow'], { autoAlpha: 0 }, 0);
+  tl.set('#arrow', { autoAlpha: 0.45 }, t2 + beat(3));
+  tl.set('#n3', { autoAlpha: 1 }, t2 + beat(4)); sfx('pop', t2 + beat(4));
+  tl.set('#n5', { autoAlpha: 1 }, t2 + beat(5)); sfx('pop', t2 + beat(5));
 
-  /* 28.5–35 GET IT: cut to paper, then the card */
-  reel.wipe(28.5);
-  tl.set('#end', { visibility: 'visible' }, 28.5);
-  sfx('chime', 28.55);
-  appear('#endcmd', 29.4, { sound: 'click' });
-  appear('#endsm', 30.2);
+  /* 22.8-27.6 BEFORE / AFTER: the frame splits; the afternoon is struck out, 30 sec counts up */
+  cut(S(5), S(6), bar(9.5));
+  const t3 = bar(9.5);
+  tl.set('#after', { autoAlpha: 0 }, 0);
+  tl.fromTo('#strike', { scaleX: 0 }, { scaleX: 1, duration: 0.35, ease: 'power2.inOut', immediateRender: false }, t3 + beat(2));
+  sfx('marker', t3 + beat(2), { dur: 0.3 });
+  tl.set('#after', { autoAlpha: 1 }, t3 + beat(3)); sfx('click', t3 + beat(3));
+  count('#c30', t3 + beat(3), beat(2), 0, 30, { ease: 'power3.out' });
+
+  /* 27.6-35 TRY IT: split; the name and the shipped entry on the cut, then the line, the ask, where */
+  cut(S(6), S(7), bar(11.5));
+  const t4 = bar(11.5);
+  tl.set(['#tag7', '#cmd', '#sm7', '#pub7'], { autoAlpha: 0 }, 0);
+  tl.set('#tag7', { autoAlpha: 1 }, t4 + beat(1.5));
+  tl.set('#pub7', { autoAlpha: 1 }, t4 + beat(2.5)); sfx('rise', t4 + beat(2.5));
+  tl.set('#cmd', { autoAlpha: 1 }, t4 + beat(3.5)); sfx('pop', t4 + beat(3.5));
+  tl.set('#sm7', { autoAlpha: 1 }, t4 + beat(5));
+  sfx('chime', t4 + 0.05);
 });
 </script>
 </body>

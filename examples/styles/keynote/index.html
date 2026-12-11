@@ -5,8 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Patchpost launch video, keynote style (trailerkit)</title>
 <!--
-  The starter's fictional product, Patchpost, in the keynote style: calm and minimal. One idea per
-  beat in large centred type, the product floating on plain paper, slow camera, fades, a quiet score.
+  The starter's fictional product, Patchpost, in the keynote style: a product film. A near-black
+  stage, the window as a lit object (angled, rim-lit, slowly turning toward camera), huge quiet lines
+  alone on black between shots, and macro close-ups of single details instead of the whole window.
   Render: node bin/trailerkit.mjs render examples/styles/keynote/index.html --out out/styles/keynote.mp4
 -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -16,77 +17,84 @@
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
 <script src="../../../runtime/trailerkit.js"></script>
 <style>
-.tk-stage{--tk-ink:#17181d;--tk-paper:#f7f6f2;--tk-accent:#c6f36b;--tk-mark:rgba(198,243,107,.75);--tk-glow-2:rgba(198,243,107,.14);
-  --tk-sans:"Inter",system-ui,sans-serif;--tk-display:"Inter",system-ui,sans-serif}
+.tk-stage{--tk-ink:#f2f2f0;--tk-paper:#050507;--tk-accent:#c6f36b;--tk-mark:rgba(198,243,107,.75);
+  --tk-sans:"Inter",system-ui,sans-serif;--tk-display:"Inter",system-ui,sans-serif;background:#050507}
 
-/* captions: one centred line, either alone in the middle or above the product */
-.mid{top:440px}
-.top{top:110px}
-.tk-caption .dim{color:#9a9a96}
+/* the light: a soft spot from above behind the product, and a vignette in front of it */
+#spot{position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(ellipse 58% 52% at 50% 40%,rgba(120,132,170,.26),rgba(40,44,60,.08) 55%,transparent 75%)}
+#vig{position:absolute;inset:0;pointer-events:none;z-index:1;
+  background:radial-gradient(ellipse 75% 70% at 50% 48%,transparent 50%,rgba(3,3,5,.82) 100%)}
+/* black between shots: the lines sit alone on it */
+#black{position:absolute;inset:0;background:#050507;z-index:2}
+.tk-caption{z-index:3;color:#f2f2f0}
+.mid{top:425px}
 
-#term{left:510px;top:400px;width:900px;height:330px}
+/* the product, lit: angled by the script, rim light on the edges, a long shadow into the dark */
+#site{left:190px;top:110px;width:1540px;height:860px;border-radius:26px;
+  box-shadow:0 0 0 1px rgba(255,255,255,.22),0 -2px 40px rgba(170,190,255,.10),0 0 120px rgba(140,160,255,.10),0 100px 200px rgba(0,0,0,.9)}
+#sheen{position:absolute;inset:0;z-index:30;pointer-events:none;
+  background:linear-gradient(105deg,transparent 38%,rgba(255,255,255,.22) 48%,rgba(255,255,255,.06) 55%,transparent 64%)}
+#rim{position:absolute;inset:0;z-index:31;pointer-events:none;border-radius:26px;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.9),inset 1px 0 0 rgba(255,255,255,.35)}
 
-#site{left:300px;top:300px;width:1320px;height:700px}
-.pg{padding:40px 64px;font:20px/1.5 var(--tk-sans);color:#26272d}
-.pg .top-row{display:flex;align-items:center;gap:14px;font:600 22px var(--tk-sans)}
-.logo{width:34px;height:34px;border-radius:10px;background:var(--tk-ink);display:grid;place-items:center}
-.logo i{width:15px;height:15px;border-radius:4px;background:var(--tk-accent)}
-.pg .pill{margin-left:12px;font:500 15px var(--tk-sans);color:#6b6c73;background:#efeee9;border-radius:999px;padding:5px 14px}
-.pg .btn{margin-left:auto;background:var(--tk-ink);color:#fff;border-radius:12px;padding:11px 24px;font:600 19px var(--tk-sans)}
-.pg .field{margin:32px 0 8px;height:66px;border:2px solid #d9d8d2;border-radius:14px;display:flex;align-items:center;padding:0 22px;font:600 31px var(--tk-sans)}
+/* Patchpost's own UI, as in examples/starter */
+.pg{padding:44px 72px;font:22px/1.5 var(--tk-sans);color:#26272d}
+.pg .top-row{display:flex;align-items:center;gap:14px;font:600 24px var(--tk-sans)}
+.logo{width:36px;height:36px;border-radius:10px;background:#17181d;display:grid;place-items:center}
+.logo i{width:16px;height:16px;border-radius:4px;background:var(--tk-accent)}
+.pg .pill{margin-left:12px;font:500 16px var(--tk-sans);color:#6b6c73;background:#efeee9;border-radius:999px;padding:5px 14px}
+.pg .btn{margin-left:auto;background:#17181d;color:#fff;border-radius:12px;padding:12px 26px;font:600 20px var(--tk-sans);position:relative}
+.pg .btn .glow{position:absolute;inset:-6px;border-radius:16px;box-shadow:0 0 0 3px var(--tk-accent),0 0 30px rgba(198,243,107,.7);opacity:0}
+.pg .field{margin:36px 0 8px;height:72px;border:2px solid #d9d8d2;border-radius:14px;display:flex;align-items:center;padding:0 22px;font:600 34px var(--tk-sans)}
 .pg .field .ph{color:#b4b3ad;font-weight:500}
-.pg .caret{display:inline-block;width:3px;height:34px;background:var(--tk-ink);margin-left:2px;opacity:0}
-.pg .meta{color:#7a7b82;font-size:17px;margin-bottom:22px}
+.pg .caret{display:inline-block;width:3px;height:38px;background:#17181d;margin-left:2px;opacity:0}
+.pg .meta{color:#7a7b82;font-size:18px;margin-bottom:26px}
 .pg .meta b{color:#26272d}
-.pg .sum{font-size:22px;line-height:1.55;max-width:1150px;margin-bottom:24px;min-height:68px}
-.pg .cols{display:flex;gap:24px}
-.pg .col{flex:1;border:1px solid #e6e5df;border-radius:16px;padding:18px 22px}
-.pg .col h4{font:700 14px var(--tk-sans);letter-spacing:.08em;text-transform:uppercase;color:#7a7b82;margin:0 0 10px}
-.pg .col p{margin:0 0 8px;font-size:19px}
-.tag{display:inline-block;font:600 13px var(--tk-sans);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px}
+.pg .sum{font-size:24px;line-height:1.55;max-width:1250px;margin-bottom:28px;min-height:76px}
+.pg .cols{display:flex;gap:28px}
+.pg .col{flex:1;border:1px solid #e6e5df;border-radius:16px;padding:20px 24px}
+.pg .col h4{font:700 15px var(--tk-sans);letter-spacing:.08em;text-transform:uppercase;color:#7a7b82;margin:0 0 12px}
+.pg .col p{margin:0 0 10px;font-size:21px}
+.tag{display:inline-block;font:600 14px var(--tk-sans);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px}
 .tag.n{background:#e9f8cf;color:#3f6212}.tag.f{background:#e8eefc;color:#1e3a8a}
 
-#toast{position:absolute;left:1220px;top:905px;padding:18px 26px;border-radius:16px;background:var(--tk-ink);color:#fff;
-  font:500 20px var(--tk-sans);display:flex;gap:14px;align-items:center;z-index:20;box-shadow:0 30px 80px rgba(0,0,0,.22)}
-#toast b{width:26px;height:26px;border-radius:50%;background:var(--tk-accent);color:var(--tk-ink);display:grid;place-items:center;font-size:16px}
-
-#end{position:absolute;inset:0;z-index:51;display:flex;flex-direction:column;align-items:center;justify-content:center;visibility:hidden;color:var(--tk-ink)}
-#end .lock{display:flex;align-items:center;gap:30px}
-#end .logo{width:112px;height:112px;border-radius:30px}
-#end .logo i{width:50px;height:50px;border-radius:14px}
-#end .name{font:600 140px/1 var(--tk-display);letter-spacing:-.045em}
-#end .tagline{margin-top:40px;font:500 54px var(--tk-display);letter-spacing:-.03em;color:#55565c}
-#end .sm{margin-top:40px;font:500 26px var(--tk-sans);color:rgba(23,24,29,.55)}
+#end{position:absolute;inset:0;z-index:4;display:flex;flex-direction:column;align-items:center;justify-content:center;visibility:hidden;color:#f2f2f0}
+#end .logo{width:120px;height:120px;border-radius:32px;background:#17181d;box-shadow:0 0 0 1px rgba(255,255,255,.18),0 0 80px rgba(198,243,107,.25)}
+#end .logo i{width:54px;height:54px;border-radius:14px}
+#end .name{margin-top:44px;font:600 160px/1 var(--tk-display);letter-spacing:-.045em}
+#end .tagline{margin-top:34px;font:500 54px var(--tk-display);letter-spacing:-.025em;color:#8d8e94}
+#end .sm{margin-top:40px;font:500 26px var(--tk-sans);color:#5d5e64}
 </style>
 </head>
 <body>
-<div class="tk-stage">
+<div class="tk-stage dark">
+  <div id="spot"></div>
   <div class="tk-world">
-    <div class="tk-terminal" id="term" data-title="~/acme-app"><div class="tk-term-body"></div></div>
-
     <div class="tk-browser" id="site" data-url="patchpost.example/acme-app/releases/new">
       <div class="pg">
-        <div class="top-row"><span class="logo"><i></i></span>Patchpost<span class="pill">Draft</span><span class="btn" id="publish"><span id="pubA">Publish</span><span id="pubB" style="display:none">Published ✓</span></span></div>
+        <div class="top-row"><span class="logo"><i></i></span>Patchpost<span class="pill">Draft</span><span class="btn" id="publish"><i class="glow" id="glow"></i><span id="pubA">Publish</span><span id="pubB" style="display:none">Published ✓</span></span></div>
         <div class="field" id="field"><span id="ttl"></span><i class="caret" id="caret"></i><span class="ph" id="ph">Release title</span></div>
-        <div class="meta"><b>v2.4.0</b> · <span id="ncommits">0</span> commits since v2.3.0 · 3 features, 5 fixes</div>
+        <div class="meta"><b>v2.4.0</b> · <span id="ncommits">48</span> commits since v2.3.0 · 3 features, 5 fixes</div>
         <div class="sum" id="sum">This release makes sync <span class="tk-marker" id="mk">twice as fast</span> and keeps your work safe when you go offline. Conflicts now resolve on their own in most cases.</div>
         <div class="cols">
           <div class="col"><h4>New</h4><p><span class="tag n">sync</span>Offline mode with automatic catch-up</p><p><span class="tag n">sync</span>Delta uploads, 2× faster on large projects</p><p><span class="tag n">ui</span>Keyboard shortcuts for every panel</p></div>
           <div class="col"><h4>Fixed</h4><p><span class="tag f">sync</span>Duplicate files after a reconnect</p><p><span class="tag f">auth</span>Session expiring during uploads</p><p><span class="tag f">ui</span>3 more small fixes</p></div>
         </div>
       </div>
+      <div id="sheen"></div><div id="rim"></div>
     </div>
-    <div id="toast"><b>✓</b>Published to the changelog</div>
   </div>
+  <div id="vig"></div>
 
   <div class="tk-hud">
-    <div class="tk-caption lg center mid" id="c1"><span class="txt">48 commits shipped.</span></div>
-    <div class="tk-caption lg center mid" id="c2"><span class="txt">Release notes, written for you.</span></div>
-    <div class="tk-caption center top" id="c3"><span class="txt">One command.</span></div>
-    <div class="tk-caption center top" id="c4"><span class="txt">A draft from your commits.</span></div>
-    <div class="tk-caption center top" id="c5"><span class="txt">Then publish.</span></div>
+    <div id="black"></div>
+    <div class="tk-caption xl center mid" id="c1"><span class="txt">Release notes.</span></div>
+    <div class="tk-caption xl center mid" id="c2"><span class="txt">From your commits.</span></div>
+    <div class="tk-caption xl center mid" id="c3"><span class="txt">One click.</span></div>
     <div id="end">
-      <div class="lock"><span class="logo" id="endlogo"><i></i></span><div class="name" id="endname"><span class="txt">Patchpost</span></div></div>
+      <span class="logo" id="endlogo"><i></i></span>
+      <div class="name" id="endname"><span class="txt">Patchpost</span></div>
       <div class="tagline" id="endtag"><span class="txt">Release notes from your commits.</span></div>
       <div class="sm" id="endsm">npx patchpost · free for open source</div>
     </div>
@@ -94,67 +102,86 @@
 </div>
 
 <script>
-// style 'keynote' sets the defaults: captions rise and fade, expo camera, slow appear, fade wipe,
-// no grain, and the 'air' score at 72 bpm resolving for the last 5.5 s
-const reel = Trailerkit.create({ style: 'keynote', duration: 31 });
-const { tl, sfx, camera, cursor, caption, title, type, blink, pop, appear, vanish, press, marker, stream, count, terminal, wipe, rect } = reel;
-reel.backdrop();
+// style 'keynote': captions rise and fade, expo camera, effects at 55%, the 'air' score at 72 bpm
+const END = 26.4;
+const reel = Trailerkit.create({ style: 'keynote', duration: 33,
+  score: { bpm: 72, key: 'F', sections: [{ at: 0, mood: 'air' }, { at: END, mood: 'resolve' }] } });
+const { tl, sfx, camera, cursor, caption, title, type, blink, press, marker, stream, rect } = reel;
+
+// the window turns slowly toward camera for the whole film (an orbit), from angled to nearly flat
+const TURN = { at: 4, dur: END - 4, from: { rotationY: -20, rotationX: 9 }, to: { rotationY: -4, rotationX: 2 } };
+const turnEase = gsap.parseEase('sine.inOut');
+const poseAt = (t) => { const p = turnEase(Math.min(1, Math.max(0, (t - TURN.at) / TURN.dur)));
+  return { rotationY: TURN.from.rotationY + (TURN.to.rotationY - TURN.from.rotationY) * p, rotationX: TURN.from.rotationX + (TURN.to.rotationX - TURN.from.rotationX) * p }; };
+// where a detail is on screen at time t (measured with the window in its pose at t)
+const at = (t, sel) => { gsap.set('#site', poseAt(t)); const r = rect(sel); gsap.set('#site', poseAt(0)); return r; };
+
+gsap.set('#site', { transformPerspective: 2600, transformOrigin: '50% 50%', scale: 0.86, ...poseAt(0) });
 
 reel.start(() => {
-  /* 0–8 hook: one quiet line of tension, then the change, alone on paper */
-  caption('#c1', 0.6, 3.5);
-  caption('#c2', 4.2, 7.6);
-  sfx('swell', 3.6, { dur: 3.5 });
+  const black = (t, to, dur = 0.9) => tl.to('#black', { opacity: to, duration: dur, ease: 'sine.inOut' }, t);
+  tl.to('#site', { ...TURN.to, duration: TURN.dur, ease: 'sine.inOut' }, TURN.at);
 
-  /* 8–14 one command: the terminal floats in under the line */
-  caption('#c3', 8.2, 13.2);
-  appear('#term', 8.0, { sound: 'whoosh' });
+  /* 0–4 hook: one line alone on black */
+  caption('#c1', 0.5, 3.3);
+  sfx('swell', 2.2, { dur: 3 });
+
+  /* 4–10 the product rises out of the dark, light runs across its glass, the title writes itself */
   camera.set({ x: 960, y: 560 }, { zoom: 1 });
-  camera.move(8.0, 6.0, { x: 960, y: 580 }, { zoom: 1.06, ease: 'sine.inOut' });
-  const sh = terminal('#term');
-  const typed = sh.cmd(9.2, 'npx patchpost', { dur: 0.9 });
-  sh.out(typed + 0.5, [
-    '<span class="tk-dim">Reading commits since v2.3.0…</span>',
-    '<span class="tk-ok">✓</span> 48 commits, 6 authors',
-    '<span class="tk-ok">✓</span> Grouped into 3 features and 5 fixes',
-  ], { stagger: 0.55 });
-  vanish('#term', 13.3, { y: -30, dur: 0.8 });
+  black(4.0, 0, 1.4);
+  tl.fromTo('#site', { y: 140, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 2.4, ease: 'expo.out', immediateRender: false }, 4.0);
+  sfx('whoosh', 4.0, { dur: 1.6 });
+  tl.fromTo('#sheen', { xPercent: -110 }, { xPercent: 110, duration: 2.6, ease: 'sine.inOut', immediateRender: false }, 4.8);
+  camera.move(4.0, 6.0, { x: 960, y: 530 }, { zoom: 1.07, ease: 'sine.inOut' });
+  tl.set('#field', { borderColor: '#17181d' }, 6.4);
+  tl.set('#caret', { opacity: 1 }, 6.4);
+  const titled = type('#ttl', 'Faster sync and offline mode', 6.6, { dur: 1.7 });
+  tl.set('#ph', { display: 'none' }, 6.6);
+  blink('#caret', titled, 26);
+  stream('#sum', 8.4, 1.4);
 
-  /* 14–21 the draft, floating */
-  caption('#c4', 14.4, 20.3);
-  appear('#site', 14.0, { sound: 'whoosh' });
-  camera.move(14.0, 1.6, { x: 960, y: 590 }, { zoom: 1, ease: 'expo.inOut' });
-  camera.move(15.6, 5.4, { x: 960, y: 610 }, { zoom: 1.05, ease: 'sine.inOut' });
-  count('#ncommits', 15.0, 1.2, 0, 48);
-  tl.set('#field', { borderColor: '#17181d' }, 15.3);
-  tl.set('#caret', { opacity: 1 }, 15.3);
-  const titled = type('#ttl', 'Faster sync and offline mode', 15.5, { dur: 1.6, hide: '#ph' });
-  blink('#caret', titled, 18.0);
-  stream('#sum', 17.2, 1.6);
-  marker('#mk', 19.0);
+  /* 10–13.5 a line alone */
+  black(9.8, 1);
+  caption('#c2', 10.5, 13.0);
 
-  /* 21–25.5 publish: one click, a quiet toast */
-  caption('#c5', 21.1, 24.8);
-  cursor.place(0, { x: 1700, y: 860 });
-  cursor.show(21.0);
-  cursor.move(21.1, 1.0, '#publish');
-  cursor.click(22.3, '#publish');
-  press('#publish', 22.3, { sound: false });
-  tl.set('#pubA', { display: 'none' }, 22.45);
-  tl.set('#pubB', { display: 'inline' }, 22.45);
-  pop('#toast', 22.6);
-  sfx('rise', 22.6);
-  cursor.hide(23.2);
+  /* 13.5–19 macro: the summary, close enough to read, drifting past "twice as fast" */
+  const mk = at(14, '#mk'), mk2 = at(19, '#mk');
+  camera.move(13.2, 0.01, { x: mk.cx - 120, y: mk.cy + 10 }, { zoom: 2.5 });
+  black(13.5, 0, 1.2);
+  camera.move(13.5, 5.5, { x: mk2.cx + 140, y: mk2.cy + 20 }, { zoom: 2.7, ease: 'sine.inOut' });
+  marker('#mk', 14.9);
+  tl.fromTo('#sheen', { xPercent: -110 }, { xPercent: 110, duration: 3, ease: 'sine.inOut', immediateRender: false }, 15.0);
 
-  /* 25.4–31 fade through paper to the name */
-  wipe(25.4);
-  tl.set('#end', { visibility: 'visible' }, 26.2);
-  tl.fromTo('#endlogo', { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 1.2, ease: 'expo.out', immediateRender: false }, 26.3);
-  title('#endname', 26.4);
-  title('#endtag', 27.5);
-  appear('#endsm', 28.5, { y: 20 });
-  tl.fromTo('#end', { scale: 1 }, { scale: 1.03, duration: 5, ease: 'sine.inOut', immediateRender: false }, 26.2);
-  sfx('chime', 26.4);
+  /* 19–22 a line alone */
+  black(18.8, 1);
+  caption('#c3', 19.5, 21.9);
+
+  /* 22–26.4 macro: the Publish button, one slow click */
+  const pb = at(22.4, '#publish'), pb2 = at(26.4, '#publish');
+  camera.move(22.0, 0.01, { x: pb.cx - 220, y: pb.cy + 70 }, { zoom: 2.4 });
+  black(22.3, 0, 1.2);
+  camera.move(22.3, 4.1, { x: pb2.cx - 120, y: pb2.cy + 40 }, { zoom: 2.6, ease: 'sine.inOut' });
+  const ck = at(24.1, '#publish');
+  cursor.place(0, { x: ck.cx - 300, y: ck.cy + 170 });
+  cursor.show(22.8);
+  cursor.move(22.9, 1.1, { x: ck.cx, y: ck.cy });
+  cursor.click(24.1, { x: ck.cx, y: ck.cy });
+  press('#publish', 24.1, { sound: false });
+  tl.set('#pubA', { display: 'none' }, 24.25);
+  tl.set('#pubB', { display: 'inline' }, 24.25);
+  tl.fromTo('#glow', { opacity: 0 }, { opacity: 1, duration: 0.5, ease: 'sine.out', yoyo: true, repeat: 1, immediateRender: false }, 24.25);
+  sfx('rise', 24.3);
+  cursor.hide(25.0);
+
+  /* 26.4–33 to black, then the name */
+  black(26.4, 1, 1.0);
+  tl.set('#end', { visibility: 'visible' }, 27.2);
+  tl.fromTo('#endlogo', { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 1.4, ease: 'expo.out', immediateRender: false }, 27.3);
+  title('#endname', 27.5);
+  title('#endtag', 28.8);
+  tl.fromTo('#endsm', { opacity: 0 }, { opacity: 1, duration: 1.2, ease: 'sine.out', immediateRender: false }, 30.0);
+  tl.fromTo('#end', { scale: 1 }, { scale: 1.03, duration: 5.8, ease: 'sine.inOut', immediateRender: false }, 27.2);
+  sfx('chime', 27.5);
 });
 </script>
 </body>
