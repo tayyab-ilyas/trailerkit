@@ -10,6 +10,20 @@ Run after every `snap --storyboard`. Look at the contact sheet image itself, not
 - [ ] No blank or near-blank frame outside the hook (empty windows, a panel that hasn't appeared yet, an area waiting for streamed text).
 - [ ] The UI looks like the product: right colours, fonts, copy, spacing. No placeholder text, no "Lorem", no broken layout.
 
+## Not a slideshow
+
+These checks are adapted from the [bang-motion](https://github.com/bangtutorial/bang-motion) skill (MIT). A video that passes everything above can still feel like a deck played on autoplay; these catch it.
+
+- [ ] Pause on any cell: could it be a slide in a company deck as it is? Then rework the beat.
+- [ ] At most two levels of text in a frame: one line, plus at most one small label. An eyebrow + title + body is a slide. Text inside the product's UI doesn't count; it reads as a picture.
+- [ ] No beat is a panel fading in over the last one. Every change of scene is carried by something: the camera moves, an object passes the lens, the UI opens or closes, a split line crosses, a cut lands on the beat.
+- [ ] The backdrop moves in every beat and has at least two layers (a gradient or light that drifts, plus grain or texture); it is never one flat colour. A change of ground colour has a visible trigger.
+- [ ] The camera changes shot size on what tells the story: it closes in (1.4–2.2) on the important click or field, then pulls back to the result. Not on every click, and never a whip that shows the edge of the stage.
+- [ ] Two captions in a row differ in size, entry direction or position.
+- [ ] Captions enter slower than they leave (in 0.7–1.3 s, out 0.35–0.55 s).
+- [ ] The transitions vary: not one transition at every cut. The most expensive effect is used once, for one special moment.
+- [ ] No text below 30 px on the 1080 stage, except inside the product's UI.
+
 ## Beat start, middle, end
 
 - [ ] **Start**: the previous beat has cleared or is clearing; the camera is already heading to this beat's subject.

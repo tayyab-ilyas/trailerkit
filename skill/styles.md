@@ -6,11 +6,13 @@ The style changes the direction, never the product. Every style still uses the p
 
 | Style | Feels like | Length | Beats | Music |
 | --- | --- | --- | --- | --- |
-| `classic` | A friendly product demo: captions over the real UI | 20–35 s | 2.5–5 s | 96 bpm, `tense` → `lift` → `resolve` |
-| `keynote` | A calm product film: big quiet type, lots of space | 25–40 s | 3.5–6 s | 72 bpm, `air` → `resolve` |
-| `pitch` | A demo-day pitch: plain, direct, problem → proof | 30–45 s | 3–6 s | 100 bpm `lift` low under the voice of the captions, or `none` |
-| `hype` | A trailer: fast cuts on the beat, kinetic type | 15–25 s | 1–2.5 s | 124 bpm, `build` → `drive` → `resolve` |
-| `studio` | A motion designer's promo: 3D type, tilted UI, graphic transitions | 30–50 s | 2–5 s | 120 bpm, `build` → `drive` → `resolve` |
+| `classic` | A friendly product demo: captions over the real UI | 20–35 s | 2.5–5 s | `pop`, 96 bpm, `tense` → `lift` → `resolve` |
+| `keynote` | A calm product film: big quiet type, lots of space | 25–40 s | 3.5–6 s | `cinematic`, 72 bpm, `air` → `resolve` |
+| `pitch` | A demo-day pitch: plain, direct, problem → proof | 30–45 s | 3–6 s | `lofi`, 100 bpm `lift` low under the voice of the captions, or `none` |
+| `hype` | A trailer: fast cuts on the beat, kinetic type | 15–25 s | 1–2.5 s | `trap`, 124 bpm, `build` → `drive` → `resolve` |
+| `studio` | A motion designer's promo: 3D type, tilted UI, graphic transitions | 30–50 s | 2–5 s | `garage`, 120 bpm, `build` → `drive` → `resolve` |
+
+Each style also sets the score's genre, the band that plays its moods (`pop`, `cinematic`, `lofi`, `trap`, `garage`), so the five styles sound different as well as look different. `score: { genre }` overrides it; see [components.md](components.md#score).
 
 ## Choosing
 
@@ -38,7 +40,7 @@ Calm, confident, expensive. Each frame holds one thing, and the product is the h
 - **Motion:** UI enters with `appear` (1.2 s, `expo.out`). Show one interaction at a time. The cursor is optional; if you use it, it moves slowly (0.9–1.2 s).
 - **Transitions:** `wipe(at)` fades through the paper colour. Between screens, cross-fade or move the camera instead of cutting.
 - **End card:** the name alone, large, with the tagline appearing a beat later. The small "how to get it" line is optional. Hold it 4 s or more. Sound: `chime` (the style plays effects at 55%).
-- **Music:** `score: { bpm: 72, sections: [{ at: 0, mood: 'air' }, { at: END, mood: 'resolve' }] }`. No `tense`, `build` or `drive`.
+- **Music:** `score: { bpm: 72, sections: [{ at: 0, mood: 'air' }, { at: END, mood: 'resolve' }] }`, played by the `cinematic` genre (felt piano, string swells, no drums). No `tense`, `build` or `drive`.
 
 ## pitch
 
@@ -53,7 +55,7 @@ A founder explaining the product in thirty seconds: no tricks, every frame earns
 - **Motion:** brisk and functional. `appear` is a near-cut (0.2 s). Typing and clicks play at normal speed so the demo reads as real.
 - **Transitions:** hard cuts between chapters, and `wipe(at)` cuts to the end card on paper.
 - **End card:** the `GET IT` eyebrow, the name, the install command or URL in mono, and an optional one-line "who it's for".
-- **Music:** low, or `none`. With music: `lift` only, then `resolve`. Pass `music: { gain: 0.6 }` to keep it under the captions.
+- **Music:** low, or `none`. With music: `lift` only, then `resolve`, played by the `lofi` genre (swung boom-bap, Rhodes chords, vinyl crackle). Pass `music: { gain: 0.6 }` to keep it under the captions.
 
 ## hype
 
@@ -69,7 +71,7 @@ A trailer: it moves on the beat and lands every cut on a drum hit.
 - **Transitions:** cut on the beat; `wipe(at)` closes the accent in from the middle (the default for this style) for the end card, one beat before the `resolve` section.
 - **Restraint still applies:** no glitch, RGB split, shake or spins. Flashes and accent hits stay under the photosensitivity limit (WCAG 2.3.1): at most 3 in any second, never a continuous strobe. Energy comes from timing, not effects.
 - **End card:** the name slams in on the downbeat of `resolve`, the tagline lands a beat later, and the install line a bar after that. Hold it 3 s or more.
-- **Music:** `score: { bpm: 124, sections: [{ at: 0, mood: 'build' }, { at: bar(2), mood: 'drive' }, { at: END, mood: 'resolve' }] }`.
+- **Music:** `score: { bpm: 124, sections: [{ at: 0, mood: 'build' }, { at: bar(2), mood: 'drive' }, { at: END, mood: 'resolve' }] }`, played by the `trap` genre (808s, half-time snare, hi-hat rolls); land the biggest word on the drop after `build`'s half-beat of silence.
 
 ## studio
 
@@ -85,7 +87,7 @@ A motion designer's promo, like the ones made in After Effects: bold graphic sce
 - **Transitions:** every scene change is a designed transition on a bar line: `fx.stairs` (staircase in accent, white and the second colour), `fx.dots` (halftone dots close and open, from the point of interest) or `fx.burst` (speedlines into a type scene). Swap scenes at the returned `mid`. Use each kind at least once, and never the same kind twice in a row.
 - **Restraint:** no glitch, RGB split, shake or strobing. The design does the work.
 - **End card:** a `fx.dots` transition from the last thing touched, then the logo, the extruded name with `fx.swing` among cubes, and the install command or URL in an `fx.pill`. Hold it 3.5 s or more. Sound: `chime`.
-- **Music:** `score: { bpm: 120, sections: [{ at: 0, mood: 'build' }, { at: bar(2), mood: 'drive' }, { at: END_CARD, mood: 'resolve' }] }`. The title drops on the `drive`.
+- **Music:** `score: { bpm: 120, sections: [{ at: 0, mood: 'build' }, { at: bar(2), mood: 'drive' }, { at: END_CARD, mood: 'resolve' }] }`, played by the `garage` genre (2-step shuffle, organ stabs, chopped vocals). The title drops on the `drive`.
 
 ## Storyboard
 
