@@ -38,6 +38,9 @@
       wipe: 'cut', breathe: 0, grain: 0, bpm: 100, mood: 'lift', fx: 0.9 },
     hype: { caption: { enter: 'slam', exit: 'cut', pocket: false }, ease: 'expo.inOut', appear: { y: 0, scale: 0.86, dur: 0.35, ease: 'expo.out' },
       wipe: 'slam', breathe: 0.01, grain: 0.09, bpm: 124, mood: 'drive', fx: 1 },
+    // studio: a motion-designer promo; its blocks (stairs, burst, halftone, orbit, tilt, ...) are in fx.js
+    studio: { caption: { enter: 'rise', exit: 'cut', pocket: false }, ease: 'expo.inOut', appear: { y: 0, scale: 0.92, dur: 0.5, ease: 'expo.out' },
+      wipe: 'slam', breathe: 0.008, grain: 0.05, bpm: 120, mood: 'drive', fx: 1 },
   };
 
   function create(opts = {}) {

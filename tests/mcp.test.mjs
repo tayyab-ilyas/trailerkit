@@ -128,7 +128,7 @@ test('check_storyboard applies the style\'s lengths', async () => {
   const out = textOf(await client.callTool({ name: 'check_storyboard', arguments: { storyboard: hype } }));
   for (const w of [/lasts 6s \(hype beats run 0\.9-4s\)/, /6 words \(hype: at most 4\)/, /the video is 12s \(hype videos run 15-25s\)/]) assert.match(out, w);
   const bad = textOf(await client.callTool({ name: 'check_storyboard', arguments: { storyboard: sb('cinematic', [{ at: 0, end: 25, role: 'moment', mood: 'air', shows: 'x' }]) } }));
-  assert.match(bad, /style "cinematic" is not one of classic, keynote, pitch, hype/);
+  assert.match(bad, /style "cinematic" is not one of classic, keynote, pitch, hype, studio/);
   assert.doesNotMatch(bad, /mood should be/, 'air is a mood');
 });
 
