@@ -74,6 +74,8 @@ Both files are classic scripts, not modules, so the page also works when opened 
 | Score | 96 bpm, `lift` | 72 bpm, `air` | 100 bpm, `lift` | 124 bpm, `drive` |
 | Effects level | 100% | 55% | 90% | 100% |
 
+`studio` uses captions `rise` / `cut` (800, `plate` over UI), `expo.inOut`, `appear` scale 0.92 in 0.5 s, `wipe` `slam`, grain 0.05, breathe 0.008, 120 bpm `drive`, effects 100%; its transitions and 3D blocks come from `fx.js` (below).
+
 `Trailerkit.STYLES` lists the names; `reel.style` is the page's style.
 
 ## Text
@@ -139,6 +141,33 @@ Show them with `pop('#keys', at)` just before the shortcut's effect, and `vanish
 | --- | --- |
 | `wipe(at, {kind, color, dur})` | Covers the screen to cut to the end card. `kind`: `sweep` (the accent sweeps across), `fade` (through the paper colour), `cut` (paper, instantly), `slam` (the accent closes in from the middle); defaults to the style's. |
 | `backdrop({grain})` | Two slow light pools and moving film grain behind everything. |
+
+## Studio effects
+
+`runtime/fx.js` and `fx.css` add the motion-design blocks the `studio` style uses. They work in any style. Load them after the core and install them on the reel:
+
+```html
+<link rel="stylesheet" href="trailerkit/runtime/fx.css">
+<script src="trailerkit/runtime/fx.js"></script>
+<script> const reel = Trailerkit.create({ style: 'studio', duration: 34 }); const fx = TrailerkitFX.install(reel); </script>
+```
+
+| Call | What it does |
+| --- | --- |
+| `fx.typeline(target, text, at, out, {cps, lead})` | Types a headline into the target's `.txt` with a thick bar cursor that blinks before and after; hides it at `out`. Returns when typing ends. |
+| `fx.stairs(at, {dur, steps, dir, colors})` | Staircase wipe: bands with stepped edges cross the screen in the accent, white and `--tk-second`. `dir: -1` runs left to right. Returns `{ mid, end }`: swap scenes at `mid`. |
+| `fx.dots(at, {x, y, size, color, dur})` | Halftone transition: dots grow from (x, y) until they cover the screen, then shrink away to reveal. Returns `{ mid, end }`. |
+| `fx.burst(at, {x, y, rays, color, bg, dur})` | Speedlines fly out from a point over an optional flash of `bg`. |
+| `fx.tilt(target, at, dur, from, to, {ease, persp})` | Turns an element in 3D between poses `{ rx, ry, rz, z, x, y, scale }` (degrees, px). |
+| `fx.orbit(target, at, dur, {color, turns, tilt, pad})` | Two glowing streaks orbit the element on a tilted ellipse. Drawn in the world, so the camera carries it. |
+| `fx.extrude(target, {depth, side, glow})` | Makes text a solid 3D block with stacked offset layers in `side` (default `--tk-second`). |
+| `fx.swing(target, at, {dur, ry, rx, z})` | The element swings in from a 3D angle and settles (use on extruded titles). |
+| `fx.cubes(container, {n, seed, colors, size})` | Floating, turning 3D cubes in the brand colours near the container's edges. |
+| `fx.tiles(target, at, {stagger})` | Each character snaps in inside its own accent box, like a decoded string. |
+| `fx.pill(target, at)` | A rounded chip opens from its centre: a tagline, a URL, an install command. |
+| `fx.halftone({fade})` | A dotted gradient field in `--tk-second` behind the stage. `fade: 'dark'` for product scenes. Or add `<div class="tkfx-halftone">` (or `tkfx-halftone dark`) inside a scene. |
+
+Theme: `--tk-second` (the second brand colour) and `--tk-glow` (the light ring). Under `tk-style-studio`, `.tk-marker` is a solid accent bar with dark text. When scenes are full-frame layers, switch them with `opacity`, not `visibility`: `fx.tiles` and `fx.swing` make their own element visible, which shows through a hidden parent.
 
 ## Theme
 
