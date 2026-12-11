@@ -5,38 +5,61 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Patchpost launch video, keynote style (trailerkit)</title>
 <!--
-  The starter's fictional product, Patchpost, in the keynote style: a product film. A near-black
-  stage, the window as a lit object (angled, rim-lit, slowly turning toward camera), huge quiet lines
-  alone on black between shots, and macro close-ups of single details instead of the whole window.
+  The starter's fictional product, Patchpost, in the keynote style: a product macro film.
+  Dark, then one light, then the world: the Patchpost window is a lit object seen one detail at a
+  time (commit count, title, summary, sorted changes, Publish) with rack focus, a slow turn and a
+  light that wanders over it. It is seen whole only near the end; then it turns edge-on into light
+  and the wordmark shrinks out of blur.
   Render: node bin/trailerkit.mjs render examples/styles/keynote/index.html --out out/styles/keynote.mp4
 -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Instrument+Sans:wght@500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../../../runtime/trailerkit.css">
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
 <script src="../../../runtime/trailerkit.js"></script>
 <style>
-.tk-stage{--tk-ink:#f2f2f0;--tk-paper:#050507;--tk-accent:#c6f36b;--tk-mark:rgba(198,243,107,.75);
-  --tk-sans:"Inter",system-ui,sans-serif;--tk-display:"Inter",system-ui,sans-serif;background:#050507}
+/* palette: Patchpost's lime (#c6f36b) and ink (#17181d) from its logo; the stage is a near-black
+   derived from the ink, cooled. Display face: Instrument Sans (sibling of Patchpost's Instrument
+   Serif wordmark face); the product UI keeps Inter. */
+.tk-stage{--tk-ink:#f2f1ec;--tk-paper:#06070a;--tk-accent:#c6f36b;--tk-mark:rgba(198,243,107,.8);
+  --tk-sans:"Inter",system-ui,sans-serif;--tk-display:"Instrument Sans","Inter",system-ui,sans-serif;background:#06070a}
 
-/* the light: a soft spot from above behind the product, and a vignette in front of it */
-#spot{position:absolute;inset:0;pointer-events:none;
-  background:radial-gradient(ellipse 58% 52% at 50% 40%,rgba(120,132,170,.26),rgba(40,44,60,.08) 55%,transparent 75%)}
-#vig{position:absolute;inset:0;pointer-events:none;z-index:1;
-  background:radial-gradient(ellipse 75% 70% at 50% 48%,transparent 50%,rgba(3,3,5,.82) 100%)}
-/* black between shots: the lines sit alone on it */
-#black{position:absolute;inset:0;background:#050507;z-index:2}
-.tk-caption{z-index:3;color:#f2f2f0}
-.mid{top:425px}
+/* surface, back to front: base gradient, a wandering spotlight, a soft light sweep per segment
+   (behind the object), vignette, live grain on top of everything */
+#base{position:absolute;inset:0;background:linear-gradient(180deg,#0b0d12 0%,#06070a 55%,#0a0b0f 100%)}
+#spot{position:absolute;inset:-10%;pointer-events:none;opacity:0;
+  background:radial-gradient(42% 46% at var(--sx,50%) var(--sy,40%),rgba(150,160,195,.30),rgba(60,66,90,.10) 50%,transparent 72%)}
+#bgsweep{position:absolute;top:-30%;left:0;width:900px;height:160%;pointer-events:none;opacity:0;transform:rotate(14deg);
+  background:linear-gradient(90deg,transparent,rgba(198,243,107,.07) 40%,rgba(230,236,255,.10) 50%,transparent)}
+#vig{position:absolute;inset:0;pointer-events:none;z-index:1;background:radial-gradient(ellipse 72% 68% at 50% 48%,transparent 48%,rgba(2,3,5,.86) 100%)}
+#grain{position:absolute;inset:-60px;pointer-events:none;z-index:70;filter:url(#grainf);opacity:.16;mix-blend-mode:overlay}
+/* opener: one point of light */
+#point{position:absolute;left:930px;top:510px;width:60px;height:60px;border-radius:50%;opacity:0;z-index:2;pointer-events:none;
+  background:radial-gradient(circle,rgba(255,255,245,1),rgba(198,243,107,.55) 35%,transparent 70%)}
+/* the light that passes over the lens once, as a transition */
+#lens{position:absolute;top:-40%;left:0;width:1100px;height:180%;opacity:0;z-index:5;pointer-events:none;mix-blend-mode:screen;transform:rotate(18deg);
+  background:linear-gradient(90deg,transparent,rgba(240,245,255,.20) 35%,rgba(255,255,255,.55) 50%,rgba(198,243,107,.18) 62%,transparent)}
+/* the window turning edge-on leaves a line of light */
+#streak{position:absolute;left:955px;top:120px;width:10px;height:840px;opacity:0;z-index:4;border-radius:5px;
+  background:linear-gradient(180deg,transparent,rgba(255,255,255,.95) 30%,rgba(198,243,107,.9) 70%,transparent);box-shadow:0 0 60px 18px rgba(198,243,107,.35)}
 
-/* the product, lit: angled by the script, rim light on the edges, a long shadow into the dark */
+/* lines: sentence case, no full stops, white with a soft drop shadow (no glow) */
+.tk-caption{z-index:6;color:#f2f1ec;font-weight:500;text-shadow:0 4px 28px rgba(0,0,0,.55)}
+#c1{left:80px;top:500px}
+#c2{left:300px;top:140px}
+#c3{left:70px;top:720px}
+#c4{left:1236px;top:470px}
+#c6{left:50%;top:880px;transform:translateX(-50%)}
+
+/* the product, lit: rim light, a long shadow into the dark, a sheen on its glass */
 #site{left:190px;top:110px;width:1540px;height:860px;border-radius:26px;
-  box-shadow:0 0 0 1px rgba(255,255,255,.22),0 -2px 40px rgba(170,190,255,.10),0 0 120px rgba(140,160,255,.10),0 100px 200px rgba(0,0,0,.9)}
+  box-shadow:0 0 0 1px rgba(255,255,255,.22),0 -2px 40px rgba(170,190,255,.10),0 0 140px rgba(140,160,255,.10),0 110px 220px rgba(0,0,0,.92)}
 #sheen{position:absolute;inset:0;z-index:30;pointer-events:none;
-  background:linear-gradient(105deg,transparent 38%,rgba(255,255,255,.22) 48%,rgba(255,255,255,.06) 55%,transparent 64%)}
-#rim{position:absolute;inset:0;z-index:31;pointer-events:none;border-radius:26px;
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.9),inset 1px 0 0 rgba(255,255,255,.35)}
+  background:linear-gradient(105deg,transparent 36%,rgba(255,255,255,.22) 47%,rgba(255,255,255,.06) 54%,transparent 64%)}
+#rim{position:absolute;inset:0;z-index:31;pointer-events:none;border-radius:26px;box-shadow:inset 0 1px 0 rgba(255,255,255,.9),inset 1px 0 0 rgba(255,255,255,.35)}
+#flood{position:absolute;left:0;top:0;width:200px;height:200px;margin:-100px 0 0 -100px;border-radius:50%;z-index:29;pointer-events:none;opacity:0;
+  background:radial-gradient(circle,rgba(198,243,107,.85),rgba(198,243,107,.35) 35%,transparent 70%);mix-blend-mode:multiply}
 
 /* Patchpost's own UI, as in examples/starter */
 .pg{padding:44px 72px;font:22px/1.5 var(--tk-sans);color:#26272d}
@@ -45,11 +68,10 @@
 .logo i{width:16px;height:16px;border-radius:4px;background:var(--tk-accent)}
 .pg .pill{margin-left:12px;font:500 16px var(--tk-sans);color:#6b6c73;background:#efeee9;border-radius:999px;padding:5px 14px}
 .pg .btn{margin-left:auto;background:#17181d;color:#fff;border-radius:12px;padding:12px 26px;font:600 20px var(--tk-sans);position:relative}
-.pg .btn .glow{position:absolute;inset:-6px;border-radius:16px;box-shadow:0 0 0 3px var(--tk-accent),0 0 30px rgba(198,243,107,.7);opacity:0}
-.pg .field{margin:36px 0 8px;height:72px;border:2px solid #d9d8d2;border-radius:14px;display:flex;align-items:center;padding:0 22px;font:600 34px var(--tk-sans)}
-.pg .field .ph{color:#b4b3ad;font-weight:500}
-.pg .caret{display:inline-block;width:3px;height:38px;background:#17181d;margin-left:2px;opacity:0}
-.pg .meta{color:#7a7b82;font-size:18px;margin-bottom:26px}
+.pg .btn .glow{position:absolute;inset:-6px;border-radius:16px;box-shadow:0 0 0 3px var(--tk-accent),0 0 34px rgba(198,243,107,.8);opacity:0}
+.pg .field{margin:36px 0 8px;height:72px;border:2px solid #17181d;border-radius:14px;display:flex;align-items:center;padding:0 22px;font:600 34px var(--tk-sans)}
+.pg .caret{display:inline-block;width:3px;height:38px;background:#17181d;margin-left:4px}
+.pg .meta{color:#7a7b82;font-size:18px;margin-bottom:26px;display:inline-block}
 .pg .meta b{color:#26272d}
 .pg .sum{font-size:24px;line-height:1.55;max-width:1250px;margin-bottom:28px;min-height:76px}
 .pg .cols{display:flex;gap:28px}
@@ -59,129 +81,186 @@
 .tag{display:inline-block;font:600 14px var(--tk-sans);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px}
 .tag.n{background:#e9f8cf;color:#3f6212}.tag.f{background:#e8eefc;color:#1e3a8a}
 
-#end{position:absolute;inset:0;z-index:4;display:flex;flex-direction:column;align-items:center;justify-content:center;visibility:hidden;color:#f2f2f0}
-#end .logo{width:120px;height:120px;border-radius:32px;background:#17181d;box-shadow:0 0 0 1px rgba(255,255,255,.18),0 0 80px rgba(198,243,107,.25)}
-#end .logo i{width:54px;height:54px;border-radius:14px}
-#end .name{margin-top:44px;font:600 160px/1 var(--tk-display);letter-spacing:-.045em}
-#end .tagline{margin-top:34px;font:500 54px var(--tk-display);letter-spacing:-.025em;color:#8d8e94}
-#end .sm{margin-top:40px;font:500 26px var(--tk-sans);color:#5d5e64}
+/* closer: the wordmark shrinks out of blur inside faint concentric rings; the tagline arrives word by word */
+#end{position:absolute;inset:0;z-index:8;visibility:hidden;color:#f2f1ec;font-family:var(--tk-display)}
+#end .ring{position:absolute;left:50%;top:46%;border-radius:50%;border:1px solid rgba(198,243,107,.12);transform:translate(-50%,-50%)}
+#wm{position:absolute;left:50%;top:400px;display:flex;align-items:center;gap:34px;transform:translateX(-50%);white-space:nowrap}
+#wm .logo{width:118px;height:118px;border-radius:32px;box-shadow:0 0 0 1px rgba(255,255,255,.18),0 0 90px rgba(198,243,107,.28)}
+#wm .logo i{width:52px;height:52px;border-radius:14px}
+#wm .name{font:600 168px/1 var(--tk-display);letter-spacing:-.04em}
+#tag,#npx{position:absolute;left:0;right:0;top:640px;text-align:center;font:500 56px var(--tk-display);letter-spacing:-.02em;color:#a9aab0}
+#tag span{display:inline-block;margin:0 .14em;opacity:0}
+#npx{font:500 50px "JetBrains Mono",ui-monospace,monospace;color:#c6f36b;opacity:0}
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute"><filter id="grainf" x="0" y="0" width="100%" height="100%">
+  <feTurbulence type="fractalNoise" baseFrequency=".8" numOctaves="3" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter></svg>
 <div class="tk-stage dark">
-  <div id="spot"></div>
+  <div id="base"></div><div id="spot"></div><div id="bgsweep"></div>
   <div class="tk-world">
     <div class="tk-browser" id="site" data-url="patchpost.example/acme-app/releases/new">
       <div class="pg">
         <div class="top-row"><span class="logo"><i></i></span>Patchpost<span class="pill">Draft</span><span class="btn" id="publish"><i class="glow" id="glow"></i><span id="pubA">Publish</span><span id="pubB" style="display:none">Published ✓</span></span></div>
-        <div class="field" id="field"><span id="ttl"></span><i class="caret" id="caret"></i><span class="ph" id="ph">Release title</span></div>
-        <div class="meta"><b>v2.4.0</b> · <span id="ncommits">48</span> commits since v2.3.0 · 3 features, 5 fixes</div>
+        <div class="field" id="field"><span id="ttl"><span class="tw">Faster</span> <span class="tw">sync</span> <span class="tw">and</span> <span class="tw">offline</span> <span class="tw">mode</span></span><i class="caret" id="caret"></i></div>
+        <div class="meta" id="meta"><b>v2.4.0</b> · <span id="ncommits">0</span> commits since v2.3.0 · 3 features, 5 fixes</div>
         <div class="sum" id="sum">This release makes sync <span class="tk-marker" id="mk">twice as fast</span> and keeps your work safe when you go offline. Conflicts now resolve on their own in most cases.</div>
         <div class="cols">
-          <div class="col"><h4>New</h4><p><span class="tag n">sync</span>Offline mode with automatic catch-up</p><p><span class="tag n">sync</span>Delta uploads, 2× faster on large projects</p><p><span class="tag n">ui</span>Keyboard shortcuts for every panel</p></div>
-          <div class="col"><h4>Fixed</h4><p><span class="tag f">sync</span>Duplicate files after a reconnect</p><p><span class="tag f">auth</span>Session expiring during uploads</p><p><span class="tag f">ui</span>3 more small fixes</p></div>
+          <div class="col" id="colnew"><h4>New</h4><p class="it n"><span class="tag n">sync</span>Offline mode with automatic catch-up</p><p class="it n"><span class="tag n">sync</span>Delta uploads, 2× faster on large projects</p><p class="it n"><span class="tag n">ui</span>Keyboard shortcuts for every panel</p></div>
+          <div class="col" id="colfix"><h4>Fixed</h4><p class="it f"><span class="tag f">sync</span>Duplicate files after a reconnect</p><p class="it f"><span class="tag f">auth</span>Session expiring during uploads</p><p class="it f"><span class="tag f">ui</span>3 more small fixes</p></div>
         </div>
       </div>
-      <div id="sheen"></div><div id="rim"></div>
+      <div id="flood"></div><div id="sheen"></div><div id="rim"></div>
     </div>
   </div>
-  <div id="vig"></div>
+  <div id="vig"></div><div id="point"></div><div id="streak"></div><div id="lens"></div>
 
   <div class="tk-hud">
-    <div id="black"></div>
-    <div class="tk-caption xl center mid" id="c1"><span class="txt">Release notes.</span></div>
-    <div class="tk-caption xl center mid" id="c2"><span class="txt">From your commits.</span></div>
-    <div class="tk-caption xl center mid" id="c3"><span class="txt">One click.</span></div>
+    <div class="tk-caption" id="c1"><span class="txt">Every commit, read</span></div>
+    <div class="tk-caption lg" id="c2"><span class="txt">A title that fits</span></div>
+    <div class="tk-caption sm" id="c3"><span class="txt">Written in plain words</span></div>
+    <div class="tk-caption" id="c4"><span class="txt">Sorted by kind</span></div>
+    <div class="tk-caption lg" id="c6"><span class="txt">From commits to changelog</span></div>
     <div id="end">
-      <span class="logo" id="endlogo"><i></i></span>
-      <div class="name" id="endname"><span class="txt">Patchpost</span></div>
-      <div class="tagline" id="endtag"><span class="txt">Release notes from your commits.</span></div>
-      <div class="sm" id="endsm">npx patchpost · free for open source</div>
+      <i class="ring" style="width:760px;height:760px"></i><i class="ring" style="width:1120px;height:1120px"></i><i class="ring" style="width:1500px;height:1500px"></i>
+      <div id="wm"><span class="logo"><i></i></span><span class="name">Patchpost</span></div>
+      <div id="tag"><span>Release</span><span>notes</span><span>from</span><span>your</span><span>commits</span></div>
+      <div id="npx">npx patchpost</div>
     </div>
   </div>
+  <div id="grain"></div>
 </div>
 
 <script>
-// style 'keynote': captions rise and fade, expo camera, effects at 55%, the 'air' score at 72 bpm
-const END = 26.4;
+// style 'keynote': captions rise/fade by default, expo camera, effects at 55%, the 'cinematic' score
+const END = 26.6;
 const reel = Trailerkit.create({ style: 'keynote', duration: 33,
   score: { bpm: 72, key: 'F', sections: [{ at: 0, mood: 'air' }, { at: END, mood: 'resolve' }] } });
-const { tl, sfx, camera, cursor, caption, title, type, blink, press, marker, stream, rect } = reel;
+const { tl, sfx, camera, cursor, caption, press, marker, stream, count, rect, onFrame } = reel;
+const clamp01 = (v) => Math.min(1, Math.max(0, v));
+const sine = gsap.parseEase('sine.inOut'), p2 = gsap.parseEase('power2.inOut'), p3i = gsap.parseEase('power3.in');
 
-// the window turns slowly toward camera for the whole film (an orbit), from angled to nearly flat
-const TURN = { at: 4, dur: END - 4, from: { rotationY: -20, rotationX: 9 }, to: { rotationY: -4, rotationX: 2 } };
-const turnEase = gsap.parseEase('sine.inOut');
-const poseAt = (t) => { const p = turnEase(Math.min(1, Math.max(0, (t - TURN.at) / TURN.dur)));
-  return { rotationY: TURN.from.rotationY + (TURN.to.rotationY - TURN.from.rotationY) * p, rotationX: TURN.from.rotationX + (TURN.to.rotationX - TURN.from.rotationX) * p }; };
-// where a detail is on screen at time t (measured with the window in its pose at t)
-const at = (t, sel) => { gsap.set('#site', poseAt(t)); const r = rect(sel); gsap.set('#site', poseAt(0)); return r; };
-
+// The window's pose is a pure function of t (so the camera can aim at any detail at any time):
+// a slow turn toward camera for the whole film, a swing as the shot moves to Publish, and the
+// turn edge-on that ends it.
+function poseAt(t) {
+  let ry = -17 + 11 * sine(clamp01((t - 1) / 24)), rx = 8 - 5 * sine(clamp01((t - 1) / 24));
+  ry -= 16 * Math.sin(Math.PI * clamp01((t - 17.7) / 1.3));               // swing toward Publish
+  ry -= 84 * p3i(clamp01((t - 26.0) / 0.9));                             // edge-on into light
+  return { rotationY: ry, rotationX: rx };
+}
 gsap.set('#site', { transformPerspective: 2600, transformOrigin: '50% 50%', scale: 0.86, ...poseAt(0) });
+onFrame((t) => {
+  gsap.set('#site', poseAt(t));
+  // the spotlight wanders; the grain is alive (both from t, never from the clock)
+  const sp = document.getElementById('spot'); sp.style.setProperty('--sx', (50 + 13 * Math.sin(t * 0.21)).toFixed(2) + '%'); sp.style.setProperty('--sy', (40 + 7 * Math.sin(t * 0.17 + 1)).toFixed(2) + '%');
+  const k = Math.floor(t * 12); document.getElementById('grain').style.transform = `translate(${(k * 37) % 60 - 30}px,${(k * 61) % 60 - 30}px)`;
+});
+// where a detail is (world space) at time t
+const at = (t, sel) => { gsap.set('#site', poseAt(t)); const r = rect(sel); gsap.set('#site', poseAt(0)); return r; };
+// rack focus on the object (the signature motion): defocus, then pull sharp
+const focus = (t, from, to, dur, ease = 'power3.out') => tl.fromTo('#site', { filter: `blur(${from}px)` }, { filter: `blur(${to}px)`, duration: dur, ease, immediateRender: false }, t);
+const sweepBg = (t, dir = 1) => tl.fromTo('#bgsweep', { x: dir > 0 ? -1000 : 2000, opacity: 1 }, { x: dir > 0 ? 2000 : -1000, opacity: 1, duration: 3.2, ease: 'sine.inOut', immediateRender: false }, t);
+// a camera target that puts one element's edge/centre at a chosen screen point at zoom z, so the
+// detail sits on one side and the dark stage is left for the line: [selector, 'x'|'cx'|'r'|'y'|'cy'|'b', screen px]
+const ref = (r, k) => ({ x: r.x, cx: r.cx, r: r.x + r.w, y: r.y, cy: r.cy, b: r.y + r.h })[k];
+const aim = (t, z, [sx, kx, px], [sy, ky, py]) => ({ x: ref(at(t, sx), kx) - (px - 960) / z, y: ref(at(t, sy), ky) - (py - 540) / z });
+const sheen = (t, dur = 2.6) => tl.fromTo('#sheen', { xPercent: -110 }, { xPercent: 110, duration: dur, ease: 'sine.inOut', immediateRender: false }, t);
 
 reel.start(() => {
-  const black = (t, to, dur = 0.9) => tl.to('#black', { opacity: to, duration: dur, ease: 'sine.inOut' }, t);
-  tl.to('#site', { ...TURN.to, duration: TURN.dur, ease: 'sine.inOut' }, TURN.at);
+  /* 0–4.7 dark → one light → the world. The first detail is the commit count. */
+  gsap.set('#site', { autoAlpha: 0, filter: 'blur(22px)' });
+  tl.fromTo('#point', { opacity: 0, scale: 0.3 }, { opacity: 1, scale: 1, duration: 0.8, ease: 'power2.out', immediateRender: false }, 0.3);
+  tl.to('#point', { scale: 14, opacity: 0, duration: 1.6, ease: 'power2.in' }, 1.1);
+  tl.fromTo('#spot', { opacity: 0 }, { opacity: 1, duration: 2.0, ease: 'sine.inOut', immediateRender: false }, 1.0);
+  tl.fromTo('#site', { autoAlpha: 0 }, { autoAlpha: 1, duration: 1.6, ease: 'sine.out', immediateRender: false }, 1.1);
+  focus(1.1, 22, 0, 1.8);
+  sfx('swell', 0.4, { dur: 2.6 });
+  camera.set(aim(1.5, 3.4, ['#site', 'x', 930], ['#meta', 'cy', 560]), { zoom: 3.4 });
+  camera.move(1.0, 3.8, aim(4.6, 3.1, ['#site', 'x', 960], ['#meta', 'cy', 545]), { zoom: 3.1, ease: 'sine.inOut' });
+  count('#ncommits', 1.8, 1.4, 0, 48);
+  sweepBg(1.4);
+  caption('#c1', 2.3, 4.5, { enter: 'up', exit: 'up' });
 
-  /* 0–4 hook: one line alone on black */
-  caption('#c1', 0.5, 3.3);
-  sfx('swell', 2.2, { dur: 3 });
+  /* 4.7–9.4 rack focus pulls up to the title; focus runs along its words */
+  focus(4.6, 0, 9, 0.45, 'power2.in');
+  camera.move(4.7, 1.0, aim(5.7, 2.4, ['#field', 'x', 260], ['#site', 'y', 380]), { zoom: 2.4, ease: 'power2.inOut' });
+  focus(5.15, 9, 0, 0.7);
+  camera.move(5.7, 3.7, aim(9.4, 2.5, ['#field', 'x', 90], ['#site', 'y', 370]), { zoom: 2.5, ease: 'sine.inOut' });
+  gsap.set('.tw', { filter: 'blur(6px)', opacity: 0.35 });
+  tl.to('.tw', { filter: 'blur(0px)', opacity: 1, duration: 0.6, ease: 'power3.out', stagger: 0.28 }, 5.6);
+  tl.fromTo('#caret', { opacity: 1 }, { opacity: 0, duration: 0.01, repeat: 8, yoyo: true, repeatDelay: 0.42, immediateRender: false }, 5.6);
+  caption('#c2', 6.0, 8.9, { enter: 'left', exit: 'left' });
+  sheen(5.2, 2.8);
 
-  /* 4–10 the product rises out of the dark, light runs across its glass, the title writes itself */
-  camera.set({ x: 960, y: 560 }, { zoom: 1 });
-  black(4.0, 0, 1.4);
-  tl.fromTo('#site', { y: 140, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 2.4, ease: 'expo.out', immediateRender: false }, 4.0);
-  sfx('whoosh', 4.0, { dur: 1.6 });
-  tl.fromTo('#sheen', { xPercent: -110 }, { xPercent: 110, duration: 2.6, ease: 'sine.inOut', immediateRender: false }, 4.8);
-  camera.move(4.0, 6.0, { x: 960, y: 530 }, { zoom: 1.07, ease: 'sine.inOut' });
-  tl.set('#field', { borderColor: '#17181d' }, 6.4);
-  tl.set('#caret', { opacity: 1 }, 6.4);
-  const titled = type('#ttl', 'Faster sync and offline mode', 6.6, { dur: 1.7 });
-  tl.set('#ph', { display: 'none' }, 6.6);
-  blink('#caret', titled, 26);
-  stream('#sum', 8.4, 1.4);
+  /* 9.4–13.8 light crosses the lens; behind it, the summary writes itself */
+  tl.fromTo('#lens', { x: -1400, opacity: 1 }, { x: 2300, opacity: 1, duration: 1.0, ease: 'power1.inOut', immediateRender: false }, 9.05);
+  sfx('whoosh', 9.05, { dur: 1 });
+  camera.move(9.55, 0.01, aim(9.6, 1.8, ['#site', 'x', 900], ['#sum', 'cy', 470]), { zoom: 1.8 });
+  camera.move(9.6, 4.2, aim(13.8, 1.95, ['#site', 'x', 850], ['#sum', 'cy', 480]), { zoom: 1.95, ease: 'sine.inOut' });
+  stream('#sum', 9.9, 1.7);
+  marker('#mk', 11.9);
+  caption('#c3', 10.3, 13.2, { enter: 'rise', exit: 'down' });
+  sweepBg(9.8, -1);
 
-  /* 10–13.5 a line alone */
-  black(9.8, 1);
-  caption('#c2', 10.5, 13.0);
+  /* 13.8–18.2 a slow dolly along the surface to the changes, sorting themselves */
+  camera.move(13.3, 1.4, aim(14.7, 2.0, ['#colnew', 'x', 240], ['#colnew', 'cy', 560]), { zoom: 2.0, ease: 'power2.inOut' });
+  camera.move(14.7, 1.7, aim(16.4, 2.05, ['#site', 'r', 1130], ['#colfix', 'cy', 560]), { zoom: 2.05, ease: 'power2.inOut' });
+  camera.move(16.4, 1.2, aim(17.6, 2.1, ['#site', 'r', 1120], ['#colfix', 'cy', 555]), { zoom: 2.1, ease: 'sine.inOut' });
+  gsap.set('.it', { opacity: 0 });
+  tl.fromTo('.it.n', { opacity: 0, x: 70 }, { opacity: 1, x: 0, duration: 0.8, ease: 'power4.out', stagger: 0.22, immediateRender: false }, 13.9);
+  tl.fromTo('.it.f', { opacity: 0, x: -70 }, { opacity: 1, x: 0, duration: 0.8, ease: 'power4.out', stagger: 0.22, immediateRender: false }, 15.4);
+  sfx('pop', 13.9, { soft: true }); sfx('pop', 15.4, { soft: true });
+  caption('#c4', 16.3, 17.5, { enter: 'right', exit: 'up' });
+  sheen(14.2, 3.0);
 
-  /* 13.5–19 macro: the summary, close enough to read, drifting past "twice as fast" */
-  const mk = at(14, '#mk'), mk2 = at(19, '#mk');
-  camera.move(13.2, 0.01, { x: mk.cx - 120, y: mk.cy + 10 }, { zoom: 2.5 });
-  black(13.5, 0, 1.2);
-  camera.move(13.5, 5.5, { x: mk2.cx + 140, y: mk2.cy + 20 }, { zoom: 2.7, ease: 'sine.inOut' });
-  marker('#mk', 14.9);
-  tl.fromTo('#sheen', { xPercent: -110 }, { xPercent: 110, duration: 3, ease: 'sine.inOut', immediateRender: false }, 15.0);
+  /* 18.2–22.6 the window swings; the camera lands on Publish. One slow click, and light floods it. */
+    focus(17.6, 0, 6, 0.4, 'power2.in');
+  // the button with the end of the filled title beside it in the field (not an empty box)
+  camera.move(17.6, 1.2, aim(18.8, 1.75, ['#publish', 'r', 1700], ['#publish', 'cy', 420]), { zoom: 1.75, ease: 'power2.inOut' });
+  focus(18.4, 6, 0, 0.8);
+  sfx('fly', 17.7);
+  sweepBg(18.4);
+  const ck = at(20.3, '#publish');
+  cursor.place(0, { x: ck.cx - 320, y: ck.cy + 190 });
+  cursor.show(19.0);
+  cursor.move(19.05, 1.15, { x: ck.cx, y: ck.cy });
+  cursor.click(20.3, { x: ck.cx, y: ck.cy });
+  press('#publish', 20.3, { sound: false });
+  tl.set('#pubA', { display: 'none' }, 20.45);
+  tl.set('#pubB', { display: 'inline' }, 20.45);
+  // the special moment: lime light blooms from the button and floods across the page
+  const site = document.getElementById('site'), btn = document.getElementById('publish');
+  let bx = 0, by = 0; for (let n = btn; n && n !== site; n = n.offsetParent) { bx += n.offsetLeft; by += n.offsetTop; }
+  gsap.set('#flood', { left: bx + btn.offsetWidth / 2, top: by + btn.offsetHeight / 2 });
+  tl.fromTo('#glow', { opacity: 0 }, { opacity: 1, duration: 0.35, ease: 'power2.out', immediateRender: false }, 20.45);
+  tl.to('#glow', { opacity: 0.35, duration: 1.4, ease: 'sine.inOut' }, 20.9);
+  tl.fromTo('#flood', { opacity: 0.9, scale: 0.2 }, { opacity: 0, scale: 16, duration: 1.9, ease: 'power2.out', immediateRender: false }, 20.5);
+  sheen(20.6, 1.6);
+  sfx('rise', 20.5, { up: true });
+  cursor.hide(21.0);
+  camera.move(20.6, 1.0, aim(21.6, 1.68, ['#publish', 'r', 1690], ['#publish', 'cy', 425]), { zoom: 1.68, ease: 'sine.inOut' });
 
-  /* 19–22 a line alone */
-  black(18.8, 1);
-  caption('#c3', 19.5, 21.9);
+  /* 22.6–26.6 pull back: the whole window, seen for the first time */
+  camera.move(21.6, 2.4, { x: 960, y: 590 }, { zoom: 0.92, ease: 'power2.inOut' });
+  camera.move(24.0, 2.6, { x: 960, y: 585 }, { zoom: 0.96, ease: 'sine.inOut' });
+  caption('#c6', 23.3, 25.9, { enter: 'up', exit: 'up' });
+  sheen(23.6, 2.6);
+  sweepBg(23.0, -1);
 
-  /* 22–26.4 macro: the Publish button, one slow click */
-  const pb = at(22.4, '#publish'), pb2 = at(26.4, '#publish');
-  camera.move(22.0, 0.01, { x: pb.cx - 220, y: pb.cy + 70 }, { zoom: 2.4 });
-  black(22.3, 0, 1.2);
-  camera.move(22.3, 4.1, { x: pb2.cx - 120, y: pb2.cy + 40 }, { zoom: 2.6, ease: 'sine.inOut' });
-  const ck = at(24.1, '#publish');
-  cursor.place(0, { x: ck.cx - 300, y: ck.cy + 170 });
-  cursor.show(22.8);
-  cursor.move(22.9, 1.1, { x: ck.cx, y: ck.cy });
-  cursor.click(24.1, { x: ck.cx, y: ck.cy });
-  press('#publish', 24.1, { sound: false });
-  tl.set('#pubA', { display: 'none' }, 24.25);
-  tl.set('#pubB', { display: 'inline' }, 24.25);
-  tl.fromTo('#glow', { opacity: 0 }, { opacity: 1, duration: 0.5, ease: 'sine.out', yoyo: true, repeat: 1, immediateRender: false }, 24.25);
-  sfx('rise', 24.3);
-  cursor.hide(25.0);
-
-  /* 26.4–33 to black, then the name */
-  black(26.4, 1, 1.0);
-  tl.set('#end', { visibility: 'visible' }, 27.2);
-  tl.fromTo('#endlogo', { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 1.4, ease: 'expo.out', immediateRender: false }, 27.3);
-  title('#endname', 27.5);
-  title('#endtag', 28.8);
-  tl.fromTo('#endsm', { opacity: 0 }, { opacity: 1, duration: 1.2, ease: 'sine.out', immediateRender: false }, 30.0);
-  tl.fromTo('#end', { scale: 1 }, { scale: 1.03, duration: 5.8, ease: 'sine.inOut', immediateRender: false }, 27.2);
-  sfx('chime', 27.5);
+  /* 26.6–33 the window turns edge-on into a line of light; the wordmark shrinks out of blur */
+  tl.fromTo('#streak', { opacity: 0, scaleY: 0.6 }, { opacity: 1, scaleY: 1, duration: 0.35, ease: 'power2.out', immediateRender: false }, 26.55);
+  tl.to('#streak', { opacity: 0, scaleX: 8, duration: 0.35, ease: 'power2.in' }, 26.85);
+  tl.to('#site', { autoAlpha: 0, duration: 0.25, ease: 'power2.in' }, 26.7);
+  sfx('whoosh', 26.2, { dur: 1 });
+  tl.set('#end', { visibility: 'visible' }, 27.15);
+  tl.fromTo('#end .ring', { opacity: 0, scale: 0.86 }, { opacity: 1, scale: 1.04, duration: 6, ease: 'sine.out', stagger: 0.3, immediateRender: false }, 27.0);
+  tl.fromTo('#wm', { scale: 2.3, opacity: 0, filter: 'blur(30px)' }, { scale: 1, opacity: 1, filter: 'blur(0px)', duration: 1.9, ease: 'power3.out', immediateRender: false }, 27.15);
+  tl.to('#wm', { scale: 0.97, duration: 4, ease: 'sine.inOut' }, 28.9);
+  tl.fromTo('#tag span', { opacity: 0, y: 34, filter: 'blur(10px)' }, { opacity: 1, y: 0, filter: 'blur(0px)', duration: 0.9, ease: 'power4.out', stagger: 0.2, immediateRender: false }, 28.6);
+  tl.to('#tag span', { opacity: 0, y: -24, filter: 'blur(8px)', duration: 0.4, ease: 'power2.in', stagger: 0.04 }, 31.0);
+  tl.fromTo('#npx', { opacity: 0, y: 30, filter: 'blur(10px)' }, { opacity: 1, y: 0, filter: 'blur(0px)', duration: 0.9, ease: 'power4.out', immediateRender: false }, 31.5);
+  sfx('chime', 27.3);
 });
 </script>
 </body>
