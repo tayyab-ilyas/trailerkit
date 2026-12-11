@@ -93,14 +93,18 @@
     }
 
     /**
-     * Light ring: two glowing streaks orbit a window on a tilted ellipse, for `dur` seconds. The ring
-     * is drawn in the world, so the camera moves with it.
+     * Light ring: two glowing streaks orbit a window on a tilted ellipse, for `dur` seconds. By default
+     * the ring passes behind the window, so it frames it and never crosses its text; behind: false
+     * draws a flat ring in front instead (only over windows with nothing to read). The ring sits in
+     * the window's parent, so the camera moves with it.
      */
-    function orbit(target, at, dur, { color, turns = 1.2, tilt = -14, pad = 1.25, width = 7, sound = true } = {}) {
+    function orbit(target, at, dur, { color, turns = 1.2, tilt = -10, pad = 1.22, width = 7, behind = true, sound = true } = {}) {
       color ??= css('--tk-glow', '#8fe9ff');
-      const r = rect(target), id = 'tkfxo' + uid++, rx = (r.w / 2) * pad, ry = Math.max(70, r.h * 0.16);
-      const box = el('div', 'tkfx-orbit', world);
-      Object.assign(box.style, { left: r.cx - rx - 40 + 'px', top: r.cy - ry - 40 + 'px', width: rx * 2 + 80 + 'px', height: ry * 2 + 80 + 'px', transform: `rotate(${tilt}deg)` });
+      const t = $(target), host = t.parentNode, r = rect(t), h = host === world ? { x: 0, y: 0 } : rect(host), id = 'tkfxo' + uid++;
+      const rx = (r.w / 2) * pad, ry = behind ? r.h * 0.66 : Math.max(70, r.h * 0.16);
+      const box = el('div', 'tkfx-orbit');
+      if (behind) host.insertBefore(box, t); else host.appendChild(box);
+      Object.assign(box.style, { left: r.cx - h.x - rx - 40 + 'px', top: r.cy - h.y - ry - 40 + 'px', width: rx * 2 + 80 + 'px', height: ry * 2 + 80 + 'px', transform: `rotate(${tilt}deg)` });
       const s = svg('svg', { width: rx * 2 + 80, height: ry * 2 + 80 }, box), d = svg('defs', {}, s);
       const f = svg('filter', { id, x: '-20%', y: '-50%', width: '140%', height: '200%' }, d);
       svg('feGaussianBlur', { stdDeviation: width * 1.3, result: 'b' }, f);
@@ -117,8 +121,6 @@
       tl.fromTo(o, { p: 0 }, { p: 1, duration: dur, ease: 'none', immediateRender: false,
         onUpdate() { for (const [e, off] of rings) e.setAttribute('stroke-dashoffset', (-(o.p * turns + off) * L).toFixed(1)); } }, at);
       tl.to(box, { opacity: 0, duration: 0.3 }, at + dur - 0.3);
-      // the front half of the ring passes in front of the window: raise the box above it
-      box.style.zIndex = 5;
       if (sound) sfx('swell', at, { dur: Math.min(1.2, dur) });
       return box;
     }
