@@ -87,7 +87,7 @@
   #styles .ex-frame { --ratio: 56.25%; margin-top: var(--s-5); background: #000; }
   #styles .ex-frame::after { content: attr(data-style) " \00b7  rendering soon"; position: absolute; inset: 0; z-index: 0; display: grid; place-items: center; color: var(--muted); font: 500 15px/1 var(--font-mono); }
   #styles .ex-frame > .frame__img { z-index: 1; }
-  #styles .style-how { --p-h: auto; padding: 0; margin-top: var(--s-6); max-width: 560px; background: #0f0f0f; border: 1px solid var(--line); border-radius: 10px; }
+  #styles .style-how { --p-h: auto; padding: 0; margin-top: var(--s-5); background: #0f0f0f; border: 1px solid var(--line); border-radius: 10px; }
   #styles .style-how pre { margin: 0; padding: var(--s-5); font: 500 14px/1.7 var(--font-mono); color: var(--ink); white-space: pre-wrap; }
   #styles .style-how .c { color: var(--muted); }
   .figs { display: grid; gap: var(--s-5); align-content: start; }
@@ -194,7 +194,7 @@
       </div>
       </div>
       <div class="group" id="styles">
-        <div class="section-head"><h2 id="styles-h">Four styles, one product</h2><p>The same fictional app, Patchpost, in each style. Pick one when you ask your agent, or set it in the storyboard.</p></div>
+        <div class="section-head"><h2 id="styles-h">One product, in every style</h2><p>The same fictional app, Patchpost, in each style. Pick one when you ask your agent, or set it in the storyboard.</p></div>
         <div class="grid">
         <article class="card card--row card--open span-6">
           <h3>Classic</h3>
@@ -216,11 +216,21 @@
           <p>Fast and dark. A word per beat, punch-in cuts and a driving score.</p>
           <div class="frame ex-frame" data-style="Hype"><video class="frame__img" playsinline controls preload="none" poster="media/styles/hype.jpg" aria-label="Patchpost in the hype style"><source src="media/styles/hype.mp4" type="video/mp4"></video></div>
         </article>
-        </div>
-        <div class="panel style-how"><pre><span class="c"># ask for a style</span>
+        <!-- studio: copy is a placeholder until the studio demo exists (examples/styles/studio) -->
+        <article class="card card--row card--open span-6">
+          <h3>Studio</h3>
+          <p>A motion designer's promo. Designed type and graphics move with the product.</p>
+          <div class="frame ex-frame" data-style="Studio"><video class="frame__img" playsinline controls preload="none" poster="media/styles/studio.jpg" aria-label="Patchpost in the studio style"><source src="media/styles/studio.mp4" type="video/mp4"></video></div>
+        </article>
+        <article class="card card--row card--open span-6">
+          <h3>Choose a style</h3>
+          <p>Name it when you ask, or set it in the storyboard. Classic is the default.</p>
+          <div class="panel style-how"><pre><span class="c"># ask for a style</span>
 make a launch video in the keynote style
 <span class="c"># or set it in storyboard.json</span>
 "style": "keynote"</pre></div>
+        </article>
+        </div>
       </div>
     </div>
   </section>
