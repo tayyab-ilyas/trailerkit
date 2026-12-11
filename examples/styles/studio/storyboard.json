@@ -28,79 +28,92 @@
     "mode": "generate",
     "bpm": 120,
     "key": "A",
-    "style": "2-bar build under the typed hook, drive from the title drop, resolve under the end card (one bar = 2 s)"
+    "style": "garage: build under the symbol and the dive, drive from 4 s, resolve at 28 s under the pull-back"
   },
   "beats": [
     {
       "at": 0,
-      "end": 4,
+      "end": 2.6,
       "role": "hook",
       "mood": "build",
-      "caption": "Release day. No notes?",
-      "shows": "typed with a bar cursor on a blue halftone field"
+      "shows": "symbol first: the lime square spins alone on the blue halftone among cubes; the dark container grows behind it: Patchpost's logo"
     },
     {
-      "at": 4,
-      "end": 7.5,
+      "at": 2.6,
+      "end": 4.6,
+      "role": "moment",
+      "mood": "build",
+      "shows": "the camera dives into the lime square, which becomes the floor; the app's pieces rise from it as platforms",
+      "camera": "top-down to 50° pitch, 2.1 s"
+    },
+    {
+      "at": 4.6,
+      "end": 8.4,
       "role": "moment",
       "mood": "drive",
-      "shows": "speedline burst; the name swings in as an extruded 3D block among floating cubes; a lime pill with the promise"
+      "caption": "It starts from your commits",
+      "shows": "the cursor flies in and clicks the title field; the title is typed"
     },
     {
-      "at": 7.5,
-      "end": 10.5,
+      "at": 8.4,
+      "end": 10,
       "role": "moment",
       "mood": "drive",
-      "shows": "staircase wipe to the terminal tilted in perspective; npx patchpost typed",
-      "camera": "tilt settles over 6 s"
+      "shows": "the cursor flies ahead to the summary platform and the camera follows it"
     },
     {
-      "at": 10.5,
-      "end": 13.5,
-      "role": "moment",
-      "mood": "drive",
-      "caption": "One command",
-      "shows": "four lines of output on the beat; a light ring orbits the terminal"
-    },
-    {
-      "at": 13.5,
-      "end": 17.5,
-      "role": "moment",
-      "mood": "drive",
-      "caption": "The draft writes itself",
-      "shows": "halftone dots close and open on the draft, tilted the other way; the title is typed",
-      "camera": "zoom on the title"
-    },
-    {
-      "at": 17.5,
-      "end": 22,
-      "role": "moment",
-      "mood": "drive",
-      "shows": "the summary streams; solid lime markers on the beat",
-      "camera": "move to the summary"
-    },
-    {
-      "at": 22,
-      "end": 25.5,
+      "at": 10,
+      "end": 13.4,
       "role": "proof",
       "mood": "drive",
-      "shows": "burst to v2.4.0 decoding as character tiles; the commit count runs to 48"
+      "caption": "Says what changed",
+      "shows": "the summary streams in; the lime marker lands on 'twice as fast'"
     },
     {
-      "at": 25.5,
-      "end": 29.5,
+      "at": 13.4,
+      "end": 16,
       "role": "moment",
       "mood": "drive",
-      "caption": "Shipped",
-      "shows": "staircase wipe back to the draft; cursor clicks Publish on the beat, flash, toast",
-      "camera": "punch on the toast"
+      "shows": "fly-through, low between the NEW and FIXED cards, each at its own height (parallax)"
     },
     {
-      "at": 29.5,
+      "at": 16,
+      "end": 20,
+      "role": "moment",
+      "mood": "drive",
+      "caption": "Sorted into features and fixes",
+      "shows": "the camera rises over the lists; the tags light up in turn"
+    },
+    {
+      "at": 20,
+      "end": 24,
+      "role": "moment",
+      "mood": "drive",
+      "caption": "One click to ship",
+      "shows": "the cursor flies to the Publish platform and clicks on the bar line"
+    },
+    {
+      "at": 24,
+      "end": 27,
+      "role": "moment",
+      "mood": "drive",
+      "shows": "Published; the toast rises as a new platform and the camera lifts with it"
+    },
+    {
+      "at": 27,
+      "end": 30.5,
+      "role": "end",
+      "mood": "resolve",
+      "shows": "the camera pulls back; the platforms sink into the floor; the world was the logo all along"
+    },
+    {
+      "at": 30.5,
       "end": 34,
       "role": "end",
       "mood": "resolve",
-      "shows": "dots from the toast to the end card; logo spins in, the name swings in as a 3D block, npx patchpost in a pill"
+      "caption": "Patchpost",
+      "shows": "the name beside the logo, npx patchpost in a lime pill, cubes return"
     }
-  ]
+  ],
+  "concept": "journey inside the UI (bang-motion 5): one 3D world on the logo's lime square; the app's pieces are platforms at different heights, the cursor is the guide, the camera flies between them"
 }
