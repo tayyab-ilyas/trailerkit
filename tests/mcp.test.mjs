@@ -91,7 +91,7 @@ test('guide returns the workflow with the MCP substitutions, and every reference
   assert.match(wf, /through its MCP server/);
   assert.match(wf, /## Workflow/);
   assert.doesNotMatch(wf, /^---\nname: trailerkit/, 'frontmatter is stripped');
-  for (const topic of ['style', 'storyboard', 'review', 'components', 'page-contract', 'template', 'example']) {
+  for (const topic of ['style', 'styles', 'storyboard', 'review', 'components', 'page-contract', 'template', 'example']) {
     const res = await client.callTool({ name: 'guide', arguments: { topic } });
     assert.ok(!res.isError && textOf(res).length > 500, topic);
   }
@@ -118,11 +118,27 @@ test('check_storyboard passes a real storyboard and catches a bad one', async ()
   for (const w of [/words/, /Introducing/, /starts at 5s/, /mood should be/, /format.duration is 10s/, /end card holds/]) assert.match(out, w);
 });
 
+test('check_storyboard applies the style\'s lengths', async () => {
+  const sb = (style, beats) => { const f = join(tmp, `sb-${style}.json`); writeFileSync(f, JSON.stringify({ style, format: { duration: beats.at(-1).end }, beats })); return f; };
+  const hype = sb('hype', [
+    { at: 0, end: 2, role: 'hook', mood: 'build', caption: 'Ship it' },
+    { at: 2, end: 8, role: 'moment', mood: 'drive', caption: 'Release notes written from every commit' },
+    { at: 8, end: 12, role: 'end', mood: 'resolve' },
+  ]);
+  const out = textOf(await client.callTool({ name: 'check_storyboard', arguments: { storyboard: hype } }));
+  for (const w of [/lasts 6s \(hype beats run 0\.9-4s\)/, /6 words \(hype: at most 4\)/, /the video is 12s \(hype videos run 15-25s\)/]) assert.match(out, w);
+  const bad = textOf(await client.callTool({ name: 'check_storyboard', arguments: { storyboard: sb('cinematic', [{ at: 0, end: 25, role: 'moment', mood: 'air', shows: 'x' }]) } }));
+  assert.match(bad, /style "cinematic" is not one of classic, keynote, pitch, hype, studio/);
+  assert.doesNotMatch(bad, /mood should be/, 'air is a mood');
+});
+
 test('launch_video prompt walks through the workflow', async () => {
   const p = await client.getPrompt({ name: 'launch_video', arguments: { project_dir: '/work/app' } });
   const t = p.messages[0].content.text;
   assert.match(t, /\/work\/app/);
   for (const step of ['init', 'guide', 'check_storyboard', 'approval', 'snap', 'render_status']) assert.match(t, new RegExp(step));
+  const k = await client.getPrompt({ name: 'launch_video', arguments: { style: 'keynote' } });
+  assert.match(k.messages[0].content.text, /in the keynote style/);
 });
 
 test('snap returns the contact sheet as an image', { skip: !hasBrowser && 'no Chrome/Edge/Chromium/Brave' }, async () => {

@@ -4,6 +4,7 @@ The storyboard is the plan for the video. Write it before building, show it to t
 
 ```json
 {
+  "style": "classic",
   "product": {
     "name": "Patchpost",
     "promise": "Release notes from your commits",
@@ -32,15 +33,16 @@ The storyboard is the plan for the video. Write it before building, show it to t
 
 | Field | Required | Notes |
 | --- | --- | --- |
+| `style` | no | `classic` (default), `keynote`, `pitch`, `hype` or `studio`; see [styles.md](styles.md). The checks use its lengths. |
 | `product.name`, `promise`, `audience`, `surface` | yes | `surface`: `cli`, `web`, `extension`, `desktop`, `api`, `mobile`. |
 | `product.evidence` | yes | Where in the repo each claim comes from. Keeps the video honest. |
 | `brand` | yes | Colours and fonts from the code; `logo` is a file path or a short description of a mark you will draw in HTML/SVG. |
 | `format` | yes | `width`, `height`, `duration` in seconds. |
-| `music` | yes | `mode`: `generate`, `track` (add `src`, `start`) or `none`; `bpm`, `key` for the generated score. |
+| `music` | yes | `mode`: `generate`, `track` (add `src`, `start`) or `none`; `bpm`, `key` for the generated score (the style suggests a tempo). |
 | `beats[]` | yes | In time order, covering 0 → `duration` without gaps. |
 | `beats[].at`, `end` | yes | Seconds. |
 | `beats[].role` | yes | `hook`, `problem`, `moment`, `proof`, `end`. |
-| `beats[].mood` | yes | Score mood: `tense`, `lift`, `resolve`, `none`. Consecutive beats with the same mood become one score section. |
+| `beats[].mood` | yes | Score mood: `tense`, `lift`, `build`, `drive`, `air`, `resolve`, `none`. Consecutive beats with the same mood become one score section. |
 | `beats[].caption` | no | A string or a list of strings shown in order. |
 | `beats[].shows` | yes | What is on screen and what happens, in plain words. |
 | `beats[].camera` | no | Framing notes. |

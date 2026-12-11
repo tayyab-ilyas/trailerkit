@@ -1,6 +1,6 @@
 # What makes a launch video good
 
-Read this before storyboarding, and again before the review pass. These are rules, not suggestions; break one only with a reason you can state.
+Read this before storyboarding, and again before the review pass. These are rules, not suggestions; break one only with a reason you can state. They describe the `classic` style; the other styles in [styles.md](styles.md) change the pacing, captions, camera and music, and say where they differ. Story, look and truth rules apply to every style.
 
 ## Story
 

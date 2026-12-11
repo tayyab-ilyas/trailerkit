@@ -26,6 +26,20 @@ This installs a skill for your coding agent in `.claude/skills/trailerkit/` and 
 
 The skill is written for Claude Code; other agents can follow `.claude/skills/trailerkit/SKILL.md` directly.
 
+### Pick a style
+
+Every video is made in one of five styles. Name one in your request (*"make a launch video in the keynote style"*), or let the agent suggest one when it shows you the storyboard.
+
+| Style | Feels like | Length |
+| --- | --- | --- |
+| `classic` | A friendly product demo: captions over the real UI | 20–35 s |
+| `keynote` | A calm product film: big quiet type, slow camera, soft music | 25–40 s |
+| `pitch` | A demo-day pitch: problem, solution, demo, proof, in plain bold type with hard cuts | 30–45 s |
+| `hype` | A trailer: kinetic type and punch-ins cut on the beat of a fast score | 15–25 s |
+| `studio` | A motion designer's promo: 3D type, tilted UI, pixel wipes and speedlines | 30–50 s |
+
+The style sets the pacing, captions, camera, transitions and music; your product's own UI, colours and fonts stay. Same product in all five: [examples/styles](examples/styles). How each one is directed: [skill/styles.md](skill/styles.md).
+
 ### From any MCP client
 
 trailerkit is also an MCP server, for Claude Desktop, Cursor, VS Code and other clients without skills. Add it to your client's MCP config, then ask for a launch video (or use the `launch_video` prompt):
@@ -85,6 +99,7 @@ A page talks to the renderer through `window.trailerkit`; see [docs/page-contrac
    - Music choice: generated, your own track, or none, with effects on top. ✅
    - Beat detection for your own track, so cuts land on the beat.
 2. Building blocks: camera, cursor, captions, typing, terminal and browser frames, transitions, sound effects and a sectioned score. ✅ See [docs/components.md](docs/components.md).
+   - Styles: classic, keynote, pitch, hype and studio presets. ✅
    - Port the Margin Notes example onto the blocks.
 3. Agent skill: scan the project → storyboard → build the page → snap, review, fix → render. ✅ (`trailerkit init`, `snap --storyboard`)
 4. Prove it on projects other than the first example. ✅ fzf, Uptime Kuma and Dark Reader (in [examples/](examples/)), and trailerkit's own promo ([examples/trailerkit](examples/trailerkit)).

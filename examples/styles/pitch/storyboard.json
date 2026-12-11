@@ -1,0 +1,46 @@
+{
+  "style": "pitch",
+  "product": {
+    "name": "Patchpost",
+    "promise": "Release notes drafted from your commits",
+    "audience": "Maintainers who ship often and put off writing release notes",
+    "surface": "cli + web",
+    "evidence": [
+      "Fictional product from examples/starter: npx patchpost reads commits since the last tag and opens a draft",
+      "All numbers (48 commits, 6 authors, 3 features, 5 fixes) are sample data for the demo repo acme-app, and the video says so"
+    ]
+  },
+  "brand": {
+    "ink": "#17181d", "paper": "#ffffff", "accent": "#5b8a00",
+    "display": "Inter", "ui": "Inter",
+    "logo": "dark rounded square with a lime inner square"
+  },
+  "format": { "width": 1920, "height": 1080, "duration": 35 },
+  "music": { "mode": "generate", "bpm": 100, "key": "F" },
+  "beats": [
+    { "at": 0, "end": 5.5, "role": "problem", "mood": "lift",
+      "caption": ["PROBLEM", "Release notes eat an afternoon."],
+      "shows": "left: the line under its eyebrow; right: git log since v2.3.0 scrolls past, '… 41 more'",
+      "camera": "none" },
+    { "at": 5.5, "end": 11, "role": "moment", "mood": "lift",
+      "caption": ["SOLUTION", "Patchpost drafts them from commits."],
+      "shows": "hard cut; right: npx patchpost reads 48 commits and groups them into 3 features and 5 fixes",
+      "camera": "none" },
+    { "at": 11, "end": 17.5, "role": "moment", "mood": "lift",
+      "caption": ["DEMO", "A draft in seconds."],
+      "shows": "hard cut to the draft page: the cursor types the title, the summary streams, 'twice as fast' is marked",
+      "camera": "none" },
+    { "at": 17.5, "end": 22, "role": "moment", "mood": "lift",
+      "caption": ["DEMO", "Review, then publish."],
+      "shows": "the cursor clicks Publish; the toast says it is on the changelog",
+      "camera": "none" },
+    { "at": 22, "end": 28.5, "role": "proof", "mood": "lift",
+      "caption": ["WHY IT WORKS", "It reads every commit and groups them."],
+      "shows": "hard cut; right: 48 commits counts up, then 3 features and 5 fixes land, labelled as sample numbers",
+      "camera": "none" },
+    { "at": 28.5, "end": 35, "role": "end", "mood": "resolve",
+      "caption": ["GET IT", "npx patchpost"],
+      "shows": "left-aligned: the logo and name, the command in a code chip, 'Free for open source'",
+      "camera": "none" }
+  ]
+}

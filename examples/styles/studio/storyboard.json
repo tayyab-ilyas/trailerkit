@@ -1,0 +1,106 @@
+{
+  "style": "studio",
+  "product": {
+    "name": "Patchpost",
+    "promise": "Release notes from your commits",
+    "audience": "Maintainers who ship often and hate writing changelogs",
+    "surface": "cli",
+    "evidence": [
+      "Fictional product, the same one as examples/starter, used to compare the styles"
+    ]
+  },
+  "brand": {
+    "ink": "#17181d",
+    "paper": "#0b0c12",
+    "accent": "#c6f36b",
+    "second": "#1f45e0",
+    "display": "Inter",
+    "ui": "Inter",
+    "mono": "JetBrains Mono",
+    "logo": "dark rounded square with a lime square inside"
+  },
+  "format": {
+    "width": 1920,
+    "height": 1080,
+    "duration": 34
+  },
+  "music": {
+    "mode": "generate",
+    "bpm": 120,
+    "key": "A",
+    "style": "2-bar build under the typed hook, drive from the title drop, resolve under the end card (one bar = 2 s)"
+  },
+  "beats": [
+    {
+      "at": 0,
+      "end": 4,
+      "role": "hook",
+      "mood": "build",
+      "caption": "Release day. No notes?",
+      "shows": "typed with a bar cursor on a blue halftone field"
+    },
+    {
+      "at": 4,
+      "end": 7.5,
+      "role": "moment",
+      "mood": "drive",
+      "shows": "speedline burst; the name swings in as an extruded 3D block among floating cubes; a lime pill with the promise"
+    },
+    {
+      "at": 7.5,
+      "end": 10.5,
+      "role": "moment",
+      "mood": "drive",
+      "shows": "staircase wipe to the terminal tilted in perspective; npx patchpost typed",
+      "camera": "tilt settles over 6 s"
+    },
+    {
+      "at": 10.5,
+      "end": 13.5,
+      "role": "moment",
+      "mood": "drive",
+      "caption": "One command",
+      "shows": "four lines of output on the beat; a light ring orbits the terminal"
+    },
+    {
+      "at": 13.5,
+      "end": 17.5,
+      "role": "moment",
+      "mood": "drive",
+      "caption": "The draft writes itself",
+      "shows": "halftone dots close and open on the draft, tilted the other way; the title is typed",
+      "camera": "zoom on the title"
+    },
+    {
+      "at": 17.5,
+      "end": 22,
+      "role": "moment",
+      "mood": "drive",
+      "shows": "the summary streams; solid lime markers on the beat",
+      "camera": "move to the summary"
+    },
+    {
+      "at": 22,
+      "end": 25.5,
+      "role": "proof",
+      "mood": "drive",
+      "shows": "burst to v2.4.0 decoding as character tiles; the commit count runs to 48"
+    },
+    {
+      "at": 25.5,
+      "end": 29.5,
+      "role": "moment",
+      "mood": "drive",
+      "caption": "Shipped",
+      "shows": "staircase wipe back to the draft; cursor clicks Publish on the beat, flash, toast",
+      "camera": "punch on the toast"
+    },
+    {
+      "at": 29.5,
+      "end": 34,
+      "role": "end",
+      "mood": "resolve",
+      "shows": "dots from the toast to the end card; logo spins in, the name swings in as a 3D block, npx patchpost in a pill"
+    }
+  ]
+}
