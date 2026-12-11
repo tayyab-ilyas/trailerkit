@@ -1,0 +1,46 @@
+{
+  "style": "keynote",
+  "product": {
+    "name": "Patchpost",
+    "promise": "Release notes drafted from your commits",
+    "audience": "Maintainers who ship often and put off writing release notes",
+    "surface": "cli + web",
+    "evidence": [
+      "Fictional product from examples/starter: npx patchpost reads commits since the last tag and opens a draft",
+      "All numbers (48 commits, 3 features, 5 fixes) are sample data for the demo repo acme-app"
+    ]
+  },
+  "brand": {
+    "ink": "#17181d", "paper": "#f7f6f2", "accent": "#c6f36b",
+    "display": "Inter", "ui": "Inter",
+    "logo": "dark rounded square with a lime inner square"
+  },
+  "format": { "width": 1920, "height": 1080, "duration": 31 },
+  "music": { "mode": "generate", "bpm": 72, "key": "F" },
+  "beats": [
+    { "at": 0, "end": 4, "role": "hook", "mood": "air",
+      "caption": "48 commits shipped.",
+      "shows": "the line alone, centred on plain paper",
+      "camera": "still" },
+    { "at": 4, "end": 8, "role": "hook", "mood": "air",
+      "caption": "Release notes, written for you.",
+      "shows": "the line alone, centred on plain paper",
+      "camera": "still" },
+    { "at": 8, "end": 14, "role": "moment", "mood": "air",
+      "caption": "One command.",
+      "shows": "a small terminal floats up under the line: npx patchpost reads 48 commits and groups them",
+      "camera": "slow drift in" },
+    { "at": 14, "end": 21, "role": "moment", "mood": "air",
+      "caption": "A draft from your commits.",
+      "shows": "the Patchpost draft floats in: the title types, the summary streams, 'twice as fast' is marked",
+      "camera": "settles, then a slow drift in" },
+    { "at": 21, "end": 25.5, "role": "proof", "mood": "air",
+      "caption": "Then publish.",
+      "shows": "the cursor clicks Publish; a toast says it is on the changelog",
+      "camera": "still" },
+    { "at": 25.5, "end": 31, "role": "end", "mood": "resolve",
+      "caption": "Release notes from your commits.",
+      "shows": "fade through paper to the logo, the name, the line and 'npx patchpost · free for open source'",
+      "camera": "a slow push on the card" }
+  ]
+}
