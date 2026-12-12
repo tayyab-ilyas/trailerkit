@@ -46,7 +46,7 @@ test('identifies itself and lists its tools, resources and prompt', async () => 
   assert.equal(client.getServerVersion().version, PKG.version);
   assert.match(client.getInstructions() ?? '', /launch videos/);
   const { tools } = await client.listTools();
-  assert.deepEqual(tools.map((t) => t.name).sort(), ['check_storyboard', 'guide', 'init', 'render', 'render_status', 'snap']);
+  assert.deepEqual(tools.map((t) => t.name).sort(), ['analyze_music', 'check_storyboard', 'guide', 'init', 'render', 'render_status', 'snap']);
   const { resources } = await client.listResources();
   assert.ok(resources.some((r) => r.uri === 'trailerkit://docs/SKILL.md'));
   const { prompts } = await client.listPrompts();
@@ -189,4 +189,21 @@ test('render runs as a job and reports the finished MP4', { skip: (!hasBrowser &
   assert.ok(existsSync(join(tmp, 'out', 'tiny.mp4')));
   const unknown = await client.callTool({ name: 'render_status', arguments: { job_id: 'render-99' } });
   assert.ok(unknown.isError);
+});
+
+test('the runtime reports the package version', () => {
+  const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'));
+  const m = readFileSync(join(ROOT, 'runtime', 'trailerkit.js'), 'utf8').match(/version: '([^']+)'/);
+  assert.equal(m?.[1], pkg.version, 'bump runtime/trailerkit.js with package.json');
+});
+
+test('analyze_music reads a song and returns a score shaped on it', async () => {
+  const { clickTrack } = await import('./fixtures-gen/audio.mjs');
+  const song = clickTrack(tmp, 100, 20);
+  const out = textOf(await client.callTool({ name: 'analyze_music', arguments: { file: song, duration: 16, style: 'pitch' } }));
+  assert.match(out, /tempo {2}100 bpm/);
+  assert.match(out, /storyboard "music": \{"mode":"generate","bpm":100/);
+  assert.match(out, /Pass score: \{"bpm":100/);
+  const bad = await client.callTool({ name: 'analyze_music', arguments: { file: join(tmp, 'nope.mp3') } });
+  assert.equal(bad.isError, true);
 });

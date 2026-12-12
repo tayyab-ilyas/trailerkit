@@ -361,7 +361,10 @@
     if (Q.has('music')) MUSIC.mode = Q.get('music');
     if (Q.has('start')) MUSIC.start = +Q.get('start');
     if (Q.has('gain')) MUSIC.gain = +Q.get('gain');
-    const score = opts.score === false ? null : { bpm: ST.bpm, key: 'F', genre: ST.genre, sections: [{ at: 0, mood: ST.mood }, { at: Math.max(0, DURATION - 5.5), mood: 'resolve' }], ...(opts.score || {}) };
+    // window.__trailerkitScore (set by `render --music-ref`) is merged last, so a reference track can
+    // swap the music under an existing page
+    const score = opts.score === false ? null : normScore({ bpm: ST.bpm, key: 'F', genre: ST.genre, sections: [{ at: 0, mood: ST.mood }, { at: Math.max(0, DURATION - 5.5), mood: 'resolve' }], ...(opts.score || {}),
+      ...(global.__trailerkitScore && typeof global.__trailerkitScore === 'object' ? global.__trailerkitScore : {}) });
     const buildAudio = (stem) => renderAudio({ stem, DURATION, SFX, score, fx: ST.fx });
 
     // ---------------- video clips ----------------
@@ -471,11 +474,34 @@
   // Audio: a generated score plus synthesized effects, rendered offline so
   // they are identical on every run. Both come from the same timeline.
   // =====================================================================
+  /**
+   * Check and normalise a score: bpm 60-180 (a fractional tempo keeps one decimal), key as a note name
+   * (C, C#, Db ... B; also "A minor", "Am"), scale 'major' | 'minor', drop (seconds) and snap.
+   */
+  function normScore(sc) {
+    const bpm = Math.round(+sc.bpm * 10) / 10;
+    if (!(bpm >= 60 && bpm <= 180)) throw new Error(`trailerkit: score bpm must be 60-180 (got ${sc.bpm})`);
+    let key = String(sc.key ?? 'F').trim().replace('\u266f', '#').replace('\u266d', 'b'), scale = sc.scale;
+    const m = /^([A-Ga-g])([#b]?)\s*(m|min|minor|maj|major)?$/i.exec(key);
+    if (!m) throw new Error(`trailerkit: unknown score key "${sc.key}" (use C, C#, Db ... B)`);
+    key = m[1].toUpperCase() + m[2];
+    if (m[3] && scale == null) scale = /^(m|min|minor)$/i.test(m[3]) && m[3] !== 'M' ? 'minor' : 'major';
+    if (scale != null && scale !== 'major' && scale !== 'minor') throw new Error(`trailerkit: score scale must be "major" or "minor" (got "${scale}")`);
+    if (sc.drop != null && !(+sc.drop >= 0)) throw new Error(`trailerkit: score drop must be a time in seconds (got ${sc.drop})`);
+    const out = { ...sc, bpm, key }; if (scale != null) out.scale = scale; if (sc.drop != null) out.drop = +sc.drop;
+    return out;
+  }
   const KEYS = { C: 0, 'C#': 1, Db: 1, D: 2, 'D#': 3, Eb: 3, E: 4, F: 5, 'F#': 6, Gb: 6, G: 7, 'G#': 8, Ab: 8, A: 9, 'A#': 10, Bb: 10, B: 11 };
   // voicings relative to the tonic: r = chord root, iv = voicing, b = bass note
   const CHORDS = {
     I: { r: 0, iv: [0, 4, 7, 11, 14], b: -12 }, iii: { r: 4, iv: [0, 3, 7, 10, 15], b: -8 },
     vi: { r: -3, iv: [0, 3, 7, 10, 14], b: -15 }, ii: { r: 2, iv: [0, 3, 7, 10, 14], b: -10 }, IV: { r: -7, iv: [0, 7, 11, 16, 19], b: -19 }, V: { r: -5, iv: [0, 7, 12, 16, 19], b: -17 },
+  };
+  // the same functions in a minor key: I -> i, ii and IV -> iv, iii -> III, V -> VII, vi -> VI (so
+  // I-vi-IV-V plays i-VI-iv-VII); bass and voicings stay in the natural minor scale
+  const MINOR = {
+    I: { r: 0, iv: [0, 3, 7, 10, 14], b: -12 }, iii: { r: 3, iv: [0, 4, 7, 11, 14], b: -9 },
+    vi: { r: -4, iv: [0, 4, 7, 11, 14], b: -16 }, ii: { r: -7, iv: [0, 3, 7, 10, 14], b: -19 }, IV: { r: -7, iv: [0, 7, 10, 15, 19], b: -19 }, V: { r: -2, iv: [0, 7, 12, 16, 19], b: -14 },
   };
   /**
    * Score moods: tense (dark, two slow chords), lift (I-iii-vi-IV with plucks, kick and hats),
@@ -499,16 +525,36 @@
     const master = ctx.createGain(); master.gain.value = 1.6; master.connect(comp);
     master.gain.setValueAtTime(1.6, Math.max(0, DURATION - 1.4)); master.gain.linearRampToValueAtTime(0, DURATION);
     const ir = ctx.createBuffer(2, SR * 2.4, SR); for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < d.length; i++) d[i] = (r() * 2 - 1) * Math.pow(1 - i / d.length, 3); }
-    const verb = ctx.createConvolver(); verb.buffer = ir; const vg = ctx.createGain(); vg.gain.value = 0.32; verb.connect(vg); vg.connect(master);
-    const bus = (g, wet) => { const n = ctx.createGain(); n.gain.value = g; n.connect(master); if (wet) { const w = ctx.createGain(); w.gain.value = wet; n.connect(w); w.connect(verb); } return n; };
-    const musicBus = bus(1, 0.6), beatBus = bus(1, 0), fxBus = bus(fx, 0.25);
+    // a drop cuts the score for half a beat before it: score buses and the reverb run through `gate`
+    // (when there is no drop the graph is exactly as before)
+    const DROP = stem !== 'sfx' && score && score.drop != null && score.drop > 0 && score.drop < DURATION ? score.drop : null;
+    let gate = master, RUNUP = null;
+    if (DROP != null) {
+      // the run-up: for two bars before the drop the low end is cut (kicks and bass lose their weight),
+      // the top closes in the genre's way and the level dips; then half a beat of silence, and on the
+      // drop everything is back at full. Each genre sets how far its filters move.
+      const g0 = Math.max(0, DROP - 30 / score.bpm), r0 = Math.max(0, DROP - 480 / score.bpm);
+      const shape = { pop: [600, 9000, 0.4], cinematic: [320, 2600, 0.4], lofi: [380, 650, 0.3], trap: [520, 12000, 0.4], garage: [560, 3200, 0.32] }[score.genre || 'pop'] || [500, 8000, 0.4];
+      const r1 = Math.min(g0, r0 + 60 / score.bpm); // the run-up settles within a beat
+      const hp = ctx.createBiquadFilter(), lp = ctx.createBiquadFilter(); hp.type = 'highpass'; lp.type = 'lowpass'; hp.Q.value = 0.9; lp.Q.value = 1.6;
+      gate = ctx.createGain(); gate.connect(hp); hp.connect(lp); lp.connect(master);
+      hp.frequency.setValueAtTime(10, 0); hp.frequency.setValueAtTime(10, r0); hp.frequency.exponentialRampToValueAtTime(shape[0] * 0.45, r1); hp.frequency.exponentialRampToValueAtTime(shape[0], g0); hp.frequency.setValueAtTime(10, DROP);
+      lp.frequency.setValueAtTime(20000, 0); lp.frequency.setValueAtTime(20000, r0); lp.frequency.exponentialRampToValueAtTime(shape[1] * 1.6, r1); lp.frequency.exponentialRampToValueAtTime(shape[1], g0); lp.frequency.setValueAtTime(20000, DROP);
+      gate.gain.setValueAtTime(1, 0); gate.gain.setValueAtTime(1, r0); gate.gain.linearRampToValueAtTime(shape[2], r1); gate.gain.linearRampToValueAtTime(shape[2] * 1.25, Math.max(r1, g0 - 0.012)); gate.gain.linearRampToValueAtTime(0, g0);
+      gate.gain.setValueAtTime(0, DROP - 0.003); gate.gain.linearRampToValueAtTime(1, DROP);
+      RUNUP = [r0, g0];
+    }
+    const verb = ctx.createConvolver(); verb.buffer = ir; const vg = ctx.createGain(); vg.gain.value = 0.32; verb.connect(vg); vg.connect(gate);
+    const bus = (g, wet, dest = gate) => { const n = ctx.createGain(); n.gain.value = g; n.connect(dest); if (wet) { const w = ctx.createGain(); w.gain.value = wet; n.connect(w); w.connect(verb); } return n; };
+    const musicBus = bus(1, 0.6), beatBus = bus(1, 0), fxBus = bus(fx, 0.25, master);
     const env = (g, t, a, hold, rel, peak) => { g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(peak, t + a); g.gain.setValueAtTime(peak, t + a + hold); g.gain.exponentialRampToValueAtTime(0.0001, t + a + hold + rel); };
     const noiseSrc = (t, dur) => { const s = ctx.createBufferSource(); s.buffer = noise; s.loop = true; s.start(t, r() * 1.5); s.stop(t + dur + 0.05); return s; };
     const N = (m) => 440 * Math.pow(2, (m - 69) / 12);
 
     if (stem !== 'sfx' && score) {
       let off = KEYS[score.key] ?? 5; if (off > 6) off -= 12; const tonic = 48 + off;
-      const chord = (name) => { const c = CHORDS[name]; return { notes: c.iv.map((i) => tonic + c.r + i), bass: tonic + c.b }; };
+      const TABLE = score.scale === 'minor' ? MINOR : CHORDS;
+      const chord = (name) => { const c = TABLE[name]; return { notes: c.iv.map((i) => tonic + c.r + i), bass: tonic + c.b }; };
       const B = 60 / score.bpm;
       function pad(t, dur, name, cut, g, bassG = 0.11) {
         const c = chord(name);
@@ -684,6 +730,15 @@
 
         // ---- the bands
         return {
+          // the hit on a score drop, in each band's own sound (the crash is skipped when the band
+          // already crashes into a drive after a build)
+          impact(t, crashed) {
+            const lo = chord('I').bass;
+            if (genre === 'cinematic') { boom(t, 0.4); sub(t, 4 * B, lo, 0.1); if (!crashed) crash(t, 0.05); }
+            else if (genre === 'lofi') { kik(t, 0.42, 100, 48, 0.4); snr(t, 0.2, { tone: 180, fq: 1500, d: 0.24, lp: 4200, body: 0.6 }); bass(t, lo, 2 * B, 0.2); }
+            else if (genre === 'trap') { kik(t, 0.42, 165, 50, 0.3); n808(t, lo, 2 * B, 0.34); if (!crashed) crash(t, 0.07); }
+            else { kik(t, 0.4, 140, 48, 0.3); clap(t, 0.12); sub(t, 2 * B, lo, 0.14); vox(t + 0.01, chord('I').notes[2] + 12, B * 0.9, 0.3, 'ah'); if (!crashed) crash(t, 0.06); }
+          },
           // keynote: felt piano over string swells and a sub drone; no drums, low hits at most
           cinematic(mood, t0, t1, len, prev) {
             if (mood === 'resolve') {
@@ -803,7 +858,28 @@
         };
       })();
 
-      const secs = [...score.sections].sort((a, b) => a.at - b.at);
+      let secs = [...score.sections].sort((a, b) => a.at - b.at).map((s) => ({ ...s }));
+      // many short sections (a reference track's structure) change on bar lines, counted from the drop
+      const snap = score.snap ?? (DROP != null || secs.length > 3 ? 'bar' : false);
+      if (snap && snap !== 'bar' && snap !== 'beat') throw new Error(`trailerkit: score snap must be "bar", "beat" or false (got "${snap}")`);
+      if (snap) {
+        const g = (snap === 'beat' ? 60 : 240) / score.bpm, o = DROP ?? 0;
+        for (const s of secs) s.at = s.at <= 0 ? 0 : Math.max(0, o + Math.round((s.at - o) / g) * g);
+        secs = secs.filter((s, i) => i + 1 >= secs.length || secs[i + 1].at > s.at + 1e-6); // the later of two on one bar wins
+      }
+      if (DROP != null) { // the arrangement comes in at full on the drop
+        const near = secs.find((s) => Math.abs(s.at - DROP) < 60 / score.bpm);
+        if (near) near.at = DROP; else secs.push({ at: DROP, mood: 'drive' });
+        secs.sort((a, b) => a.at - b.at);
+        const di = secs.findIndex((s) => s.at === DROP), crashed = secs[di].mood === 'drive' && secs[di - 1]?.mood === 'build' && genre !== 'cinematic' && genre !== 'lofi';
+        if (RUNUP && RUNUP[1] - RUNUP[0] > 0.3) { // the genre's own sweep into the gap
+          if (genre === 'lofi') { const o = ctx.createOscillator(); o.type = 'triangle'; o.frequency.setValueAtTime(N(chord('I').bass + 24), RUNUP[0]); o.frequency.exponentialRampToValueAtTime(N(chord('I').bass), RUNUP[1]);
+            const g = ctx.createGain(); g.gain.setValueAtTime(0, RUNUP[0]); g.gain.linearRampToValueAtTime(0.03, RUNUP[1] - 0.1); g.gain.linearRampToValueAtTime(0, RUNUP[1]); o.connect(g); g.connect(musicBus); o.start(RUNUP[0]); o.stop(RUNUP[1] + 0.05); }
+          else riser(RUNUP[0], RUNUP[1], genre === 'cinematic' ? 0.05 : 0.08);
+        }
+        if (GEN) GEN.impact(DROP, crashed);
+        else { kick(DROP, 0.46); if (!crashed) crash(DROP, 0.09); const o = ctx.createOscillator(); o.frequency.value = N(chord('I').bass); const g = ctx.createGain(); env(g, DROP, 0.005, 0.05, 1.2, 0.22); o.connect(g); g.connect(musicBus); o.start(DROP); o.stop(DROP + 1.4); }
+      }
       secs.forEach((s, i) => {
         if (!MOODS.includes(s.mood)) throw new Error(`trailerkit: unknown score mood "${s.mood}" (use ${MOODS.join(', ')})`);
         const t0 = s.at, t1 = i + 1 < secs.length ? secs[i + 1].at : DURATION, len = t1 - t0;
@@ -898,5 +974,5 @@
     return btoa(s);
   }
 
-  global.Trailerkit = { create, rng, MOODS, GENRES, STYLES: Object.keys(STYLES), version: '0.3.0' };
+  global.Trailerkit = { create, rng, MOODS, GENRES, STYLES: Object.keys(STYLES), version: '0.5.0' };
 })(window);

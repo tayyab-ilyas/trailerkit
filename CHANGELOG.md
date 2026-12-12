@@ -6,6 +6,16 @@ Each version is released when a PR that bumps `version` in `package.json` is mer
 
 ## [Unreleased]
 
+### Added
+- Reference tracks. `trailerkit music <song>` (and the MCP `analyze_music` tool) analyses a song locally: tempo, beat grid, key and major or minor, energy curve, sections and drop. It prints a `score` to paste into the page, a storyboard `music` block and the strong-beat times to cut on. `trailerkit render --music-ref <song>` re-shapes an existing page's score to the song at render time. Only the structure is used; none of the song's audio or melody is in the video.
+- `score.scale` (`'major'` or `'minor'`) and `score.drop` (seconds) in the runtime: before the drop, half a beat of silence; on it, an impact in the genre's sound, then the full arrangement. See `docs/components.md`.
+- `score.snap` (`'bar'`, `'beat'` or `false`): mood changes land on the bar grid, counted from the drop. It is on by default when there's a drop or more than three sections, so existing pages sound the same.
+- `check_storyboard` checks an optional `music.ref` (`src` must exist relative to the storyboard, `start` must be 0 or more).
+- `skill/SKILL.md` and `skill/storyboard.md`: when the user names a song, analyse it before storyboarding and cut on its strong beats; without a file, pick tempo, key, mode and genre from their description.
+
+### Fixed
+- `Trailerkit.version` reported 0.3.0 since 0.4.0; it now matches the package, and a test keeps it that way.
+
 ## [0.5.0] - 2026-12-12
 
 ### Added
