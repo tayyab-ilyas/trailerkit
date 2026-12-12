@@ -6,6 +6,11 @@ Each version is released when a PR that bumps `version` in `package.json` is mer
 
 ## [Unreleased]
 
+### Fixed
+- Reference tracks on loud commercial masters. A song mastered within a few dB from end to end never reached the "high" level, so its sections and drops were missed; the loudness scale is now measured down from the loud end.
+- Without `--start`, the window now begins so that the first drop into the song's loudest part lands a third of the way in. A song with no drop uses its first rise to the loudest part instead of its quiet intro.
+- `trailerkit music --start` analyses the whole song and picks the window, as `render --music-ref --music-start` does. Before, it cut the analysis and could give a different score.
+
 ## [0.6.0] - 2026-12-12
 
 ### Added

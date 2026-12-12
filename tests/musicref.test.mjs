@@ -166,3 +166,20 @@ test('scoreFromRef fits a different video length: drop and sections stay inside 
     assert.ok(cuts.every((c, i) => c > 0 && c < duration && (i === 0 || c > cuts[i - 1])), `${duration} s video: cuts [${cuts}]`);
   }
 });
+
+test('scoreFromRef picks the window: a drop into the loudest part, else the first rise to it', { skip: !ref }, () => {
+  const bar = 240 / 90;
+  const downbeats = [...Array(120)].map((_, i) => +(i * bar).toFixed(3));
+  const sections = [{ at: 0, end: 17, level: 'low' }, { at: 17, end: 36, level: 'mid' }, { at: 36, end: 160, level: 'high' }, { at: 160, end: 177, level: 'mid' }, { at: 177, end: 300, level: 'high' }];
+  const a = { duration: 300, bpm: 90, confidence: { bpm: 0.4, pulse: 0.7, key: 0.5 }, key: 'A', scale: 'minor', downbeats, beats: downbeats, sections, energy: [], drops: [17, 177], tone: { bright: 0.4, lows: 0.3 } };
+  // the drop at 17 s only reaches a mid section: the one at 177 s into the loudest part wins
+  const one = ref.scoreFromRef(a, { duration: 30 });
+  assert.equal(one.score.drop, +(177 - one.start).toFixed(3));
+  assert.ok(Math.abs(one.score.drop - 10) < bar, `drop ${one.score.drop} s in, expected about a third of the way`);
+  // without drops, the first rise to the loudest level, not the quiet intro
+  const two = ref.scoreFromRef({ ...a, drops: [] }, { duration: 30 });
+  assert.ok(two.start > 20 && two.start <= 26, `starts at ${two.start} s`);
+  assert.equal(two.score.drop, undefined);
+  // an explicit start always wins
+  assert.equal(ref.scoreFromRef(a, { duration: 30, start: 28 }).start, 28);
+});
