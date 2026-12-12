@@ -13,7 +13,7 @@
 <meta property="og:image" content="https://tayyab-ilyas.github.io/trailerkit/share.jpg">
 <meta property="og:url" content="https://tayyab-ilyas.github.io/trailerkit/">
 <meta name="twitter:card" content="summary_large_image">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"trailerkit","applicationCategory":"DeveloperApplication","operatingSystem":"Windows, macOS, Linux","description":"An agent skill, MCP server and CLI that turn a code repository into a 30-second launch video with a generated soundtrack.","url":"https://tayyab-ilyas.github.io/trailerkit/","downloadUrl":"https://www.npmjs.com/package/@txyyxb/trailerkit","softwareVersion":"0.5.0","license":"https://opensource.org/licenses/MIT","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"trailerkit","applicationCategory":"DeveloperApplication","operatingSystem":"Windows, macOS, Linux","description":"An agent skill, MCP server and CLI that turn a code repository into a 30-second launch video with a generated soundtrack.","url":"https://tayyab-ilyas.github.io/trailerkit/","downloadUrl":"https://www.npmjs.com/package/@txyyxb/trailerkit","softwareVersion":"0.6.0","license":"https://opensource.org/licenses/MIT","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <meta name="theme-color" content="#141414">
 <link rel="canonical" href="https://tayyab-ilyas.github.io/trailerkit/">
@@ -131,7 +131,7 @@
   <section class="hero hero--centred" data-enter aria-labelledby="hero-h">
     <div class="wrap"><div class="hero-text">
       <div class="hero__c">
-        <a class="pill" href="#styles" data-goatcounter-click="styles-pill"><span>New in 0.5.0: checks that catch slideshows</span><span class="muted">MIT licensed</span></a>
+        <a class="pill" href="#ref-track" data-goatcounter-click="reftrack-pill"><span>New in 0.6.0: score it like a song you love</span><span class="muted">MIT licensed</span></a>
         <h1 id="hero-h">Launch videos for software projects</h1>
         <p class="hero__lead">Ask any coding agent. It reads your repo, rebuilds your screens in HTML and renders a 30-second MP4 with its own soundtrack.</p>
         <div class="btn-row"><a class="btn btn--primary" href="#install">Install trailerkit<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a><a class="btn btn--secondary" href="#video">Watch the launch video</a></div>
@@ -344,6 +344,7 @@ snap  render  render_status</pre></div>
           <div class="faq__item"><h3>Which coding agents does it work with?</h3><p>Any agent that can read files and run commands can follow the skill, and any MCP client can use the server. Claude Code finds the skill on its own; point other agents at <code>.claude/skills/trailerkit/SKILL.md</code>.</p></div>
           <div class="faq__item"><h3>Which model do I need?</h3><p>Whichever your agent already uses; trailerkit calls no model itself. The review step reads a contact sheet, so a model that can see images does best.</p></div>
           <div class="faq__item"><h3>Can I use my own music?</h3><p>Yes. Render with <code>--music song.mp3</code> and the track is level-matched, faded and ducked under the effects. You need the rights to it.</p></div>
+          <div class="faq__item" id="ref-track"><h3>Can it sound like a song I can't license?</h3><p>It can take the song's shape. <code>trailerkit music song.mp3</code> reads its tempo, key, energy and drop on your machine, and the generated score follows them, with the cuts on its strong beats. None of the song's audio or melody is in the video. Render with <code>--music-ref song.mp3</code>.</p></div>
           <div class="faq__item"><h3>My project has no web UI. Will it work?</h3><p>Yes. fzf is a command-line tool, and its video shows the terminal.</p></div>
           <div class="faq__item"><h3>Can I edit the video by hand?</h3><p>Yes. The video is one HTML page. Open it in a browser with <code>?debug=1</code> for a scrub bar, change it, and render again.</p></div>
         </div>
