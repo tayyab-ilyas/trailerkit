@@ -86,14 +86,15 @@ try {
     console.log(HELP);
     process.exit(values.help ? 0 : 1);
   } else if (cmd === 'music') {
-    const a = analyzeMusic(pagePath, { start: num('start') ?? 0 });
+    // the whole song is analysed, as render --music-ref does, so the same --start picks the same window
+    const a = analyzeMusic(pagePath);
     const duration = num('duration');
-    const s = duration ? scoreFromRef(a, { duration, style: values.style, genre: values.genre, bpm: num('bpm') }) : null;
+    const s = duration ? scoreFromRef(a, { duration, start: num('start'), style: values.style, genre: values.genre, bpm: num('bpm') }) : null;
     if (values.json) console.log(JSON.stringify({ analysis: a, ...(s ?? {}) }, null, 2));
     else {
       console.log(describe(a, s));
       if (s) {
-        const block = { mode: 'generate', bpm: s.score.bpm, key: s.score.key, scale: s.score.scale, genre: s.score.genre, ...(s.score.drop != null ? { drop: s.score.drop } : {}), ref: { src: pagePath, start: +(s.start + (num('start') ?? 0)).toFixed(3) } };
+        const block = { mode: 'generate', bpm: s.score.bpm, key: s.score.key, scale: s.score.scale, genre: s.score.genre, ...(s.score.drop != null ? { drop: s.score.drop } : {}), ref: { src: pagePath, start: s.start } };
         console.log(`\nstoryboard "music": ${JSON.stringify(block)}`);
         console.log(`\nIn the page: Trailerkit.create({ …, score: ${JSON.stringify(s.score)} })`);
       } else console.log('\nAdd --duration <video seconds> for a score, the storyboard music block and cut points.');
