@@ -6,6 +6,8 @@ Each version is released when a PR that bumps `version` in `package.json` is mer
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-12
+
 ### Added
 - `check_storyboard` and `snap --storyboard` catch slideshow habits, following the review checklist's "Not a slideshow" section: captions that end in a full stop, a caption repeated from the previous beat, `moment` and `proof` beats with no `camera` note, and an unknown `music.genre`.
 
@@ -91,7 +93,8 @@ First release to use (0.1.0 was published by mistake with a wrong `npx` command)
 ### Fixed
 - `init` takes the `npx` command it writes into the skill from `package.json`, so agents always run this package. 0.1.0 wrote `npx trailerkit`, a name this project doesn't own; don't use 0.1.0.
 
-[Unreleased]: https://github.com/tayyab-ilyas/trailerkit/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/tayyab-ilyas/trailerkit/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/tayyab-ilyas/trailerkit/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/tayyab-ilyas/trailerkit/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/tayyab-ilyas/trailerkit/compare/v0.2.2...v0.3.0
 [0.2.2]: https://github.com/tayyab-ilyas/trailerkit/compare/v0.2.1...v0.2.2
