@@ -132,6 +132,24 @@ test('check_storyboard applies the style\'s lengths', async () => {
   assert.doesNotMatch(bad, /mood should be/, 'air is a mood');
 });
 
+test('check_storyboard catches slideshow habits', async () => {
+  const f = join(tmp, 'slides.json');
+  writeFileSync(f, JSON.stringify({ format: { duration: 26 }, music: { mode: 'generate', genre: 'polka' }, beats: [
+    { at: 0, end: 4, role: 'hook', mood: 'tense', caption: 'You shipped 48 commits.' },
+    { at: 4, end: 9, role: 'moment', mood: 'lift', caption: 'One command' },
+    { at: 9, end: 14, role: 'moment', mood: 'lift', caption: 'One command', camera: 'zoom 1.8 on the title' },
+    { at: 14, end: 22, role: 'end', mood: 'resolve' },
+    { at: 22, end: 26, role: 'end', mood: 'resolve' },
+  ] }));
+  const out = textOf(await client.callTool({ name: 'check_storyboard', arguments: { storyboard: f } }));
+  for (const w of [/music.genre "polka"/, /ends in a full stop/, /repeats the previous beat's/, /beat 2 \(moment\): no "camera" note/]) assert.match(out, w);
+  assert.doesNotMatch(out, /beat 3 \(moment\): no "camera" note/);
+  for (const s of ['keynote', 'pitch', 'hype', 'studio']) {
+    const ok = textOf(await client.callTool({ name: 'check_storyboard', arguments: { storyboard: join(ROOT, 'examples', 'styles', s, 'storyboard.json') } }));
+    assert.match(ok, /No problems found/, s);
+  }
+});
+
 test('launch_video prompt walks through the workflow', async () => {
   const p = await client.getPrompt({ name: 'launch_video', arguments: { project_dir: '/work/app' } });
   const t = p.messages[0].content.text;

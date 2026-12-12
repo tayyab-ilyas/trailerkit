@@ -66,11 +66,11 @@ Both files are classic scripts, not modules, so the page also works when opened 
 | | `classic` | `keynote` | `pitch` | `hype` |
 | --- | --- | --- | --- | --- |
 | Caption enter / exit | `up` / `up`, pocket | `rise` / `fade` | `cut` / `cut` | `slam` / `cut` |
-| Caption type | 500 | 600, tight, larger `lg`/`xl` | 700, with `.tk-eyebrow` labels | 800, very tight, `.caps` |
+| Caption type | 500 | 600, tight, larger `lg`/`xl` | 700, left-aligned | 800, very tight, `.caps` |
 | Camera ease | `power2.inOut` | `expo.inOut` | `power3.inOut` | `expo.inOut`, plus `camera.punch` |
 | `appear` | y 40, 0.6 s | y 70, scale 0.96, 1.2 s | 0.2 s, no movement | scale 0.86, 0.35 s |
 | `wipe` | `sweep` | `fade` | `cut` | `slam` |
-| Grain / breathe | 0.07 / 0.006 | 0 / 0.003 | 0 / 0 | 0.09 / 0.01 |
+| Grain / breathe | 0.07 / 0.006 | 0.04 / 0.003 | 0.05 / 0 | 0.09 / 0.01 |
 | Score | 96 bpm, `lift`, `pop` | 72 bpm, `air`, `cinematic` | 100 bpm, `lift`, `lofi` | 124 bpm, `drive`, `trap` |
 | Effects level | 100% | 55% | 90% | 100% |
 
@@ -92,7 +92,7 @@ Both files are classic scripts, not modules, so the page also works when opened 
 | `count(el, at, dur, from, to, {format})` | Counts a number up. |
 | `marker(el, at, {dur})` | Highlighter sweep over an element with class `tk-marker`. |
 
-Caption sizes: add `sm`, `lg` or `xl`; `center` centres it horizontally. `caps` sets it in capitals, and `plate` puts it on a solid accent block (for captions over busy or light UI without a pocket). `<span class="tk-eyebrow">Problem</span>` before the `.txt` span adds a small uppercase label above the line (the `pitch` style).
+Caption sizes: add `sm`, `lg` or `xl`; `center` centres it horizontally. `caps` sets it in capitals, and `plate` puts it on a solid accent block (for captions over busy or light UI without a pocket). `<span class="tk-eyebrow">Problem</span>` before the `.txt` span adds a small uppercase label above the line. Use it rarely: a label, a caption and a body line in one frame read as a slide (see the review checklist).
 
 ## UI motion
 

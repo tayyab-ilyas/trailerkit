@@ -50,14 +50,16 @@
       "role": "moment",
       "mood": "drive",
       "caption": "Patchpost",
-      "shows": "flash; the square fills the frame; PATCHPOST from deep; a tilted crop of npx patchpost typed"
+      "shows": "flash; the square fills the frame; PATCHPOST from deep; a tilted crop of npx patchpost typed",
+      "camera": "locked frame per cut; the terminal crop tilted about 8°, typed large across the frame"
     },
     {
       "at": 5.81,
       "end": 7.74,
       "role": "moment",
       "mood": "drive",
-      "shows": "the square stamped top left, match-cut to the same square in the app's top bar; a tilted crop of the title typed"
+      "shows": "the square stamped top left, match-cut to the same square in the app's top bar; a tilted crop of the title typed",
+      "camera": "match cut on the square; tilted punch-in crop on the title field"
     },
     {
       "at": 7.74,
@@ -65,7 +67,8 @@
       "role": "proof",
       "mood": "drive",
       "caption": "2×",
-      "shows": "flash; the square; 2× from below; a 3.3× crop as the lime marker lands on 'twice as fast'"
+      "shows": "flash; the square; 2× from below; a 3.3× crop as the lime marker lands on 'twice as fast'",
+      "camera": "cut to 2× from below, then a 3.3× crop on the marker"
     },
     {
       "at": 9.68,
@@ -73,7 +76,8 @@
       "role": "moment",
       "mood": "drive",
       "caption": "One click",
-      "shows": "the square match-cut to the Publish button; the cursor clicks on the beat; ONE CLICK in outline from the left"
+      "shows": "the square match-cut to the Publish button; the cursor clicks on the beat; ONE CLICK in outline from the left",
+      "camera": "match cut from the square to the Publish button, close; holds for the click"
     },
     {
       "at": 11.61,
@@ -81,7 +85,8 @@
       "role": "moment",
       "mood": "drive",
       "caption": "Shipped",
-      "shows": "flash; the square match-cut to the toast's lime check; SHIPPED cut out of black with the page through its letters"
+      "shows": "flash; the square match-cut to the toast's lime check; SHIPPED cut out of black with the page through its letters",
+      "camera": "match cut to the toast check, filling the frame"
     },
     {
       "at": 13.55,
@@ -93,7 +98,8 @@
         "your",
         "commits"
       ],
-      "shows": "the square grows through the lens and the promise comes out of it, through three doors"
+      "shows": "the square grows through the lens and the promise comes out of it, through three doors",
+      "camera": "push through the square into the promise"
     },
     {
       "at": 15.48,

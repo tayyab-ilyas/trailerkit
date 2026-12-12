@@ -8,7 +8,7 @@ The style changes the direction, never the product. Every style still uses the p
 | --- | --- | --- | --- | --- |
 | `classic` | A friendly product demo: captions over the real UI | 20–35 s | 2.5–5 s | `pop`, 96 bpm, `tense` → `lift` → `resolve` |
 | `keynote` | A calm product film: big quiet type, lots of space | 25–40 s | 3.5–6 s | `cinematic`, 72 bpm, `air` → `resolve` |
-| `pitch` | A demo-day pitch: plain, direct, problem → proof | 30–45 s | 3–6 s | `lofi`, 100 bpm `lift` low under the voice of the captions, or `none` |
+| `pitch` | A demo-day pitch: plain, direct, before → after | 30–45 s | 3–6 s | `lofi`, 100 bpm `lift` low under the voice of the captions, or `none` |
 | `hype` | A trailer: fast cuts on the beat, kinetic type | 15–25 s | 1–2.5 s | `trap`, 124 bpm, `build` → `drive` → `resolve` |
 | `studio` | A motion designer's promo: 3D type, tilted UI, graphic transitions | 30–50 s | 2–5 s | `garage`, 120 bpm, `build` → `drive` → `resolve` |
 
@@ -35,8 +35,8 @@ Calm, confident, expensive. Each frame holds one thing, and the product is the h
 - **Story:** name the change in the hook, not the pain: "Release notes, written for you." Use three moments, then the end card. There is no problem beat; at most, one quiet line of tension.
 - **Captions:** 2–5 words, `lg` or `xl`, centred over empty paper, *or* `sm` beside the product, never over it. They enter with `rise` and leave with `fade` (the defaults). Hold each one for `1.2 + words / 2.5` seconds. Use one caption at a time, with long pauses where only the product moves.
 - **Type:** the display face at weight 600 with tight tracking (the style's CSS does this). A clean grotesque reads best (the product's own, or Inter). Avoid serif display faces unless the brand uses one.
-- **Layout:** lots of air. The product window covers at most 70% of the frame, floats on plain paper (white, or near-black for dark products) and casts a soft long shadow. No grain; `backdrop()` is optional and very faint.
-- **Camera:** slow and continuous. Moves last 1.6–2.4 s with `expo.inOut` (the default), and a `sine.inOut` drift (zoom 1.0 → 1.08 over a whole beat) runs while something plays out. No punch-ins.
+- **Layout:** one thing per frame: a detail of the product in close-up, or the whole window with lots of air (at most 70% of the frame) and a soft long shadow. Save the whole window for late in the video; a small window in the middle of every shot is a slide. The ground is quiet but never still: one soft light that drifts over paper (or near-black for dark products), with fine grain (`backdrop()` does this).
+- **Camera:** slow and continuous. Moves last 1.6–2.4 s with `expo.inOut` (the default), and a `sine.inOut` drift runs while something plays out. Go close by moving slowly to 1.7–2.5× on one detail at a time (a line of the commit list, the title, the Publish button), never by a punch-in cut.
 - **Motion:** UI enters with `appear` (1.2 s, `expo.out`). Show one interaction at a time. The cursor is optional; if you use it, it moves slowly (0.9–1.2 s).
 - **Transitions:** `wipe(at)` fades through the paper colour. Between screens, cross-fade or move the camera instead of cutting.
 - **End card:** the name alone, large, with the tagline appearing a beat later. The small "how to get it" line is optional. Hold it 4 s or more. Sound: `chime` (the style plays effects at 55%).
@@ -46,15 +46,14 @@ Calm, confident, expensive. Each frame holds one thing, and the product is the h
 
 A founder explaining the product in thirty seconds: no tricks, every frame earns its place. Inspired by demo-day pitches, but never claim an affiliation.
 
-- **Story:** fixed chapters, each opened by an **eyebrow** label above the caption:
-  `PROBLEM` (one line, the pain in numbers or a concrete scene) → `SOLUTION` (what it does, one sentence) → `DEMO` (two or three real moments) → `WHY IT WORKS` or `PROOF` (one fact from the repo: a benchmark, a supported platform list, "MIT licensed", a real count) → `GET IT` (the end card).
-- **Captions:** 4–8 words (the one style where up to 8 is fine), weight 700, **left-aligned** at a fixed position (top-left, 110–130 px in) for the whole video. They appear and disappear with a `cut` (the defaults), and the eyebrow is a `<span class="tk-eyebrow">` before the `.txt` span. Each one is on screen for at least `1 + words / 3` seconds.
+- **Story:** an argument in contrasts: the problem (the pain in numbers or a concrete scene) → what it does → two or three real moments → one fact from the repo (a benchmark, a supported platform list, "MIT licensed", a real count) → how to get it. Each point is a *before and after*: an afternoon vs 30 seconds, 48 raw commits vs 3 features and 5 fixes. Open in the middle of the problem, not on a title.
+- **Captions:** 4–8 words (the one style where up to 8 is fine), weight 700, left-aligned. They appear and disappear with a `cut` (the defaults). One level of text: the chapters are the story, not labels on screen, so no eyebrow or kicker above the caption (eyebrow + caption + UI reads as a slide). Each one is on screen for at least `1 + words / 3` seconds.
 - **Numbers:** a big number is the strongest frame in this style. Use `count()` on a number from the repo. If the repo has none, use no numbers; never invent traction, users or revenue.
-- **Layout:** slide-like. The UI sits right of centre or below the caption block, and the eyebrow and caption never move. No backdrop glow or grain.
-- **Camera:** mostly still. Use a hard cut (set the camera with `camera.move(at, 0.001, …)`) to reframe between chapters. Within a beat, at most one short push (`power3.inOut`, 0.6–0.9 s).
+- **Layout:** a split, not a slide. Before and after share the frame, divided by a line that moves (the product's mark makes a good handle), and each sweep of the line makes one point. The ground can change colour, but only when something on screen crosses it (the line, a wipe), with a drifting light and grain (`backdrop({ grain })`). Never a fixed template where only the text changes.
+- **Camera:** mostly still. Use a hard cut (set the camera with `camera.move(at, 0.001, …)`) to reframe between points. Within a beat, at most one short push to the click that matters (1.4–2.2×, `power3.inOut`, 0.6–0.9 s).
 - **Motion:** brisk and functional. `appear` is a near-cut (0.2 s). Typing and clicks play at normal speed so the demo reads as real.
-- **Transitions:** hard cuts between chapters, and `wipe(at)` cuts to the end card on paper.
-- **End card:** the `GET IT` eyebrow, the name, the install command or URL in mono, and an optional one-line "who it's for".
+- **Transitions:** the split line or an object carries each change; otherwise hard cuts on the bar line.
+- **End card:** do the call to action for real: the install command typed and run, its result landing. Then the name and the command or URL in mono, and an optional one-line "who it's for". No eyebrow.
 - **Music:** low, or `none`. With music: `lift` only, then `resolve`, played by the `lofi` genre (swung boom-bap, Rhodes chords, vinyl crackle). Pass `music: { gain: 0.6 }` to keep it under the captions.
 
 ## hype
