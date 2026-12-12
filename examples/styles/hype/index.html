@@ -5,10 +5,13 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Patchpost launch video, hype style (trailerkit)</title>
 <!--
-  The fictional Patchpost from examples/starter, directed in the hype style (skill/styles.md): a
-  trailer at 124 bpm. Black the whole way, one huge condensed word per beat, and the product only
-  as hard punch-in crops of its real UI (tilted, motion-blurred), white flash frames on the
-  downbeats, an accent hit at the drop and a fast end card. The whole window is never on screen.
+  The fictional Patchpost from examples/starter, directed in the hype style (skill/styles.md) as a
+  rhythmic collage of pure type at 124 bpm (bang-motion concepts 11 + 2):
+  18 fragments of 0.48-0.73 s cut on the beat, and one motif, the Patchpost square, stamped on
+  every bar's downbeat, each time in a new place and size; three of the stamps match-cut into
+  the same shape in the real UI (the logo, the Publish button, the toast's check).
+  Opens sound first (the beat, then the picture a beat later); closes with a dead stop: every
+  motion freezes on one line, then cut.
   Preview: open this file in a browser (?debug=1 for a scrub bar).
   Render:  node bin/trailerkit.mjs render examples/styles/hype/index.html --out out/styles/hype.mp4
 -->
@@ -17,30 +20,45 @@
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
 <script src="../../../runtime/trailerkit.js"></script>
 <style>
-.tk-stage{--tk-accent:#c6f36b;--tk-mark:#c6f36b;--tk-glow-1:rgba(198,243,107,.05);--tk-glow-2:rgba(198,243,107,.035);
+.tk-stage{--tk-accent:#c6f36b;--tk-mark:#c6f36b;
   --tk-sans:"Inter",system-ui,sans-serif;--tk-display:"Anton","Inter",sans-serif;--tk-mono:"JetBrains Mono",ui-monospace,monospace}
-.tk-stage.dark{--tk-ink:#f4f4f1;--tk-paper:#050506}
+.tk-stage.dark{--tk-ink:#f4f4f1;--tk-paper:#060607}
+/* the runtime's light pools are replaced by this page's ground; its grain stays */
+.tk-bg{display:none}
 
-/* shots: full-frame crops of the real UI; a rig inside tilts and blurs, the UI inside it is framed */
+/* ground: a deep gradient, and an accent glow that jumps to a new place on every beat */
+#ground{position:absolute;inset:0;overflow:hidden;
+  background:radial-gradient(120% 85% at 50% 112%,#18220c 0%,#0a0c08 48%,#050506 100%)}
+#ground .glow{position:absolute;left:0;top:0;width:1300px;height:1300px;margin:-650px 0 0 -650px;border-radius:50%;
+  background:radial-gradient(circle,rgba(198,243,107,.2) 0%,rgba(198,243,107,.07) 38%,transparent 66%)}
+#ground .glow.b{width:900px;height:900px;margin:-450px 0 0 -450px;background:radial-gradient(circle,rgba(150,190,255,.09),transparent 65%)}
+
+/* UI shots: full-frame crops of the real UI; the rig tilts and blurs, the UI inside is framed */
 .shot{position:absolute;inset:0;overflow:hidden;opacity:0;visibility:hidden}
 .rig{position:absolute;inset:0;transform-origin:960px 540px}
 .rig > .tk-browser,.rig > .tk-terminal{left:0;top:0;transform-origin:0 0}
 
-/* kinetic words: one per beat, condensed caps, fitted to the frame */
-.w{position:absolute;left:50%;top:50%;white-space:nowrap;font:400 300px/0.86 var(--tk-display);text-transform:uppercase;
-  letter-spacing:-.005em;color:#fff;visibility:hidden;transform-origin:50% 50%}
+/* fragments of type: condensed caps, a new size, place and door every cut */
+.w{position:absolute;left:0;top:0;white-space:nowrap;font:400 300px/0.86 var(--tk-display);text-transform:uppercase;
+  color:#f4f4f1;visibility:hidden;transform-origin:50% 50%}
 .w.acc{color:var(--tk-accent)}
-.w.out{color:transparent;-webkit-text-stroke:6px #fff}
+.w.out{color:transparent;-webkit-text-stroke:6px #f4f4f1}
 .w.out.acc{-webkit-text-stroke-color:var(--tk-accent)}
-/* a word cut out of black: the UI shot underneath shows only through its letters */
-.mw{position:absolute;inset:0;background:#000;mix-blend-mode:multiply;visibility:hidden}
+/* a word cut out of black: the UI underneath shows only through its letters */
+.mw{position:absolute;inset:0;background:#050506;mix-blend-mode:multiply;visibility:hidden}
 .mw span{position:absolute;left:50%;top:50%;white-space:nowrap;font:400 300px/0.86 var(--tk-display);text-transform:uppercase;color:#fff}
 
-/* full-frame hits */
+/* the motif: Patchpost's own mark, a dark rounded square holding a lime square */
+.stamp{position:absolute;left:0;top:0;border-radius:22%;background:#17181d;display:grid;place-items:center;visibility:hidden;
+  box-shadow:0 0 0 .035em #f4f4f1,0 30px 80px rgba(0,0,0,.5)}
+.stamp i{width:44%;height:44%;border-radius:22%;background:var(--tk-accent)}
+
 #flash{position:absolute;inset:0;background:#fff;opacity:0;z-index:70}
-.hit{position:absolute;inset:0;background:var(--tk-accent);visibility:hidden;z-index:60}
-.hit span{position:absolute;left:50%;top:50%;white-space:nowrap;font:400 300px/0.86 var(--tk-display);text-transform:uppercase;color:#050506}
-.hit.inv{background:#050506}.hit.inv span{color:var(--tk-accent)}
+#final{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:grid;grid-template-columns:auto auto;align-items:center;column-gap:56px;row-gap:34px;visibility:hidden;z-index:66}
+#final .stamp{position:relative;visibility:inherit;width:250px;height:250px;font-size:250px}
+#final em{font:400 300px/.8 var(--tk-display);font-style:normal;color:#f4f4f1;letter-spacing:-.01em;text-transform:uppercase;white-space:nowrap}
+#final b{grid-column:2;font:700 64px/1 var(--tk-mono);color:var(--tk-accent);letter-spacing:-.01em;white-space:nowrap}
+#cutblack{position:absolute;inset:0;background:#000;visibility:hidden;z-index:80}
 
 /* Patchpost's real UI (examples/starter) */
 #term{width:1300px;height:440px;font-size:26px}
@@ -68,19 +86,11 @@
   font:500 21px var(--tk-sans);display:flex;gap:14px;align-items:center;opacity:0;box-shadow:0 24px 60px rgba(0,0,0,.25)}
 #toast b{width:26px;height:26px;border-radius:50%;background:var(--tk-accent);color:#17181d;display:grid;place-items:center;font-size:16px}
 #cur{position:absolute;left:0;top:0;width:30px;height:35px;opacity:0;filter:drop-shadow(0 2px 3px rgba(0,0,0,.35));z-index:5}
-
-/* end card */
-#end{position:absolute;inset:0;z-index:65;background:#050506;visibility:hidden}
-#end .name{position:absolute;left:50%;top:44%;white-space:nowrap;font:400 300px/0.86 var(--tk-display);text-transform:uppercase;color:#fff}
-#end .tagline{position:absolute;left:50%;top:69%;transform:translateX(-50%);white-space:nowrap;font:400 64px/1 var(--tk-display);
-  text-transform:uppercase;letter-spacing:.02em;color:#050506;background:var(--tk-accent);padding:10px 24px 8px;visibility:hidden}
-#end .sm{position:absolute;left:50%;top:82%;transform:translateX(-50%);font:700 34px var(--tk-mono);color:var(--tk-accent);visibility:hidden}
-#end .logo{position:absolute;left:50%;top:8%;width:110px;height:110px;margin-left:-55px;border-radius:30px;background:var(--tk-accent);visibility:hidden}
-#end .logo i{width:48px;height:48px;border-radius:12px;background:#050506}
 </style>
 </head>
 <body>
 <div class="tk-stage dark">
+  <div id="ground"><i class="glow b" id="glowB"></i><i class="glow" id="glowA"></i></div>
   <div class="tk-world">
     <div class="shot" id="sh-term"><div class="rig">
       <div class="tk-terminal" id="term" data-title="~/acme-app"><div class="tk-term-body"></div></div>
@@ -89,7 +99,7 @@
     <div class="shot" id="sh-page"><div class="rig">
       <div class="tk-browser" id="site" data-url="patchpost.example/acme-app/releases/new">
         <div class="pg">
-          <div class="top"><span class="logo"><i></i></span>Patchpost<span class="pill">Draft</span><span class="btn" id="publish"><span id="pubA">Publish</span><span id="pubB" style="display:none">Published ✓</span></span></div>
+          <div class="top"><span class="logo" id="pglogo"><i></i></span>Patchpost<span class="pill">Draft</span><span class="btn" id="publish"><span id="pubA">Publish</span><span id="pubB" style="display:none">Published ✓</span></span></div>
           <div class="field" id="field"><span id="ttl"></span><i class="caret" id="caret"></i><span class="ph" id="ph">Release title</span></div>
           <div class="meta"><b>v2.4.0</b> · 48 commits since v2.3.0 · 3 features, 5 fixes</div>
           <div class="sum" id="sum">This release makes sync <span class="tk-marker" id="mk">twice as fast</span> and keeps your work safe when you go offline. Conflicts now resolve on their own in most cases.</div>
@@ -98,176 +108,183 @@
             <div class="col"><h4>Fixed</h4><p><span class="tag f">sync</span>Duplicate files after a reconnect</p><p><span class="tag f">auth</span>Session expiring during uploads</p><p><span class="tag f">ui</span>3 more small fixes</p></div>
           </div>
         </div>
-        <div id="toast"><b>✓</b>Published to patchpost.example/acme-app/changelog</div>
+        <div id="toast"><b id="check">✓</b>Published to patchpost.example/acme-app/changelog</div>
         <svg id="cur" viewBox="0 0 26 30"><path d="M3 2 L3 24 L9 18.5 L13 27.5 L17 25.8 L13 17 L21 17 Z" fill="#111" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg>
       </div>
     </div></div>
 
-    <div class="mw" id="mw1"><span>Drafted</span></div>
-    <div class="mw" id="mw2"><span>Shipped</span></div>
+    <div class="mw" id="mwShip"><span>Shipped</span></div>
   </div>
 
   <div class="tk-hud" id="words"></div>
-  <div class="hit" id="hit1"><span>Patchpost</span></div>
-  <div class="hit inv" id="hit2"><span>Patchpost</span></div>
-  <div id="end">
-    <span class="logo" id="endlogo" style="display:grid;place-items:center"><i></i></span>
-    <div class="name" id="endname">Patchpost</div>
-    <div class="tagline" id="endtag">Release notes from your commits</div>
-    <div class="sm" id="endsm">npx patchpost</div>
-  </div>
+  <div id="stamps" style="position:absolute;inset:0;z-index:55;pointer-events:none"></div>
+  <div id="final"><span class="stamp"><i></i></span><em>Patchpost</em><b>npx patchpost</b></div>
   <div id="flash"></div>
+  <div id="cutblack"></div>
 </div>
 
 <script>
-const BPM = 124, END = 19.4;
+const BPM = 124, END = 19.0;
 const reel = Trailerkit.create({
   style: 'hype',
   duration: END,
   score: { bpm: BPM, key: 'A', sections: [{ at: 0, mood: 'build' }, { at: 2 * 240 / BPM, mood: 'drive' }, { at: 8 * 240 / BPM, mood: 'resolve' }] },
 });
-const { tl, sfx, type, marker, terminal, blurTween, beat, bar } = reel;
-reel.backdrop();
-const b = (n) => beat(n); // a beat is 0.48 s, a bar 1.94 s
+const { tl, sfx, type, marker, terminal, blurTween, onFrame, beat } = reel;
+reel.backdrop(); // live grain
+const B = 60 / BPM, b = (n) => beat(n); // a beat is 0.48 s, a bar 1.94 s
+const FREEZE = b(32);                   // the closer: every motion stops here
 const $ = (s) => document.querySelector(s);
 
-/* ---- helpers for this page ---- */
-// fit an element's text to the frame: as wide as `w` px, never taller than `h` px
-function fit(e, w = 1840, h = 940) { const s = Math.min(w / e.offsetWidth, h / e.offsetHeight); gsap.set(e, { xPercent: -50, yPercent: -50, scale: s }); return s; }
-// one huge word: slams in on `at` (from big and blurred), creeps while it holds, hard cut at `out`
-function word(at, out, text, { cls = '', w = 1840, h = 940, from = 1.35, sound = false } = {}) {
-  cutTo(at, null); // words land on black
-  const e = document.createElement('div'); e.className = 'w ' + cls; e.textContent = text; $('#words').appendChild(e);
-  const s = fit(e, w, h);
-  tl.set(e, { visibility: 'visible' }, at);
-  tl.fromTo(e, { scale: s * from }, { scale: s, duration: 0.22, ease: 'expo.out', immediateRender: false }, at);
-  tl.to(e, { scale: s * 1.045, duration: out - at - 0.22, ease: 'none' }, at + 0.22);
-  blurTween(e, at, 18, 0, 0.22, { ease: 'expo.out', ax: 1, ay: 1 });
-  tl.set(e, { visibility: 'hidden' }, out);
-  if (sound) sfx(sound, at);
-  return e;
-}
-// the shots: exactly one (or none) is on screen; a cut is a hard switch on the frame
+/* ---- the ground moves on the beat, and stops dead at FREEZE ---- */
+// deterministic places for the glow, one per beat
+const spot = (k) => ({ x: 960 + 640 * Math.sin(k * 2.39 + 0.6), y: 560 + 300 * Math.cos(k * 1.71) });
+const easeOut = (p) => 1 - Math.pow(1 - p, 3);
+onFrame((t) => {
+  const tt = Math.min(t, FREEZE), k = Math.floor(tt / B), f = (tt - k * B) / B;
+  const a = spot(k - 1), c = spot(k), p = easeOut(Math.min(1, f * 2.6)), gx = a.x + (c.x - a.x) * p, gy = a.y + (c.y - a.y) * p;
+  const gA = $('#glowA'); gA.style.transform = `translate(${gx}px,${gy}px)`;
+  gA.style.opacity = (0.55 + 0.45 * Math.exp(-f * 4)).toFixed(3);
+  $('#glowB').style.transform = `translate(${1920 - gx * 0.7}px,${1080 - gy * 0.6}px)`;
+  // after the freeze the grain holds still too (the runtime moves it every frame; this runs after it)
+  const g = document.querySelector('.tk-grain');
+  if (g && t >= FREEZE) { const q = Math.floor(FREEZE * 12); g.style.transform = `translate(${((q * 37) % 64) - 32}px,${((q * 53) % 64) - 32}px)`; }
+});
+
+/* ---- shots ---- */
 const shots = ['#sh-term', '#sh-page'].map((s) => $(s));
 function cutTo(at, shot) { for (const s of shots) tl.set(s, { autoAlpha: s === shot ? 1 : 0 }, at); }
-// a point inside the UI element `ui`, in its own unscaled pixels
-function local(ui, sel, { dx = 0, dy = 0, ax = 0.5, ay = 0.5 } = {}) {
-  const t = typeof sel === 'string' ? $(sel) : sel, u = $(ui).getBoundingClientRect(), r = t.getBoundingClientRect(), k = u.width / $(ui).offsetWidth;
-  return { x: (r.left - u.left) / k + (r.width / k) * ax + dx, y: (r.top - u.top) / k + (r.height / k) * ay + dy };
+function local(ui, sel, { ax = 0.5, ay = 0.5 } = {}) {
+  const u = $(ui), r = $(sel).getBoundingClientRect(), ur = u.getBoundingClientRect(), k = ur.width / u.offsetWidth;
+  return { x: (r.left - ur.left) / k + (r.width / k) * ax, y: (r.top - ur.top) / k + (r.height / k) * ay, w: r.width / k, h: r.height / k };
 }
-/*
- * A punch-in: cut to the shot holding `ui`, framed on point `p` at `zoom`, pushing in to `zoom * push`
- * until `out`. The rig lands from a tilt and a sideways slide with motion blur.
- */
-function punch(at, out, ui, p, { zoom = 2.4, push = 1.08, rz = -4, ry = 0, rx = 0, slide = 160, sound = true } = {}) {
-  const u = $(ui), shot = u.closest('.shot'), rig = u.parentNode, z2 = zoom * push, pos = (z) => ({ x: 960 - p.x * z, y: 540 - p.y * z, scale: z });
-  cutTo(at, shot);
+/* a punch-in crop: UI point p lands on screen point (X, Y) at `zoom`, pushing in until `out` */
+function punch(at, out, ui, p, { zoom = 2.4, push = 1.08, rz = -4, slide = 160, X = 960, Y = 540, blur = true, sound = true } = {}) {
+  const u = $(ui), rig = u.parentNode, z2 = zoom * push, pos = (z) => ({ x: X - p.x * z, y: Y - p.y * z, scale: z });
+  cutTo(at, u.closest('.shot'));
   tl.fromTo(u, pos(zoom), { ...pos(z2), duration: out - at, ease: 'power1.out', immediateRender: false }, at);
-  tl.fromTo(rig, { x: slide, rotationZ: rz * 1.6, rotationY: ry * 1.5, rotationX: rx, transformPerspective: 1600 },
-    { x: 0, rotationZ: rz, rotationY: ry, rotationX: rx, duration: 0.3, ease: 'expo.out', immediateRender: false }, at);
-  blurTween(rig, at, 34, 0, 0.26, { ease: 'expo.out', ax: 1, ay: 0.06 });
+  tl.fromTo(rig, { x: slide, rotationZ: rz * 1.6, transformPerspective: 1600 }, { x: 0, rotationZ: rz, duration: 0.3, ease: 'expo.out', immediateRender: false }, at);
+  if (blur) blurTween(rig, at, 34, 0, 0.26, { ease: 'expo.out', ax: 1, ay: 0.06 });
   if (sound) sfx('whoosh', at - 0.12, { dur: 0.3 });
 }
-// a white flash frame on a downbeat
+
+/* ---- fragments of type ---- */
+const DOORS = { left: [-760, 0, 1, 0.05], right: [760, 0, 1, 0.05], top: [0, -560, 0.05, 1], bottom: [0, 560, 0.05, 1], depth: [0, 0, 0.6, 0.6] };
+const fitScale = (e, w, h) => Math.min(w / e.offsetWidth, h / e.offsetHeight);
+/*
+ * One fragment: `text` comes in through a door (left, right, top, bottom, depth) at `at`, drifts on
+ * while it holds, and leaves through the opposite side at `out`. cx/cy place its centre; w/h fit it.
+ * In 0.26 s power4.out, out 0.12 s power2.in, blurred along the motion.
+ */
+function frag(at, out, text, door, { cx = 960, cy = 540, w = 1840, h = 940, cls = '' } = {}) {
+  cutTo(at, null);
+  const e = document.createElement('div'); e.className = 'w ' + cls; e.textContent = text; $('#words').appendChild(e);
+  const s = fitScale(e, w, h), [dx, dy, ax, ay] = DOORS[door], deep = door === 'depth';
+  gsap.set(e, { left: cx, top: cy, xPercent: -50, yPercent: -50, scale: s });
+  const hx = -dx * 0.03, hy = -dy * 0.03;
+  tl.set(e, { visibility: 'visible' }, at);
+  tl.fromTo(e, { x: dx, y: dy, scale: deep ? s * 2.3 : s }, { x: 0, y: 0, scale: s, duration: 0.26, ease: 'power4.out', immediateRender: false }, at);
+  blurTween(e, at, 40, 0, 0.26, { ease: 'power4.out', ax, ay });
+  tl.fromTo(e, { x: 0, y: 0, scale: s }, { x: hx, y: hy, scale: deep ? s * 1.05 : s, duration: out - at - 0.38, ease: 'none', immediateRender: false }, at + 0.26);
+  tl.fromTo(e, { x: hx, y: hy }, { x: -dx * 0.55, y: -dy * 0.55, scale: deep ? s * 0.6 : s, duration: 0.12, ease: 'power2.in', immediateRender: false }, out - 0.12);
+  blurTween(e, out - 0.12, 0, 34, 0.12, { ease: 'power2.in', ax, ay });
+  tl.set(e, { visibility: 'hidden' }, out);
+  return e;
+}
+/* the motif: Patchpost's square stamped at (x, y), `size` px, for one beat */
+function stamp(at, out, { x = 960, y = 540, size = 260, rot = 0 } = {}) {
+  cutTo(at, null);
+  const e = document.createElement('span'); e.className = 'stamp'; e.innerHTML = '<i></i>'; $('#stamps').appendChild(e);
+  gsap.set(e, { width: size, height: size, fontSize: size, x: x - size / 2, y: y - size / 2, rotation: rot });
+  tl.set(e, { visibility: 'visible' }, at);
+  tl.fromTo(e, { scale: 1.7, rotation: rot - 14 }, { scale: 1, rotation: rot, duration: 0.18, ease: 'expo.out', immediateRender: false }, at);
+  blurTween(e, at, 22, 0, 0.18, { ease: 'expo.out', ax: 0.6, ay: 0.6 });
+  tl.set(e, { visibility: 'hidden' }, out);
+  return { x, y, size, el: e };
+}
+/* a match cut: the next shot puts UI element `sel` exactly where the stamp was, at the stamp's size */
+function matchCut(at, out, ui, sel, st, { part = 1, push = 1.04 } = {}) {
+  const L = local(ui, sel), z = (st.size * part) / L.h;
+  punch(at, out, ui, { x: L.x, y: L.y }, { zoom: z, push, rz: 0, slide: 0, X: st.x, Y: st.y, blur: false, sound: false });
+}
 function flashAt(at) { tl.fromTo('#flash', { opacity: 1 }, { opacity: 0, duration: 0.14, ease: 'power2.out', immediateRender: false }, at); sfx('shutter', at); }
-function showFor(sel, at, out) { tl.set(sel, { visibility: 'visible' }, at); if (out != null) tl.set(sel, { visibility: 'hidden' }, out); }
 
 reel.start(() => {
-  // measure UI points before anything is transformed
-  const P = {
-    cmd: { x: 400, y: 395 },
-    out: { x: 430, y: 330 },
-    field: local('#site', '#field', { ax: 0.28 }),
-    mk: local('#site', '#mk'),
-    pub: local('#site', '#publish'),
-    toast: local('#site', '#toast'),
-    cols: local('#site', '#colNew', { ax: 0.6 }),
-  };
-  for (const s of ['#hit1 span', '#hit2 span', '#mw1 span', '#mw2 span', '#endname']) fit($(s), 1840, 940);
-
-  /* bars 0-2 (build): one huge word per beat; the command in a hard crop between them */
-  word(b(0), b(1), '48', { h: 900 });
-  word(b(1), b(2), 'commits', { cls: 'acc' });
-  word(b(2), b(3), 'zero', { cls: 'out' });
-  word(b(3), b(4), 'notes', { cls: 'acc' });
+  const P = { field: local('#site', '#field', { ax: 0.28 }), mk: local('#site', '#mk'), cols: local('#site', '#colNew') };
   const sh = terminal('#term');
-  punch(b(4), b(6), '#term', P.cmd, { zoom: 2.3, rz: -5 });
-  sh.cmd(b(4) + 0.1, 'npx patchpost', { cps: 34 });
-  word(b(6), b(7), 'one', {});
-  word(b(7), bar(2), 'command', { cls: 'out acc' });
+  const msEl = $('#mwShip span'); gsap.set(msEl, { xPercent: -50, yPercent: -50, scale: fitScale(msEl, 1840, 900) });
 
-  /* bar 2, the drop: white frame, then the name on the accent, inverted on the half beat */
-  flashAt(bar(2));
-  showFor('#hit1', bar(2), bar(2) + b(0.5));
-  showFor('#hit2', bar(2) + b(0.5), bar(2) + b(1));
-  showFor('#hit1', bar(2) + b(1), bar(2) + b(1.5));
-  tl.fromTo('#hit1 span', { rotation: -3 }, { rotation: 0, duration: b(1.5), ease: 'none', immediateRender: false }, bar(2));
+  /* build (bars 0-2). Sound first: the beat lands, the picture follows a beat later */
+  sfx('whoosh', 0.02, { dur: B * 0.9 });
+  frag(b(1), b(2), '48', 'left', { cx: 330, cy: 560, w: 9999, h: 1150 });                 // cut off by the left edge
+  frag(b(2), b(3), 'commits', 'top', { cx: 1260, cy: 300, w: 1150, h: 400, cls: 'acc' });
+  frag(b(3), b(4), 'zero', 'bottom', { cx: 900, cy: 860, w: 2100, h: 1200, cls: 'out' }); // cut off by the bottom
+  stamp(b(4), b(5), { x: 1640, y: 330, size: 700, rot: 8 });                              // cropped by the top and right
+  frag(b(5), b(6), 'release', 'right', { cx: 760, cy: 520, w: 1300, h: 600 });
+  frag(b(6), b(7.5), 'notes', 'depth', { cx: 960, cy: 540, w: 1840, h: 940, cls: 'acc' });
+  // half a beat of nothing but the ground before the drop
 
-  /* bar 2.5-3: the output, cropped and tilted, a line on every beat */
-  punch(bar(2) + b(1.5), bar(3), '#term', P.out, { zoom: 2.0, rz: 4, slide: -160 });
-  sh.out(bar(2) + b(1.5), [
-    '<span class="tk-ok">✓</span> 48 commits, 6 authors',
-    '<span class="tk-ok">✓</span> 3 features, 5 fixes',
-    '<span class="tk-ok">✓</span> Draft ready',
-  ], { stagger: b(0.75), sound: true });
+  /* bar 2, the drop: the square fills the frame, then the name from deep */
+  flashAt(b(8));
+  stamp(b(8), b(9), { x: 960, y: 540, size: 860, rot: -6 });
+  frag(b(9), b(10.5), 'patchpost', 'depth', { cx: 960, cy: 560, w: 1840, h: 900 });
+  punch(b(10.5), b(12), '#term', { x: 150, y: 420 }, { zoom: 3.4, rz: -5 });
+  sh.cmd(b(10.5) - 0.22, 'npx patchpost', { cps: 32 });
 
-  /* bar 3: DRAFTED, the draft showing through the letters */
-  punch(bar(3), bar(4), '#site', P.cols, { zoom: 1.25, push: 1.18, rz: 0, slide: 0, sound: false });
-  showFor('#mw1', bar(3), bar(3) + b(2));
-  tl.fromTo('#mw1 span', { scale: gsap.getProperty('#mw1 span', 'scale') * 1.3 }, { scale: gsap.getProperty('#mw1 span', 'scale'), duration: 0.25, ease: 'expo.out', immediateRender: false }, bar(3));
-  // bar 3.5: the title typed, a tight crop on the field
-  punch(bar(3) + b(2), bar(4), '#site', P.field, { zoom: 2.6, rz: -4 });
-  tl.set('#field', { borderColor: '#17181d' }, bar(3) + b(2));
-  tl.set('#caret', { opacity: 1 }, bar(3) + b(2));
-  type('#ttl', 'Faster sync and offline mode', bar(3) + b(2.2), { cps: 38, hide: '#ph' });
+  /* bar 3: square → the same square in the app's top bar (match cut); the title typed */
+  const s3 = stamp(b(12), b(13), { x: 600, y: 520, size: 720, rot: 0 });
+  matchCut(b(13), b(14.5), '#site', '#pglogo', s3);
+  punch(b(14.5), b(16), '#site', P.field, { zoom: 2.6, rz: 4, slide: -160 });
+  tl.set('#field', { borderColor: '#17181d' }, b(14.5));
+  tl.set('#caret', { opacity: 1 }, b(14.5));
+  type('#ttl', 'Faster sync and offline mode', b(14.5) + 0.05, { cps: 42, hide: '#ph' });
 
-  /* bar 4 (downbeat): flash, 2× FASTER, then the highlight lands on the beat */
-  flashAt(bar(4));
-  word(bar(4), bar(4) + b(1), '2×', { cls: 'acc', h: 900 });
-  word(bar(4) + b(1), bar(4) + b(2), 'faster', {});
-  punch(bar(4) + b(2), bar(5), '#site', P.mk, { zoom: 3.2, rz: 5, slide: -160 });
-  marker('#mk', bar(4) + b(2.5), { dur: 0.28 });
+  /* bar 4: flash; 2× from below; the highlight lands */
+  flashAt(b(16));
+  stamp(b(16), b(17), { x: 1460, y: 800, size: 820, rot: 12 });                            // cropped by the bottom
+  frag(b(17), b(18.5), '2×', 'bottom', { cx: 600, cy: 540, w: 1000, h: 1000, cls: 'acc' });
+  punch(b(18.5), b(20), '#site', P.mk, { zoom: 3.3, rz: -5 });
+  marker('#mk', b(18.5) + 0.14, { dur: 0.26 });
 
-  /* bar 5: Publish, clicked on the beat */
-  word(bar(5), bar(5) + b(1), 'ship', { cls: 'out' });
-  punch(bar(5) + b(1), bar(6), '#site', { x: P.pub.x - 120, y: P.pub.y + 40 }, { zoom: 3.0, rz: -6 });
-  tl.set('#cur', { opacity: 1, x: P.pub.x - 260, y: P.pub.y + 150 }, bar(5) + b(1));
-  tl.to('#cur', { x: P.pub.x - 4, y: P.pub.y - 3, duration: b(1.6), ease: 'expo.inOut' }, bar(5) + b(1.2));
-  const click = bar(5) + b(3);
+  /* bar 5: square → the Publish button (match cut); clicked on the beat */
+  const s5 = stamp(b(20), b(21), { x: 1240, y: 560, size: 680, rot: 0 });
+  matchCut(b(21), b(22.5), '#site', '#publish', s5);
+  const pub = local('#site', '#publish');
+  tl.set('#cur', { opacity: 1, x: pub.x + 120, y: pub.y + 80 }, b(21));
+  tl.to('#cur', { x: pub.x + 10, y: pub.y + 4, duration: B * 0.8, ease: 'expo.out' }, b(21) + 0.05);
+  const click = b(22);
   tl.fromTo('#cur', { scale: 1 }, { scale: 0.86, duration: 0.08, yoyo: true, repeat: 1, immediateRender: false, transformOrigin: '0 0' }, click);
+  tl.fromTo('#publish', { scale: 1 }, { scale: 0.92, duration: 0.08, yoyo: true, repeat: 1, immediateRender: false }, click);
   sfx('click', click);
-  tl.fromTo('#publish', { scale: 1 }, { scale: 0.94, duration: 0.08, yoyo: true, repeat: 1, immediateRender: false }, click);
   tl.set('#pubA', { display: 'none' }, click + 0.08);
   tl.set('#pubB', { display: 'inline' }, click + 0.08);
+  tl.set('#cur', { opacity: 0 }, b(22.5));
+  frag(b(22.5), b(24), 'one click', 'left', { cx: 1180, cy: 820, w: 1500, h: 420, cls: 'out acc' });
 
-  /* bar 6 (downbeat): flash, SHIPPED through the page, the toast */
-  flashAt(bar(6));
-  punch(bar(6), bar(7), '#site', P.toast, { zoom: 1.0, push: 1.12, rz: 0, slide: 0, sound: false });
-  tl.set('#toast', { opacity: 1 }, bar(6));
-  showFor('#mw2', bar(6), bar(6) + b(2));
-  punch(bar(6) + b(2), bar(7), '#site', { x: P.toast.x - 60, y: P.toast.y }, { zoom: 2.2, rz: 4, slide: -160 });
+  /* bar 6: flash; square → the toast's lime check (match cut); SHIPPED through the page */
+  flashAt(b(24));
+  const s6 = stamp(b(24), b(25), { x: 720, y: 640, size: 800, rot: 0 });
+  tl.set('#toast', { opacity: 1 }, b(24));
+  matchCut(b(25), b(26.5), '#site', '#check', s6, { part: 0.44 });
+  punch(b(26.5), b(28), '#site', P.cols, { zoom: 1.0, push: 1.12, rz: 0, slide: 0, sound: false });
+  tl.set('#mwShip', { visibility: 'visible' }, b(26.5));
+  tl.set('#mwShip', { visibility: 'hidden' }, b(28));
+  const ms = gsap.getProperty(msEl, 'scale');
+  tl.fromTo(msEl, { scale: ms * 1.35 }, { scale: ms, duration: 0.24, ease: 'power4.out', immediateRender: false }, b(26.5));
 
-  /* bar 7: the promise, one word per beat */
-  cutTo(bar(7), null);
-  word(bar(7), bar(7) + b(1), 'from', { cls: 'out' });
-  word(bar(7) + b(1), bar(7) + b(2), 'your', {});
-  word(bar(7) + b(2), bar(8), 'commits', { cls: 'acc' });
+  /* bar 7: the promise, three doors */
+  // the square carries into the next shot: it grows through the lens and 'from' comes out of it
+  const s7 = stamp(b(28), b(29), { x: 960, y: 540, size: 700, rot: 0 });
+  tl.to(s7.el, { scale: 7, rotation: 20, duration: B * 0.55, ease: 'power3.in' }, b(29) - B * 0.55);
+  sfx('whoosh', b(29) - B * 0.55, { dur: B * 0.55 });
+  frag(b(29), b(30), 'from', 'top', { cx: 560, cy: 330, w: 900, h: 520, cls: 'out' });
+  frag(b(30), b(31), 'your', 'right', { cx: 1360, cy: 700, w: 1100, h: 700 });
+  frag(b(31), b(32), 'commits', 'depth', { cx: 960, cy: 540, w: 1840, h: 940, cls: 'acc' });
 
-  /* bar 8 (resolve): fast end card; the name lands on the downbeat */
-  flashAt(bar(8));
-  showFor('#end', bar(8));
-  const ns = gsap.getProperty('#endname', 'scale') * 0.8;
-  tl.set('#endname', { scale: ns }, 0);
-  tl.fromTo('#endname', { scale: ns * 1.5 }, { scale: ns, duration: 0.25, ease: 'expo.out', immediateRender: false }, bar(8));
-  blurTween('#endname', bar(8), 20, 0, 0.25, { ease: 'expo.out', ax: 1, ay: 1 });
-  tl.to('#endname', { scale: ns * 1.05, duration: END - bar(8) - 0.25, ease: 'none' }, bar(8) + 0.25);
-  showFor('#endlogo', bar(8) + b(1));
-  tl.fromTo('#endlogo', { scale: 1.8 }, { scale: 1, duration: 0.25, ease: 'expo.out', immediateRender: false }, bar(8) + b(1));
-  showFor('#endtag', bar(8) + b(2));
-  tl.fromTo('#endtag', { scaleX: 0 }, { scaleX: 1, duration: 0.25, ease: 'expo.out', immediateRender: false }, bar(8) + b(2));
-  showFor('#endsm', bar(9));
-  type('#endsm', 'npx patchpost', bar(9), { cps: 34 });
-  sfx('chime', bar(8));
+  /* bar 8, the closer: everything stops at once on one line, then cut */
+  cutTo(FREEZE, null);
+  tl.set('#final', { visibility: 'visible' }, FREEZE);
+  tl.set('#cutblack', { visibility: 'visible' }, END - 0.3);
 });
 </script>
 </body>

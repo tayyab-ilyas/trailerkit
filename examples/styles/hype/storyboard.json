@@ -5,23 +5,104 @@
     "promise": "Release notes from your commits",
     "audience": "Maintainers who ship often and hate writing changelogs",
     "surface": "cli",
-    "evidence": ["Fictional product, the same one as examples/starter, used to compare the styles"]
+    "evidence": [
+      "Fictional product, the same one as examples/starter, used to compare the styles"
+    ]
   },
   "brand": {
-    "ink": "#17181d", "paper": "#050506", "accent": "#c6f36b",
-    "display": "Anton (kinetic words only)", "ui": "Inter", "mono": "JetBrains Mono",
+    "ink": "#17181d",
+    "paper": "#050506",
+    "accent": "#c6f36b",
+    "display": "Anton (kinetic words only)",
+    "ui": "Inter",
+    "mono": "JetBrains Mono",
     "logo": "rounded square with a square inside, in lime and black"
   },
-  "format": { "width": 1920, "height": 1080, "duration": 19.4 },
-  "music": { "mode": "generate", "bpm": 124, "key": "A", "style": "2-bar build, drop into the drive on bar 2, resolve on bar 8 under the end card (one bar = 1.94 s)" },
+  "format": {
+    "width": 1920,
+    "height": 1080,
+    "duration": 19
+  },
+  "music": {
+    "mode": "generate",
+    "bpm": 124,
+    "key": "A",
+    "style": "2-bar build with half a beat of silence before the drop on bar 2; resolve on bar 8 under the dead stop (one bar = 1.94 s)"
+  },
   "beats": [
-    { "at": 0, "end": 3.87, "role": "hook", "mood": "build", "caption": ["48", "commits", "zero", "notes", "one", "command"], "shows": "one huge condensed word per beat on black, edge to edge; between them a tilted crop of npx patchpost being typed" },
-    { "at": 3.87, "end": 5.81, "role": "moment", "mood": "drive", "caption": "Patchpost", "shows": "white flash frame, then the name on lime, inverted on the half beat; cut to a tilted crop of the output, a line every beat" },
-    { "at": 5.81, "end": 7.74, "role": "moment", "mood": "drive", "caption": "Drafted", "shows": "DRAFTED with the draft showing through its letters; a tight tilted crop of the title being typed", "camera": "punch-in crops, motion blur on every cut" },
-    { "at": 7.74, "end": 9.68, "role": "proof", "mood": "drive", "caption": ["2×", "faster"], "shows": "flash on the downbeat, 2× and FASTER one per beat, then a 3.2× crop of 'twice as fast' as the lime marker lands" },
-    { "at": 9.68, "end": 11.61, "role": "moment", "mood": "drive", "caption": "Ship", "shows": "SHIP, then a tilted crop of Publish; the cursor lands and clicks on the beat" },
-    { "at": 11.61, "end": 13.55, "role": "moment", "mood": "drive", "caption": "Shipped", "shows": "flash on the downbeat; SHIPPED with the page and the toast showing through the letters; a crop of the toast" },
-    { "at": 13.55, "end": 15.48, "role": "moment", "mood": "drive", "caption": ["from", "your", "commits"], "shows": "the promise, one word per beat, edge to edge" },
-    { "at": 15.48, "end": 19.4, "role": "end", "mood": "resolve", "shows": "flash; the name slams in on the downbeat, logo a beat later, the tagline on a lime bar, npx patchpost typed a bar later" }
-  ]
+    {
+      "at": 0,
+      "end": 3.87,
+      "role": "hook",
+      "mood": "build",
+      "caption": [
+        "48",
+        "commits",
+        "zero",
+        "release",
+        "notes"
+      ],
+      "shows": "sound first: the ground alone for one beat, then one word per beat through a new door (left, top, bottom, right, depth), size and place each time, two cut off by the frame; the square stamped on beat 4; half a beat of nothing before the drop"
+    },
+    {
+      "at": 3.87,
+      "end": 5.81,
+      "role": "moment",
+      "mood": "drive",
+      "caption": "Patchpost",
+      "shows": "flash; the square fills the frame; PATCHPOST from deep; a tilted crop of npx patchpost typed"
+    },
+    {
+      "at": 5.81,
+      "end": 7.74,
+      "role": "moment",
+      "mood": "drive",
+      "shows": "the square stamped top left, match-cut to the same square in the app's top bar; a tilted crop of the title typed"
+    },
+    {
+      "at": 7.74,
+      "end": 9.68,
+      "role": "proof",
+      "mood": "drive",
+      "caption": "2×",
+      "shows": "flash; the square; 2× from below; a 3.3× crop as the lime marker lands on 'twice as fast'"
+    },
+    {
+      "at": 9.68,
+      "end": 11.61,
+      "role": "moment",
+      "mood": "drive",
+      "caption": "One click",
+      "shows": "the square match-cut to the Publish button; the cursor clicks on the beat; ONE CLICK in outline from the left"
+    },
+    {
+      "at": 11.61,
+      "end": 13.55,
+      "role": "moment",
+      "mood": "drive",
+      "caption": "Shipped",
+      "shows": "flash; the square match-cut to the toast's lime check; SHIPPED cut out of black with the page through its letters"
+    },
+    {
+      "at": 13.55,
+      "end": 15.48,
+      "role": "moment",
+      "mood": "drive",
+      "caption": [
+        "from",
+        "your",
+        "commits"
+      ],
+      "shows": "the square grows through the lens and the promise comes out of it, through three doors"
+    },
+    {
+      "at": 15.48,
+      "end": 19,
+      "role": "end",
+      "mood": "resolve",
+      "caption": "Patchpost",
+      "shows": "dead stop: every motion (glow, grain) freezes on one image, the square and PATCHPOST huge with npx patchpost as its one label; hard cut to black"
+    }
+  ],
+  "concept": "rhythmic collage + pure type (bang-motion 11 + 2): 18 fragments of 0.48-0.73 s cut on the beat; the Patchpost square stamped on every downbeat, three times match-cut into the same shape in the UI"
 }
