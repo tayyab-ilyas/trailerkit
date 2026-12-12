@@ -42,6 +42,16 @@ First pick the **style** from [styles.md](styles.md): `classic`, `keynote` (calm
 
 Write `trailerkit/storyboard.json` following [storyboard.md](storyboard.md), the rules in [style.md](style.md) and the style's section. Default to 1920×1080 and generated music, at the style's length (20–35 seconds for `classic`).
 
+**A reference track.** If the user names a song or a track whose feel they want, shape the score on it before you write beats. With the file:
+
+```sh
+{{CLI}} music path/to/song.mp3 --duration <video length> --style <style>
+```
+
+(Without `--start`, it picks the part of the song that puts the first drop about a third of the way in; pass `--start 30` to choose another part. `--genre` picks the band yourself; otherwise it's matched to the song.) If the printed tempo looks wrong, such as half speed for a fast trap or garage song, or the user says the song is faster, run it again with `--bpm <tempo>`. If `confidence.bpm` is below 0.15 (no drums, or loose timing), the score keeps the style's tempo and genre and takes only the key, scale, energy and drop. It analyses the song locally and prints its tempo, key, major or minor, sections and drop; a `score` object for the page; a `music` block for the storyboard; and the strong-beat times. Put the `music` block in the storyboard as printed, and line the beats up with it: big cuts, scene changes and the hero moment on the listed strong beats, the biggest one on the drop. The score keeps the song's structure only. The video contains none of its audio and none of its melody; it is trailerkit's score in the genre closest to the song, so it will feel related, not identical. Tell the user that in one sentence.
+
+If they name a song but have no file, ask for one. If they'd rather not, choose the tempo, key, major or minor, and genre by ear from what they describe ("dark, around 140, builds into a drop at 10 s"), say what you chose, and carry on.
+
 Then show the user the style (and the others in one line each, so they can switch), a short table (time, beat, what's on screen, caption) and the music plan, and ask for changes. **Wait for their answer before building**, unless they already told you to go ahead without checking. Ask them here, once, whether they want generated music, their own track (`--music song.mp3`, they need the rights) or none.
 
 ### 3. Build the page
@@ -52,7 +62,7 @@ Copy [template.html](template.html) to `trailerkit/video.html` and fill it in:
 2. **Rebuild the product UI** in the world layer as static HTML and CSS: the screens your beats need, nothing more. Copy the real markup structure, class names' visual result, copy text, spacing and colours from the components you read, scaled for 1080p (UI text 18–28 px, so it reads on a phone). Simplify: drop navigation and chrome that no beat touches. Never screenshot or iframe the live app; it must be rebuilt so it stays sharp under camera zoom.
 3. **Put it in a frame**: `tk-terminal` for CLIs, `tk-browser` for web apps and extensions (the extension's own UI goes on top of a page), `tk-window` for desktop apps, an editor-like `tk-window` plus `tk-terminal` for libraries and APIs.
 4. **Schedule the beats** inside `reel.start(() => { … })`, one commented block per beat, times from the storyboard. Use the blocks in [components.md](components.md); reach for raw GSAP on `reel.tl` only for product-specific motion.
-5. **Score**: map beat moods to `score.sections` at the style's tempo (`tense` for the problem, `lift` for the product, `resolve` under the end card; `keynote` uses `air`, `hype` uses `build` then `drive`).
+5. **Score**: map beat moods to `score.sections` at the style's tempo (`tense` for the problem, `lift` for the product, `resolve` under the end card; `keynote` uses `air`, `hype` uses `build` then `drive`). With a reference track, paste the `score` object `{{CLI}} music` printed instead (it carries `bpm`, `key`, `scale`, `genre`, `sections` and `drop`), and schedule the big moments on the strong-beat times it listed.
 
 ### 4. Review loop (at least once, at most three rounds)
 
@@ -68,7 +78,7 @@ This saves a still at the start, middle and end of every beat and a labelled con
 {{CLI}} render trailerkit/video.html --out trailerkit/out/video.mp4
 ```
 
-Add `--music path/to/song.mp3 --music-start 12` for the user's own track, or `--music none`. Rendering takes about 5 seconds per second of video. Then tell the user where the MP4 is, how long it is, the music used, and how to preview the page in a browser (open `trailerkit/video.html`; `?debug=1` adds a scrub bar). Mention anything you could not verify, such as how the audio sounds.
+Add `--music path/to/song.mp3 --music-start 12` for the user's own track (it plays the song itself, so they need the rights), or `--music none`. To re-shape an existing page's score to a reference track without editing it, add `--music-ref path/to/song.mp3` (and `--music-start`): the generated score follows the song's structure and none of its audio is used. Rendering takes about 5 seconds per second of video. Then tell the user where the MP4 is, how long it is, the music used, and how to preview the page in a browser (open `trailerkit/video.html`; `?debug=1` adds a scrub bar). Mention anything you could not verify, such as how the audio sounds.
 
 ## Changing an existing video
 

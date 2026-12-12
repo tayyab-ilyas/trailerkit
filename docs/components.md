@@ -206,7 +206,21 @@ Moods:
 | `resolve` | bright tonic (softer after `drive`, a bell after `air`) | the end card |
 | `none` | silence | — |
 
-`key` is any major key (`C`, `F#`, `Bb`, …). Line sections up with your story beats, and let the end card start on a `resolve`.
+`bpm` is 60–180 (one decimal is kept). `key` is a note name: `C`, `C#`, `Db` … `B`, with `♯` and `♭` accepted too. `scale` is `'major'` (default) or `'minor'`; in minor the chords move to the same key's minor (I→i, IV→iv, V→VII, vi→VI and so on). A key like `'F# minor'` or `'am'` sets the scale as well. An unknown key or scale throws. Line sections up with your story beats, and let the end card start on a `resolve`.
+
+**Drop.** `drop` is the time in seconds where the score hits. Half a beat before it the music cuts out (the effects keep playing); on it comes an impact in the genre's own sound, and the full arrangement plays from there. If no section starts at the drop, a `drive` section is added there. Use it on a `build` → `drive` change, and put your biggest cut on the same frame.
+
+**Snap.** `snap` is `'bar'`, `'beat'` or `false`: mood changes move to the nearest bar (or beat) of a grid counted from the drop, so sections land on the music's downbeats even if your times are a little off. It defaults to `'bar'` when there's a drop or more than 3 sections, and to off otherwise.
+
+```js
+score: { bpm: 128, key: 'A', scale: 'minor', drop: 9.4, sections: [
+  { at: 0, mood: 'build' }, { at: 9.4, mood: 'drive' }, { at: 24.5, mood: 'resolve' },
+] }
+```
+
+**From a reference track.** `trailerkit music song.mp3 --duration 30 --style hype` (the genre is matched to the song's tempo, key and tone; add `--genre` to choose it, `--bpm` to set the tempo yourself, `--start` to pick the part of the song, `--json` for machine output) analyses a song locally and prints a `score` object in this shape (`bpm`, `key`, `scale`, `genre`, `sections`, `drop`) following the song's tempo, key, sections and drop, plus the strong-beat times to cut on. Without `--start` it picks the part of the song that puts the first drop about a third of the way into the video; the printed `ref.start` says where. The analysis also reports how sure it is: when `confidence.bpm` is below 0.15 (no drums, or loose timing), the score keeps the style's own tempo and genre and takes only the key, scale, energy and drop. `confidence.pulse`, the share of beats that carry an attack, is for information only.
+
+How close it gets, measured on trailerkit's own generated scores in all five genres (`tests/fixtures-gen/roundtrip.mjs`): the drop within 0.5 s in 20 of 20; the tempo within 1.5 bpm in 16 of 20 (the misses are three 140 bpm half-time scores read as 70, and a drumless cinematic one; pass `--bpm` for those); the key exactly right in 13 of 20, with the rest on a closely related key (the relative minor or major, a neighbouring chord, or the fifth). Only the structure is used: no audio or melody from the song. `trailerkit render page.html --music-ref song.mp3` applies the same analysis at render time, overriding the page's score through `window.__trailerkitScore`; the page's own `score` is the fallback when you open it in a browser.
 
 **Genres.** `genre` picks the band that plays the moods. Each style sets its own, and `score: { genre: 'lofi', … }` overrides it. Every genre plays every mood, so the sections stay the same; the table of moods above describes `pop`. An unknown genre is an error, and `Trailerkit.GENRES` lists them.
 

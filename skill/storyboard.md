@@ -38,7 +38,7 @@ The storyboard is the plan for the video. Write it before building, show it to t
 | `product.evidence` | yes | Where in the repo each claim comes from. Keeps the video honest. |
 | `brand` | yes | Colours and fonts from the code; `logo` is a file path or a short description of a mark you will draw in HTML/SVG. |
 | `format` | yes | `width`, `height`, `duration` in seconds. |
-| `music` | yes | `mode`: `generate`, `track` (add `src`, `start`) or `none`; `bpm`, `key` and `genre` for the generated score. The style sets a tempo and a genre (`pop`, `cinematic`, `lofi`, `trap`, `garage`); write them here so the user sees what it will sound like. |
+| `music` | yes | `mode`: `generate`, `track` (add `src`, `start`) or `none`; `bpm`, `key` and `genre` for the generated score. The style sets a tempo and a genre (`pop`, `cinematic`, `lofi`, `trap`, `garage`); write them here so the user sees what it will sound like. With a reference track, paste the block `trailerkit music` prints: it adds `scale` (`major` or `minor`), `drop` (seconds) and `ref`: `{ "src": "song.mp3", "start": 0 }`, the track's path relative to this file. The check warns if `ref.src` doesn't exist. |
 | `beats[]` | yes | In time order, covering 0 → `duration` without gaps. |
 | `beats[].at`, `end` | yes | Seconds. |
 | `beats[].role` | yes | `hook`, `problem`, `moment`, `proof`, `end`. |

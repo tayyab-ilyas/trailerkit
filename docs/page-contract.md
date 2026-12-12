@@ -30,6 +30,8 @@ The soundtrack comes in two stems so that music can be swapped without losing th
 
 `gain` scales the music (default `1`). The renderer's `--music`, `--music-start` and `--music-gain` flags override the page's choice, and `--no-sfx` drops the effects.
 
+With `--music-ref song.mp3` the renderer analyses the song and sets `window.__trailerkitScore` (a `score` object: `bpm`, `key`, `scale`, `genre`, `sections`, `drop`) before the page loads; the runtime uses it in place of the page's own `score`, so the generated stem follows the song's structure. Opened in a browser, the page plays its own `score`.
+
 How the renderer mixes:
 
 - **Your track** is level-matched to -17 LUFS (where the generated score sits) so a loud master doesn't bury the effects, trimmed to the video, faded in (0.4 s) and out (up to 1.5 s), and ducked under the effects.

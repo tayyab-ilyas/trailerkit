@@ -89,6 +89,17 @@ trailerkit render page.html --music none                      # effects only
 
 Your track is level-matched, faded and ducked under the effects; the final mix lands at -14 LUFS for social platforms. Details in [docs/page-contract.md](docs/page-contract.md#music-and-effects).
 
+### Shape the score on a reference track
+
+If there's a song you want the video to feel like but can't license, give trailerkit the file and it shapes the generated score on it:
+
+```sh
+trailerkit music song.mp3 --duration 30 --style pitch       # analyse it: prints a score to paste, a storyboard music block, strong beats
+trailerkit render page.html --music-ref song.mp3 --music-start 12  # or re-shape an existing page's score to it
+```
+
+The analysis runs on your machine and reads the song's structure: tempo and beat grid, key and whether it's major or minor, the energy curve, its sections and the drop. The score takes those and nothing else. None of the song's audio is in the video, and neither is its melody: the music is trailerkit's own score, in the genre closest to the song (by tempo, key and tone), following the same shape. `--start` / `--music-start` picks where in the song to start reading; without it, trailerkit picks the part that puts the song's first drop about a third of the way into the video. `--genre` picks the band yourself (`pop`, `cinematic`, `lofi`, `trap`, `garage`), and `--bpm 140` sets the tempo yourself when the detected one is off (a half-time song can read at half speed). `--music-ref` can't be combined with `--music none` or your own track, since it re-shapes the generated score. Cut on the strong beats it lists, and the video moves with the song you had in mind. Agents can do the same through the MCP `analyze_music` tool.
+
 A page talks to the renderer through `window.trailerkit`; see [docs/page-contract.md](docs/page-contract.md).
 
 ## Roadmap

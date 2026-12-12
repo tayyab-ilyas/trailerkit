@@ -3,6 +3,7 @@ import { parseArgs } from 'node:util';
 import { render, snap } from '../lib/render.mjs';
 import { init } from '../lib/init.mjs';
 import { storyboardSnaps } from '../lib/storyboard.mjs';
+import { analyzeMusic, scoreFromRef, describe } from '../lib/musicref.mjs';
 
 const HELP = `trailerkit: launch videos from your codebase
 
@@ -14,7 +15,10 @@ Usage:
       Runs the MCP server over stdio, for Claude Desktop, Claude Code, Cursor, VS Code and other MCP clients.
       Client config: { "command": "npx", "args": ["-y", "@txyyxb/trailerkit", "mcp"] }
   trailerkit render <page.html> [--out out/video.mp4] [--fps 30] [--frames N]
-                    [--music generate|none|<file>] [--music-start S] [--music-gain X] [--no-sfx]
+                    [--music generate|none|<file>] [--music-ref <song>] [--music-start S] [--music-gain X] [--no-sfx]
+  trailerkit music  <song> [--duration S] [--start S] [--style STYLE] [--genre GENRE] [--bpm N] [--json]
+      Reads a song's tempo, beat grid, key, scale, energy and drops, and prints a score that follows
+      them for a video --duration seconds long, the storyboard music block and the beats to cut on.
   trailerkit snap   <page.html> <seconds...> [--out-dir out]
   trailerkit snap   <page.html> --storyboard storyboard.json [--out-dir out]
       Stills at the start, middle and end of every beat, plus a contact sheet.
@@ -26,6 +30,9 @@ Music (default: whatever the page sets, usually generate):
                        faded, and ducked under the effects.
   --music-start 12.5   start the track 12.5 s in (skip a slow intro)
   --music-gain 0.8     music level relative to the default mix
+  --music-ref song.mp3 keep the generated score, re-shaped to the song's tempo, key, scale,
+                       energy and drop; --music-start picks the part of the song. None of the
+                       song's audio is used. --genre and --bpm override what it detects.
 
 Env: BROWSER_PATH (Chrome/Edge/Chromium binary), FFMPEG_PATH`;
 
@@ -41,6 +48,13 @@ try {
       music: { type: 'string' },
       'music-start': { type: 'string' },
       'music-gain': { type: 'string' },
+      'music-ref': { type: 'string' },
+      duration: { type: 'string' },
+      start: { type: 'string' },
+      style: { type: 'string' },
+      genre: { type: 'string' },
+      bpm: { type: 'string' },
+      json: { type: 'boolean' },
       'no-sfx': { type: 'boolean' },
       storyboard: { type: 'string' },
       force: { type: 'boolean' },
@@ -53,6 +67,12 @@ try {
 }
 
 const [cmd, pagePath, ...rest] = positionals;
+const num = (k) => {
+  if (values[k] == null) return undefined;
+  const v = Number(values[k]);
+  if (!Number.isFinite(v) || v < 0) throw new Error(`--${k} must be a non-negative number`);
+  return v;
+};
 try {
   if (cmd === 'mcp' && !values.help) {
     const { serve } = await import('../lib/mcp.mjs');
@@ -65,20 +85,30 @@ try {
   } else if (values.help || !cmd || !pagePath) {
     console.log(HELP);
     process.exit(values.help ? 0 : 1);
+  } else if (cmd === 'music') {
+    const a = analyzeMusic(pagePath, { start: num('start') ?? 0 });
+    const duration = num('duration');
+    const s = duration ? scoreFromRef(a, { duration, style: values.style, genre: values.genre, bpm: num('bpm') }) : null;
+    if (values.json) console.log(JSON.stringify({ analysis: a, ...(s ?? {}) }, null, 2));
+    else {
+      console.log(describe(a, s));
+      if (s) {
+        const block = { mode: 'generate', bpm: s.score.bpm, key: s.score.key, scale: s.score.scale, genre: s.score.genre, ...(s.score.drop != null ? { drop: s.score.drop } : {}), ref: { src: pagePath, start: +(s.start + (num('start') ?? 0)).toFixed(3) } };
+        console.log(`\nstoryboard "music": ${JSON.stringify(block)}`);
+        console.log(`\nIn the page: Trailerkit.create({ …, score: ${JSON.stringify(s.score)} })`);
+      } else console.log('\nAdd --duration <video seconds> for a score, the storyboard music block and cut points.');
+    }
   } else if (cmd === 'render') {
     const fps = Number(values.fps);
-    const num = (k) => {
-      if (values[k] == null) return undefined;
-      const v = Number(values[k]);
-      if (!Number.isFinite(v) || v < 0) throw new Error(`--${k} must be a non-negative number`);
-      return v;
-    };
-    const m = values.music;
-    const music = { start: num('music-start'), gain: num('music-gain') };
+    const m = values.music, ref = values['music-ref'];
+    if (ref && m && m !== 'generate') throw new Error('--music-ref re-shapes the generated score, so it can\'t be used with --music none or a track');
+    const music = { start: ref ? undefined : num('music-start'), gain: num('music-gain') };
     if (m === 'generate' || m === 'none') music.mode = m;
     else if (m) Object.assign(music, { mode: 'track', src: m });
+    if (ref) music.mode = 'generate';
     const res = await render(pagePath, {
       music,
+      musicRef: ref ? { src: ref, start: num('music-start'), genre: values.genre, bpm: num('bpm') } : undefined,
       sfx: !values['no-sfx'],
       out: values.out ?? 'out/video.mp4',
       fps,
@@ -87,7 +117,7 @@ try {
         if (f % fps === 0 || f === n) process.stdout.write(`\rframe ${f}/${n}`);
       },
     });
-    const what = res.music === 'track' ? `your track (${res.track})` : res.music === 'generate' ? 'generated music' : 'no music';
+    const what = res.music === 'track' ? `your track (${res.track})` : res.music === 'generate' ? (res.ref ? `generated music shaped on ${ref} (${res.ref.score.bpm} bpm, ${res.ref.score.key} ${res.ref.score.scale}, ${res.ref.score.genre})` : 'generated music') : 'no music';
     console.log(`\nwrote ${res.out} with ${what}${res.sfx ? ' + effects' : ''}`);
   } else if (cmd === 'snap') {
     let times = rest;
