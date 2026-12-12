@@ -49,8 +49,8 @@ Paths are absolute or relative to the server's working directory. Claude Code an
 | Tool | What it does |
 | --- | --- |
 | `init` | Installs the skill (`.claude/skills/trailerkit/`) and runtime (`trailerkit/runtime/`) into a project. Leaves files you changed alone unless `force` is true. |
-| `guide` | Returns the instructions. `workflow` is the full process (with the CLI steps mapped to these tools); `style`, `storyboard`, `review`, `components`, `page-contract`, `template` and `example` are its references. |
-| `check_storyboard` | Checks a `storyboard.json`: gaps between beats, unknown roles or moods, long captions and banned words, a short end card. |
+| `guide` | Returns the instructions. `workflow` is the full process (with the CLI steps mapped to these tools); `style`, `styles` (the five style presets), `storyboard`, `review`, `components`, `page-contract`, `template` and `example` are its references. |
+| `check_storyboard` | Checks a `storyboard.json`: gaps between beats, unknown roles, moods, style or music genre; the video, beat and caption lengths the style allows; banned words, full stops and repeated captions; `moment` and `proof` beats without a camera note; a short end card. |
 | `snap` | Renders stills of the video page at every storyboard beat and/or given times, and **returns the contact sheet as an image** for the agent to review. Reports page errors. Sends progress. |
 | `render` | Starts rendering the page to MP4 in the background (about 5 s per second of video) and returns a job id. Music: `generate` (default), `none`, or a path to the user's own track, with `music_start` and `music_gain`. One render at a time. |
 | `render_status` | Progress of a render job, or the finished MP4 with its duration, frame size, loudness and file size. `wait_seconds` (up to 55) waits for it to finish, sending progress. |
@@ -59,8 +59,8 @@ Renders are jobs rather than one long call because they take minutes and many cl
 
 ## Resources and prompt
 
-- Every instruction document is also a resource: `trailerkit://docs/SKILL.md`, `style.md`, `storyboard.md`, `review.md`, `components.md`, `page-contract.md`, `template.html`, `example.html`.
-- `launch_video` (argument `project_dir`) is a prompt that walks the agent through the whole workflow.
+- Every instruction document is also a resource: `trailerkit://docs/SKILL.md`, `style.md`, `styles.md`, `storyboard.md`, `review.md`, `components.md`, `page-contract.md`, `template.html`, `example.html`.
+- `launch_video` (arguments `project_dir` and, optionally, `style`) is a prompt that walks the agent through the whole workflow.
 
 ## Develop
 

@@ -33,9 +33,9 @@
     classic: { caption: { enter: 'up', exit: 'up', pocket: true }, ease: 'power2.inOut', appear: { y: 40, scale: 1, dur: 0.6, ease: 'power3.out' },
       wipe: 'sweep', breathe: 0.006, grain: 0.07, bpm: 96, mood: 'lift', genre: 'pop', fx: 1 },
     keynote: { caption: { enter: 'rise', exit: 'fade', pocket: false }, ease: 'expo.inOut', appear: { y: 70, scale: 0.96, dur: 1.2, ease: 'expo.out' },
-      wipe: 'fade', breathe: 0.003, grain: 0, bpm: 72, mood: 'air', genre: 'cinematic', fx: 0.55 },
+      wipe: 'fade', breathe: 0.003, grain: 0.04, bpm: 72, mood: 'air', genre: 'cinematic', fx: 0.55 },
     pitch: { caption: { enter: 'cut', exit: 'cut', pocket: false }, ease: 'power3.inOut', appear: { y: 0, scale: 1, dur: 0.2, ease: 'power2.out' },
-      wipe: 'cut', breathe: 0, grain: 0, bpm: 100, mood: 'lift', genre: 'lofi', fx: 0.9 },
+      wipe: 'cut', breathe: 0, grain: 0.05, bpm: 100, mood: 'lift', genre: 'lofi', fx: 0.9 },
     hype: { caption: { enter: 'slam', exit: 'cut', pocket: false }, ease: 'expo.inOut', appear: { y: 0, scale: 0.86, dur: 0.35, ease: 'expo.out' },
       wipe: 'slam', breathe: 0.01, grain: 0.09, bpm: 124, mood: 'drive', genre: 'trap', fx: 1 },
     // studio: a motion-designer promo; its blocks (stairs, burst, halftone, orbit, tilt, ...) are in fx.js
@@ -136,7 +136,7 @@
       left: (ch, e, at, { dur = 0.75, st = 0.018 } = {}) => { tl.fromTo(ch, { opacity: 0, xPercent: -45 }, { opacity: 1, xPercent: 0, duration: dur, ease: 'power4.out', stagger: st, immediateRender: false }, at); blurTween(e, at, 46, 0, dur, { ease: 'power4.out' }); },
       right: (ch, e, at, { dur = 0.75, st = 0.018 } = {}) => { tl.fromTo(ch, { opacity: 0, xPercent: 45 }, { opacity: 1, xPercent: 0, duration: dur, ease: 'power4.out', stagger: { each: st, from: 'end' }, immediateRender: false }, at); blurTween(e, at, 46, 0, dur, { ease: 'power4.out' }); },
       words: (ch, e, at, { dur = 0.6, st = 0.12 } = {}) => { tl.set(ch, { opacity: 1 }, at); tl.fromTo($$('.tk-wd', e), { opacity: 0, yPercent: 40, rotateX: -55 }, { opacity: 1, yPercent: 0, rotateX: 0, duration: dur, ease: 'back.out(1.6)', stagger: st, immediateRender: false }, at); },
-      fade: (ch, e, at, { dur = 0.6 } = {}) => { tl.fromTo(ch, { opacity: 0 }, { opacity: 1, duration: dur, ease: 'power2.out', immediateRender: false }, at); },
+      fade: (ch, e, at, { dur = 0.6 } = {}) => { tl.fromTo(ch, { opacity: 0 }, { opacity: 1, duration: dur, ease: 'power2.out', immediateRender: false }, at); blurTween(e, at, 8, 0, dur, { ease: 'power2.out', ax: 1, ay: 1 }); },
       /** keynote: the line drifts up into place and sharpens, letters a breath apart. */
       rise: (ch, e, at, { dur = 1.2, st = 0.012 } = {}) => { tl.fromTo(ch, { opacity: 0, yPercent: 35 }, { opacity: 1, yPercent: 0, duration: dur, ease: 'expo.out', stagger: st, immediateRender: false }, at); blurTween(e, at, 10, 0, dur * 0.7, { ease: 'power2.out', ax: 1, ay: 1 }); },
       /** hype: letters land from large and blurred, hard. */
@@ -148,7 +148,7 @@
       up: (ch, e, at, { dur = 0.4, st = 0.008 } = {}) => { tl.to(ch, { opacity: 0, yPercent: -70, duration: dur, ease: 'power2.in', stagger: st }, at); blurTween(e, at, 0, 40, dur + 0.1, { ease: 'power2.in', ...VERT }); },
       down: (ch, e, at, { dur = 0.4, st = 0.008 } = {}) => { tl.to(ch, { opacity: 0, yPercent: 70, duration: dur, ease: 'power2.in', stagger: st }, at); blurTween(e, at, 0, 40, dur + 0.1, { ease: 'power2.in', ...VERT }); },
       left: (ch, e, at, { dur = 0.4, st = 0.008 } = {}) => { tl.to(ch, { opacity: 0, xPercent: -60, duration: dur, ease: 'power2.in', stagger: st }, at); blurTween(e, at, 0, 50, dur + 0.1, { ease: 'power2.in' }); },
-      fade: (ch, e, at, { dur = 0.4 } = {}) => { tl.to(ch, { opacity: 0, duration: dur, ease: 'power2.in' }, at); },
+      fade: (ch, e, at, { dur = 0.4 } = {}) => { tl.to(ch, { opacity: 0, duration: dur, ease: 'power2.in' }, at); blurTween(e, at, 0, 10, dur + 0.1, { ease: 'power2.in', ax: 1, ay: 1 }); },
       cut: (ch, e, at) => { tl.to(ch, { opacity: 0, duration: 0.001 }, at); },
     };
     function letters(e) {

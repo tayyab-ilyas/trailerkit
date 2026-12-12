@@ -6,6 +6,16 @@ Each version is released when a PR that bumps `version` in `package.json` is mer
 
 ## [Unreleased]
 
+### Added
+- `check_storyboard` and `snap --storyboard` catch slideshow habits, following the review checklist's "Not a slideshow" section: captions that end in a full stop, a caption repeated from the previous beat, `moment` and `proof` beats with no `camera` note, and an unknown `music.genre`.
+
+### Changed
+- `keynote` and `pitch` now default to faint grain (0.04 and 0.05), so their backdrop is never one still colour. Pass `backdrop({ grain: 0 })` for none.
+- The `fade` caption doors (keynote's exit) add a soft blur in and out, so every caption that moves gets motion blur.
+- `skill/styles.md`: `pitch` is an argument in before-and-after contrasts on a moving split, with one level of text and no eyebrow labels; `keynote` goes close on one detail at a time with slow camera moves.
+- `skill/storyboard.md`: documents `music.genre`; the example drops its full stops; `camera` is expected on `moment` and `proof` beats.
+- `docs/mcp.md`: lists the `styles` guide topic and resource, `launch_video`'s `style` argument and the full set of storyboard checks.
+
 ## [0.4.0] - 2026-12-12
 
 ### Added
