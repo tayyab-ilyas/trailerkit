@@ -20,8 +20,6 @@ A trailerkit video is one HTML page: your product's UI rebuilt with its real sty
 npx @txyyxb/trailerkit init     # in your project's root
 ```
 
-(Until the package is on npm, run `node path/to/trailerkit/bin/trailerkit.mjs init` from a clone.)
-
 This installs a skill for your coding agent in `.claude/skills/trailerkit/` and the runtime in `trailerkit/runtime/`. Then ask the agent: *"make a launch video for this project"*. It reads your code, writes a storyboard (`trailerkit/storyboard.json`) for you to approve, builds `trailerkit/video.html` from your product's real UI and styles, checks its own frames, and renders `trailerkit/out/video.mp4`.
 
 The skill is written for Claude Code; other agents can follow `.claude/skills/trailerkit/SKILL.md` directly.
@@ -30,15 +28,15 @@ The skill is written for Claude Code; other agents can follow `.claude/skills/tr
 
 Every video is made in one of five styles. Name one in your request (*"make a launch video in the keynote style"*), or let the agent suggest one when it shows you the storyboard.
 
-| Style | Feels like | Length |
-| --- | --- | --- |
-| `classic` | A friendly product demo: captions over the real UI | 20–35 s |
-| `keynote` | A calm product film: big quiet type, slow camera, soft music | 25–40 s |
-| `pitch` | A demo-day pitch: problem, solution, demo, proof, in plain bold type with hard cuts | 30–45 s |
-| `hype` | A trailer: kinetic type and punch-ins cut on the beat of a fast score | 15–25 s |
-| `studio` | A motion designer's promo: 3D type, tilted UI, pixel wipes and speedlines | 30–50 s |
+| Style | Sample (click to watch with sound) | Feels like | Music | Length |
+| --- | --- | --- | --- | --- |
+| `classic` | [![The classic style](https://raw.githubusercontent.com/tayyab-ilyas/trailerkit/main/docs/media/styles/classic.gif)](https://tayyab-ilyas.github.io/trailerkit/media/styles/classic.mp4) | One feature demoed start to finish: the camera follows the clicks that matter | pop | 20–35 s |
+| `keynote` | [![The keynote style](https://raw.githubusercontent.com/tayyab-ilyas/trailerkit/main/docs/media/styles/keynote.gif)](https://tayyab-ilyas.github.io/trailerkit/media/styles/keynote.mp4) | A product film: one light in the dark, the app in quiet close-ups | cinematic | 25–40 s |
+| `pitch` | [![The pitch style](https://raw.githubusercontent.com/tayyab-ilyas/trailerkit/main/docs/media/styles/pitch.gif)](https://tayyab-ilyas.github.io/trailerkit/media/styles/pitch.mp4) | Before and after on a moving split line, plain and direct like demo day | lo-fi | 30–45 s |
+| `hype` | [![The hype style](https://raw.githubusercontent.com/tayyab-ilyas/trailerkit/main/docs/media/styles/hype.gif)](https://tayyab-ilyas.github.io/trailerkit/media/styles/hype.mp4) | A trailer cut on the beat: one huge word per beat, punch-in crops | trap | 15–25 s |
+| `studio` | [![The studio style](https://raw.githubusercontent.com/tayyab-ilyas/trailerkit/main/docs/media/styles/studio.gif)](https://tayyab-ilyas.github.io/trailerkit/media/styles/studio.mp4) | A motion designer's promo: a flight through tilted 3D UI | garage | 30–50 s |
 
-The style sets the pacing, captions, camera, transitions and music; your product's own UI, colours and fonts stay. Same product in all five: [examples/styles](examples/styles). How each one is directed: [skill/styles.md](skill/styles.md).
+The style sets the pacing, captions, camera, transitions and music; your product's own UI, colours and fonts stay. Every sample is the same product, a made-up changelog app called Patchpost: the pages are in [examples/styles](examples/styles), and the classic one is [examples/starter](examples/starter/index.html). How each one is directed: [skill/styles.md](skill/styles.md).
 
 ### From any MCP client
 
