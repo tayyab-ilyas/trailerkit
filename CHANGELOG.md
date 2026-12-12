@@ -6,6 +6,16 @@ Each version is released when a PR that bumps `version` in `package.json` is mer
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-12
+
+### Added
+- Score genres. `score.genre` picks the band that plays the moods, and each style sets its own: `classic` plays `pop` (the sound from before, unchanged), `keynote` `cinematic`, `pitch` `lofi`, `hype` `trap` and `studio` `garage`. Every genre plays every mood, so storyboards don't change, and an explicit `genre` still wins. An unknown genre throws; `Trailerkit.GENRES` lists them. See `docs/components.md`.
+- `skill/review.md`: a "Not a slideshow" checklist, adapted from [bang-motion](https://github.com/bangtutorial/bang-motion) (MIT): at most two text levels, scene changes carried by the camera or an object, a backdrop that always moves, shot sizes that follow the important click, varied transitions with one special moment, and no text under 30 px.
+
+### Changed
+- The style demos are redone so each style has its own concept, look and music: `examples/starter` (classic) demos one feature fully, `keynote` is a product film of close-ups, `pitch` argues before and after on a moving split line, `hype` is a collage cut on the beat, and `studio` flies through a 3D world built on the logo.
+- `skill/style.md` and `skill/styles.md`: the backdrop stays quiet but never still, each style names its genre, and `hype` keeps flashes to 3 a second at most (WCAG 2.3.1).
+
 ## [0.3.0] - 2026-12-12
 
 ### Added
@@ -71,7 +81,8 @@ First release to use (0.1.0 was published by mistake with a wrong `npx` command)
 ### Fixed
 - `init` takes the `npx` command it writes into the skill from `package.json`, so agents always run this package. 0.1.0 wrote `npx trailerkit`, a name this project doesn't own; don't use 0.1.0.
 
-[Unreleased]: https://github.com/tayyab-ilyas/trailerkit/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/tayyab-ilyas/trailerkit/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/tayyab-ilyas/trailerkit/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/tayyab-ilyas/trailerkit/compare/v0.2.2...v0.3.0
 [0.2.2]: https://github.com/tayyab-ilyas/trailerkit/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/tayyab-ilyas/trailerkit/compare/v0.2.0...v0.2.1
