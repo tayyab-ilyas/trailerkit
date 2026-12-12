@@ -974,5 +974,5 @@
     return btoa(s);
   }
 
-  global.Trailerkit = { create, rng, MOODS, GENRES, STYLES: Object.keys(STYLES), version: '0.6.0' };
+  global.Trailerkit = { create, rng, MOODS, GENRES, STYLES: Object.keys(STYLES), version: '0.6.1' };
 })(window);
