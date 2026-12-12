@@ -71,10 +71,10 @@ Both files are classic scripts, not modules, so the page also works when opened 
 | `appear` | y 40, 0.6 s | y 70, scale 0.96, 1.2 s | 0.2 s, no movement | scale 0.86, 0.35 s |
 | `wipe` | `sweep` | `fade` | `cut` | `slam` |
 | Grain / breathe | 0.07 / 0.006 | 0 / 0.003 | 0 / 0 | 0.09 / 0.01 |
-| Score | 96 bpm, `lift` | 72 bpm, `air` | 100 bpm, `lift` | 124 bpm, `drive` |
+| Score | 96 bpm, `lift`, `pop` | 72 bpm, `air`, `cinematic` | 100 bpm, `lift`, `lofi` | 124 bpm, `drive`, `trap` |
 | Effects level | 100% | 55% | 90% | 100% |
 
-`studio` uses captions `rise` / `cut` (800, `plate` over UI), `expo.inOut`, `appear` scale 0.92 in 0.5 s, `wipe` `slam`, grain 0.05, breathe 0.008, 120 bpm `drive`, effects 100%; its transitions and 3D blocks come from `fx.js` (below).
+`studio` uses captions `rise` / `cut` (800, `plate` over UI), `expo.inOut`, `appear` scale 0.92 in 0.5 s, `wipe` `slam`, grain 0.05, breathe 0.008, 120 bpm `drive` in the `garage` genre, effects 100%; its transitions and 3D blocks come from `fx.js` (below).
 
 `Trailerkit.STYLES` lists the names; `reel.style` is the page's style.
 
@@ -207,6 +207,16 @@ Moods:
 | `none` | silence | — |
 
 `key` is any major key (`C`, `F#`, `Bb`, …). Line sections up with your story beats, and let the end card start on a `resolve`.
+
+**Genres.** `genre` picks the band that plays the moods. Each style sets its own, and `score: { genre: 'lofi', … }` overrides it. Every genre plays every mood, so the sections stay the same; the table of moods above describes `pop`. An unknown genre is an error, and `Trailerkit.GENRES` lists them.
+
+| Genre | Default for | Sound |
+| --- | --- | --- |
+| `pop` | `classic` | warm pad, plucked arpeggio, four-on-the-floor kick and hats (the original sound) |
+| `cinematic` | `keynote` | felt-piano broken chords over slow string swells and a sub drone; low cinematic hits instead of drums |
+| `lofi` | `pitch` | swung boom-bap beat (from the second bar), Rhodes ninth chords with a tape wobble, vinyl crackle |
+| `trap` | `hype` | half-time snare on 3, saturated 808s that glide up an octave every 4th bar, hi-hat triplet and 32nd rolls, a dark bell lead in `drive`; `build` ends on a half-beat of silence before the drop |
+| `garage` | `studio` | UK garage 2-step: shuffled kick and clap, rim ghosts, organ-stab chords, hopping sub bass, chopped "oh/ah" vocals in `drive`; filter-swept organ in `build` |
 
 **Cut on the beat.** `beat(n, from)` and `bar(n, from)` return the time of the n-th beat or bar after `from`, on the score's tempo: `wipe(bar(10))` lands the wipe on the downbeat of bar 10. At 118 bpm a bar is 2.03 s.
 

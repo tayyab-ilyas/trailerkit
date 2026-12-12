@@ -65,7 +65,7 @@ reel.start(() => {
 });
 ```
 
-[examples/starter](examples/starter/index.html) is a complete 24-second video that uses every block; [docs/components.md](docs/components.md) is the API.
+[examples/starter](examples/starter/index.html) is a complete 26-second video (the classic style) that uses every block; [docs/components.md](docs/components.md) is the API.
 
 ## Render a page
 

@@ -3,7 +3,8 @@ trailerkit includes code adapted from third-party projects.
 ------------------------------------------------------------------------------
 Bang Motion (https://github.com/bangtutorial/bang-motion)
 Used in: runtime/trailerkit.js (splitChars, blurTween, caption enter/exit
-motion) and examples/margin-notes/index.html.
+motion), examples/margin-notes/index.html, and the "Not a slideshow" checks
+in skill/review.md (adapted from its anti-slideshow rules).
 
 MIT License
 

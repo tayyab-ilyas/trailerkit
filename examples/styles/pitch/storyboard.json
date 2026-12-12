@@ -1,5 +1,7 @@
 {
   "style": "pitch",
+  "concept": "before/after (bang-motion concept 4): a moving split line is the transition; each swipe makes one point and the winning field becomes the next ground",
+  "fingerprint": "before/after · 5 scenes · git-log wall / an afternoon vs 30 sec / 48 raw commits vs 3+5 grouped / blank page vs draft / terminal → Published · opens inside the git-log wall · CTA typed and run, ends Published",
   "product": {
     "name": "Patchpost",
     "promise": "Release notes drafted from your commits",
@@ -7,40 +9,35 @@
     "surface": "cli + web",
     "evidence": [
       "Fictional product from examples/starter: npx patchpost reads commits since the last tag and opens a draft",
-      "All numbers (48 commits, 6 authors, 3 features, 5 fixes) are sample data for the demo repo acme-app, and the video says so"
+      "All numbers (48 commits, 3 features, 5 fixes, 30 sec) are sample data for the demo repo acme-app"
     ]
   },
   "brand": {
-    "ink": "#17181d", "paper": "#ffffff", "accent": "#5b8a00",
-    "display": "Inter", "ui": "Inter",
-    "logo": "dark rounded square with a lime inner square"
+    "ink": "#17181d", "paper": "#f4f4f1", "accent": "#c6f36b", "second": "#1e3a8a",
+    "display": "Space Grotesk", "ui": "Inter", "mono": "JetBrains Mono",
+    "logo": "dark rounded square with a lime inner square (also the split line's handle)"
   },
   "format": { "width": 1920, "height": 1080, "duration": 35 },
-  "music": { "mode": "generate", "bpm": 100, "key": "F" },
+  "music": { "mode": "generate", "bpm": 100, "key": "F", "gain": 0.6, "style": "the pitch style's lofi band: tense under the wall, lift for the comparisons, resolve on Published; splits move on bar lines (one bar = 2.4 s)" },
   "beats": [
-    { "at": 0, "end": 5.5, "role": "problem", "mood": "lift",
-      "caption": ["PROBLEM", "Release notes eat an afternoon."],
-      "shows": "left: the line under its eyebrow; right: git log since v2.3.0 scrolls past, '… 41 more'",
-      "camera": "none" },
-    { "at": 5.5, "end": 11, "role": "moment", "mood": "lift",
-      "caption": ["SOLUTION", "Patchpost drafts them from commits."],
-      "shows": "hard cut; right: npx patchpost reads 48 commits and groups them into 3 features and 5 fixes",
-      "camera": "none" },
-    { "at": 11, "end": 17.5, "role": "moment", "mood": "lift",
-      "caption": ["DEMO", "A draft in seconds."],
-      "shows": "hard cut to the draft page: the cursor types the title, the summary streams, 'twice as fast' is marked",
-      "camera": "none" },
-    { "at": 17.5, "end": 22, "role": "moment", "mood": "lift",
-      "caption": ["DEMO", "Review, then publish."],
-      "shows": "the cursor clicks Publish; the toast says it is on the changelog",
-      "camera": "none" },
-    { "at": 22, "end": 28.5, "role": "proof", "mood": "lift",
-      "caption": ["WHY IT WORKS", "It reads every commit and groups them."],
-      "shows": "hard cut; right: 48 commits counts up, then 3 features and 5 fixes land, labelled as sample numbers",
-      "camera": "none" },
-    { "at": 28.5, "end": 35, "role": "end", "mood": "resolve",
-      "caption": ["GET IT", "npx patchpost"],
-      "shows": "left-aligned: the logo and name, the command in a code chip, 'Free for open source'",
-      "camera": "none" }
+    { "at": 0, "end": 4.8, "role": "problem", "mood": "tense",
+      "caption": "48 commits to explain",
+      "shows": "in media res inside a wall of git log on ink, close and soft, pulling back; the line rises from depth",
+      "camera": "1.6 → 1.0 over 4.2 s" },
+    { "at": 4.8, "end": 10.8, "role": "moment", "mood": "lift",
+      "caption": ["An afternoon", "30 sec"],
+      "shows": "a split line with the Patchpost mark as handle slides in from the right: left on ink 'An afternoon' gets struck in lime; right on lime '30 sec' counts up",
+      "camera": "slow push to 1.07 toward the after side" },
+    { "at": 10.8, "end": 18, "role": "moment", "mood": "lift",
+      "caption": ["48 raw commits", "3 features, 5 fixes"],
+      "shows": "the line sweeps left and lime takes the frame; 48 counts up beside a messy pile of raw commit chips. A second split brings in blue: each chip flies into the line and comes out the other side as a grouped line in the New / Fixed cards (the special moment)",
+      "camera": "wide, then medium close-up 1.16 on the cards" },
+    { "at": 18, "end": 25.2, "role": "moment", "mood": "lift",
+      "shows": "blue takes the frame; a blank release-notes page turns in from depth with a blinking caret. A horizontal split rises from the bottom: below it on ink, the Patchpost draft turns in, 'twice as fast' marked",
+      "camera": "wide, slow push 1.06" },
+    { "at": 25.2, "end": 35, "role": "end", "mood": "resolve",
+      "caption": "npx patchpost",
+      "shows": "the split sweeps up and the draft's world takes the frame; a terminal: npx patchpost is typed and runs; 'Published to the changelog' pops and floods the frame lime; the Patchpost mark and name rise",
+      "camera": "close-up 1.45 on the typed command, pull back on Published, slow push to the end" }
   ]
 }

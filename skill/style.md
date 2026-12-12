@@ -4,8 +4,8 @@ Read this before storyboarding, and again before the review pass. These are rule
 
 ## Story
 
-- **Shape: problem → product → proof → name.** A 2–5 second problem the audience recognises, 2–4 product moments, then the end card. One idea per beat.
-- **Hook in the first 2 seconds.** The first caption names the pain or the payoff in the viewer's words ("You shipped 48 commits."), never the product name and never "Introducing…".
+- **Shape: problem → product → proof → name.** A 2–5 second problem the audience recognises, 2–4 product moments, then the end card. One idea per beat. This is `classic`'s shape; every style in [styles.md](styles.md) has its own concept, and two videos for one product should not share a skeleton.
+- **Hook in the first 2 seconds.** The first caption names the pain or the payoff in the viewer's words ("You shipped 48 commits"), never the product name and never "Introducing…".
 - **Show, then say.** Every product beat shows the thing happening on screen (a command runs, a button is clicked, a result appears). The caption names what the viewer just saw; it does not describe a feature list.
 - **Three moments, not ten.** Pick the three most visual, most valuable moments. Everything else goes in the README.
 - **End on the name.** End card: logo + name, then a tagline of 3–7 words, then one small line (how to get it: `npx name`, "For Chrome and Edge", a URL). Hold it at least 3.5 s.
@@ -32,7 +32,7 @@ Read this before storyboarding, and again before the review pass. These are rule
 
 - **Use the product's real colours, fonts and copy.** The video must look like the product, not like a template.
 - **Two typefaces at most**: a display face for captions and the product's UI face.
-- **Restraint**: no 3D spins, glitch effects, rainbow gradients, lens flares, confetti, neon glows, or stock "tech" backgrounds. The backdrop stays quiet; the product is the colour.
+- **Restraint**: no 3D spins, glitch effects, rainbow gradients, lens flares, confetti, neon glows, or stock "tech" backgrounds. The backdrop stays quiet but never still: a soft gradient or light that drifts, with grain, never one flat colour. The product is the colour.
 - **Readable at phone size**: UI text 18 px or more at 1080p, captions 64 px or more.
 - **Vertical (1080×1920)**: stack frames vertically, captions in the top third, the UI larger and centred.
 

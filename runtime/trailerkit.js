@@ -31,16 +31,16 @@
    */
   const STYLES = {
     classic: { caption: { enter: 'up', exit: 'up', pocket: true }, ease: 'power2.inOut', appear: { y: 40, scale: 1, dur: 0.6, ease: 'power3.out' },
-      wipe: 'sweep', breathe: 0.006, grain: 0.07, bpm: 96, mood: 'lift', fx: 1 },
+      wipe: 'sweep', breathe: 0.006, grain: 0.07, bpm: 96, mood: 'lift', genre: 'pop', fx: 1 },
     keynote: { caption: { enter: 'rise', exit: 'fade', pocket: false }, ease: 'expo.inOut', appear: { y: 70, scale: 0.96, dur: 1.2, ease: 'expo.out' },
-      wipe: 'fade', breathe: 0.003, grain: 0, bpm: 72, mood: 'air', fx: 0.55 },
+      wipe: 'fade', breathe: 0.003, grain: 0, bpm: 72, mood: 'air', genre: 'cinematic', fx: 0.55 },
     pitch: { caption: { enter: 'cut', exit: 'cut', pocket: false }, ease: 'power3.inOut', appear: { y: 0, scale: 1, dur: 0.2, ease: 'power2.out' },
-      wipe: 'cut', breathe: 0, grain: 0, bpm: 100, mood: 'lift', fx: 0.9 },
+      wipe: 'cut', breathe: 0, grain: 0, bpm: 100, mood: 'lift', genre: 'lofi', fx: 0.9 },
     hype: { caption: { enter: 'slam', exit: 'cut', pocket: false }, ease: 'expo.inOut', appear: { y: 0, scale: 0.86, dur: 0.35, ease: 'expo.out' },
-      wipe: 'slam', breathe: 0.01, grain: 0.09, bpm: 124, mood: 'drive', fx: 1 },
+      wipe: 'slam', breathe: 0.01, grain: 0.09, bpm: 124, mood: 'drive', genre: 'trap', fx: 1 },
     // studio: a motion-designer promo; its blocks (stairs, burst, halftone, orbit, tilt, ...) are in fx.js
     studio: { caption: { enter: 'rise', exit: 'cut', pocket: false }, ease: 'expo.inOut', appear: { y: 0, scale: 0.92, dur: 0.5, ease: 'expo.out' },
-      wipe: 'slam', breathe: 0.008, grain: 0.05, bpm: 120, mood: 'drive', fx: 1 },
+      wipe: 'slam', breathe: 0.008, grain: 0.05, bpm: 120, mood: 'drive', genre: 'garage', fx: 1 },
   };
 
   function create(opts = {}) {
@@ -361,7 +361,7 @@
     if (Q.has('music')) MUSIC.mode = Q.get('music');
     if (Q.has('start')) MUSIC.start = +Q.get('start');
     if (Q.has('gain')) MUSIC.gain = +Q.get('gain');
-    const score = opts.score === false ? null : { bpm: ST.bpm, key: 'F', sections: [{ at: 0, mood: ST.mood }, { at: Math.max(0, DURATION - 5.5), mood: 'resolve' }], ...(opts.score || {}) };
+    const score = opts.score === false ? null : { bpm: ST.bpm, key: 'F', genre: ST.genre, sections: [{ at: 0, mood: ST.mood }, { at: Math.max(0, DURATION - 5.5), mood: 'resolve' }], ...(opts.score || {}) };
     const buildAudio = (stem) => renderAudio({ stem, DURATION, SFX, score, fx: ST.fx });
 
     // ---------------- video clips ----------------
@@ -475,7 +475,7 @@
   // voicings relative to the tonic: r = chord root, iv = voicing, b = bass note
   const CHORDS = {
     I: { r: 0, iv: [0, 4, 7, 11, 14], b: -12 }, iii: { r: 4, iv: [0, 3, 7, 10, 15], b: -8 },
-    vi: { r: -3, iv: [0, 3, 7, 10, 14], b: -15 }, IV: { r: -7, iv: [0, 7, 11, 16, 19], b: -19 }, V: { r: -5, iv: [0, 7, 12, 16, 19], b: -17 },
+    vi: { r: -3, iv: [0, 3, 7, 10, 14], b: -15 }, ii: { r: 2, iv: [0, 3, 7, 10, 14], b: -10 }, IV: { r: -7, iv: [0, 7, 11, 16, 19], b: -19 }, V: { r: -5, iv: [0, 7, 12, 16, 19], b: -17 },
   };
   /**
    * Score moods: tense (dark, two slow chords), lift (I-iii-vi-IV with plucks, kick and hats),
@@ -484,6 +484,13 @@
    * bell notes, no drums), resolve (bright tonic), none.
    */
   const MOODS = ['tense', 'lift', 'build', 'drive', 'air', 'resolve', 'none'];
+  /**
+   * Score genres, the band that plays the moods: pop (pad, plucks, four-on-the-floor; the original
+   * sound), cinematic (felt piano, string swells, sub drone, low hits), lofi (swung boom-bap, Rhodes
+   * ninths with tape wobble, vinyl crackle), trap (half-time snare, gliding 808s, hi-hat rolls, glassy
+   * lead), garage (2-step shuffle, organ stabs, hopping sub, chopped vocals). Each style picks one.
+   */
+  const GENRES = ['pop', 'cinematic', 'lofi', 'trap', 'garage'];
 
   async function renderAudio({ stem, DURATION, SFX, score, fx = 1 }) {
     const SR = 44100, ctx = new OfflineAudioContext(2, Math.ceil(SR * DURATION), SR), r = rng(42);
@@ -572,11 +579,236 @@
         const gg = ctx.createGain(); gg.gain.setValueAtTime(g, t); gg.gain.exponentialRampToValueAtTime(0.0001, t + 1.9); s.connect(f); f.connect(gg); gg.connect(musicBus);
       }
 
+      // ---- genres: each style plays its own band. 'pop' is the original sound (pad, plucks, kick)
+      // and is rendered by the mood code further down; the others are built here from their own
+      // instruments. Every genre plays every mood.
+      const genre = score.genre || 'pop';
+      if (!GENRES.includes(genre)) throw new Error(`trailerkit: unknown score genre "${genre}" (use ${GENRES.join(', ')})`);
+      const GEN = genre === 'pop' ? null : (() => {
+        const sat = ctx.createWaveShaper(); { const n = 1024, c = new Float32Array(n); for (let i = 0; i < n; i++) { const x = (i / (n - 1)) * 2 - 1; c[i] = Math.tanh(x * 2.4) / Math.tanh(2.4); } sat.curve = c; }
+        const satOut = ctx.createGain(); satOut.gain.value = 0.85; sat.connect(satOut); satOut.connect(beatBus);
+        const keys = bus(0.9, 0.9), strBus = bus(1, 0.7), lead = bus(1, 0.5), orgBus = bus(1, 0.3), voxBus = bus(1, 0.45);
+        // lofi keys: tremolo, a slow tape wobble on the pitch, and a dull top
+        const epOut = bus(1, 0.35), epLp = ctx.createBiquadFilter(); epLp.type = 'lowpass'; epLp.frequency.value = 2600; epLp.connect(epOut);
+        const epBus = ctx.createGain(); epBus.gain.value = 0.78; epBus.connect(epLp);
+        const lfo = (rate, depth, param) => { const o = ctx.createOscillator(); o.frequency.value = rate; const g = ctx.createGain(); g.gain.value = depth; o.connect(g); g.connect(param); o.start(0); o.stop(DURATION + 1); return g; };
+        let wow = null;
+        if (genre === 'lofi') { lfo(4.2, 0.22, epBus.gain); wow = lfo(0.55, 9, ctx.createGain().gain); }
+
+        // ---- instruments
+        function piano(dest, t, m, g, len = 3) { // felt piano: a few decaying partials, the fundamental doubled and detuned
+          for (const [mul, gg, d] of [[1, 1, 1], [2, 0.36, 0.55], [3, 0.14, 0.35], [4.02, 0.06, 0.22]]) for (const det of mul === 1 ? [-3, 3] : [0]) {
+            const o = ctx.createOscillator(); o.frequency.value = N(m) * mul; o.detune.value = det; const a = ctx.createGain();
+            a.gain.setValueAtTime(0, t); a.gain.linearRampToValueAtTime(g * gg * (mul === 1 ? 0.6 : 1), t + 0.004); a.gain.exponentialRampToValueAtTime(0.0001, t + len * d);
+            o.connect(a); a.connect(dest); o.start(t); o.stop(t + len * d + 0.05);
+          }
+        }
+        function strings(dest, t, dur, notes, g, att = 2, cut = 1500) {
+          for (const m of notes) for (const det of [-10, 0, 10]) {
+            const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = N(m); o.detune.value = det + (r() * 4 - 2);
+            const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.setValueAtTime(cut * 0.5, t); f.frequency.linearRampToValueAtTime(cut, t + att);
+            const a = ctx.createGain(); a.gain.setValueAtTime(0, t); a.gain.linearRampToValueAtTime(g, t + att); a.gain.setValueAtTime(g, t + Math.max(att, dur - 0.2)); a.gain.linearRampToValueAtTime(0, t + Math.max(att, dur - 0.2) + 1.6);
+            o.connect(f); f.connect(a); a.connect(dest); o.start(t); o.stop(t + Math.max(att, dur) + 1.8);
+          }
+        }
+        function ep(t, m, len, g) { // electric piano: FM tine with a bright attack that mellows
+          const c = ctx.createOscillator(), mo = ctx.createOscillator(), mg = ctx.createGain(), a = ctx.createGain();
+          c.frequency.value = N(m); mo.frequency.value = N(m); if (wow) wow.connect(c.detune);
+          mg.gain.setValueAtTime(N(m) * 1.4, t); mg.gain.exponentialRampToValueAtTime(N(m) * 0.12, t + 0.45); mo.connect(mg); mg.connect(c.frequency);
+          a.gain.setValueAtTime(0, t); a.gain.linearRampToValueAtTime(g, t + 0.006); a.gain.exponentialRampToValueAtTime(g * 0.35, t + 0.4); a.gain.exponentialRampToValueAtTime(0.0001, t + len + 0.35);
+          c.connect(a); a.connect(epBus); c.start(t); mo.start(t); c.stop(t + len + 0.4); mo.stop(t + len + 0.4);
+        }
+        function organ(dest, t, notes, len, g) { // house organ stab: stacked sine harmonics, fast decay
+          for (const m of notes) for (const [mul, gg] of [[1, 1], [2, 0.55], [3, 0.35], [4, 0.18], [6, 0.1]]) {
+            const o = ctx.createOscillator(); o.frequency.value = N(m) * mul; const a = ctx.createGain();
+            a.gain.setValueAtTime(0, t); a.gain.linearRampToValueAtTime(g * gg, t + 0.004); a.gain.exponentialRampToValueAtTime(g * gg * 0.35, t + len * 0.5); a.gain.exponentialRampToValueAtTime(0.0001, t + len);
+            o.connect(a); a.connect(dest); o.start(t); o.stop(t + len + 0.02);
+          }
+        }
+        const VOWELS = { oh: [450, 800], ah: [750, 1150], ee: [300, 2250] };
+        function vox(t, m, len, g, v = 'oh') { // a chopped vocal: a buzz through two formant filters
+          const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = N(m); const a = ctx.createGain();
+          a.gain.setValueAtTime(0, t); a.gain.linearRampToValueAtTime(g, t + 0.012); a.gain.setValueAtTime(g, t + len * 0.6); a.gain.exponentialRampToValueAtTime(0.0001, t + len); o.connect(a);
+          VOWELS[v].forEach((fq, i) => { const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = fq; f.Q.value = 7; const fg = ctx.createGain(); fg.gain.value = i ? 0.6 : 1; a.connect(f); f.connect(fg); fg.connect(voxBus); });
+          o.start(t); o.stop(t + len + 0.02);
+        }
+        function glass(t, m, g, d = 0.8) { // dark glassy bell lead (FM)
+          const c = ctx.createOscillator(), mo = ctx.createOscillator(), mg = ctx.createGain(), a = ctx.createGain();
+          c.frequency.value = N(m); mo.frequency.value = N(m) * 3.5; mg.gain.setValueAtTime(N(m) * 2, t); mg.gain.exponentialRampToValueAtTime(1, t + d); mo.connect(mg); mg.connect(c.frequency);
+          a.gain.setValueAtTime(0, t); a.gain.linearRampToValueAtTime(g, t + 0.003); a.gain.exponentialRampToValueAtTime(0.0001, t + d);
+          c.connect(a); a.connect(lead); c.start(t); mo.start(t); c.stop(t + d + 0.02); mo.stop(t + d + 0.02);
+        }
+        function sub(t, dur, m, g, dest = musicBus) {
+          const o = ctx.createOscillator(); o.frequency.value = N(m); const a = ctx.createGain(); env(a, t, 0.3, Math.max(0.1, dur - 0.5), 1, g); o.connect(a); a.connect(dest); o.start(t); o.stop(t + dur + 1.2);
+        }
+        function bass(t, m, len, g, type = 'triangle', cut = 500, dest = musicBus) {
+          const o = ctx.createOscillator(); o.type = type; o.frequency.value = N(m); const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = cut; const a = ctx.createGain();
+          a.gain.setValueAtTime(0, t); a.gain.linearRampToValueAtTime(g, t + 0.015); a.gain.exponentialRampToValueAtTime(g * 0.5, t + len * 0.6); a.gain.exponentialRampToValueAtTime(0.0001, t + len);
+          o.connect(f); f.connect(a); a.connect(dest); o.start(t); o.stop(t + len + 0.02);
+        }
+        function n808(t, m, len, g, glideTo) { // an 808: a pitch-punched sine, saturated, with an optional glide
+          const o = ctx.createOscillator(); o.frequency.setValueAtTime(N(m) * 2.2, t); o.frequency.exponentialRampToValueAtTime(N(m), t + 0.035);
+          if (glideTo != null) { o.frequency.setValueAtTime(N(m), t + len * 0.4); o.frequency.exponentialRampToValueAtTime(N(glideTo), t + len * 0.6); }
+          const a = ctx.createGain(); a.gain.setValueAtTime(0, t); a.gain.linearRampToValueAtTime(g, t + 0.004); a.gain.setValueAtTime(g, t + len * 0.55); a.gain.exponentialRampToValueAtTime(0.0001, t + len);
+          o.connect(a); a.connect(sat); o.start(t); o.stop(t + len + 0.02);
+        }
+        function kik(t, g, f0 = 150, f1 = 46, d = 0.3, dest = beatBus) {
+          const o = ctx.createOscillator(); o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + 0.09);
+          const a = ctx.createGain(); a.gain.setValueAtTime(g, t); a.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(a); a.connect(dest); o.start(t); o.stop(t + d + 0.02);
+        }
+        function tick(t, g, fq = 3500, d = 0.012) { const s = noiseSrc(t, d + 0.01), f = ctx.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = fq; const a = ctx.createGain(); a.gain.setValueAtTime(g, t); a.gain.exponentialRampToValueAtTime(0.0001, t + d); s.connect(f); f.connect(a); a.connect(beatBus); }
+        function snr(t, g, { tone = 190, fq = 1800, d = 0.16, lp = 6000, body = 0.5 } = {}) {
+          const s = noiseSrc(t, d + 0.02), f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = fq; f.Q.value = 0.7; const l = ctx.createBiquadFilter(); l.type = 'lowpass'; l.frequency.value = lp;
+          const a = ctx.createGain(); a.gain.setValueAtTime(g, t); a.gain.exponentialRampToValueAtTime(0.0001, t + d); s.connect(f); f.connect(l); l.connect(a); a.connect(beatBus);
+          const o = ctx.createOscillator(); o.type = 'triangle'; o.frequency.setValueAtTime(tone * 1.4, t); o.frequency.exponentialRampToValueAtTime(tone, t + 0.03);
+          const b = ctx.createGain(); b.gain.setValueAtTime(g * body, t); b.gain.exponentialRampToValueAtTime(0.0001, t + 0.09); o.connect(b); b.connect(beatBus); o.start(t); o.stop(t + 0.1);
+        }
+        function hh(t, g, open = false, fq = 8000) { const d = open ? 0.26 : 0.045, s = noiseSrc(t, d + 0.02), f = ctx.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = fq; const a = ctx.createGain(); a.gain.setValueAtTime(g, t); a.gain.exponentialRampToValueAtTime(0.0001, t + d); s.connect(f); f.connect(a); a.connect(beatBus); }
+        function rim(t, g) { const o = ctx.createOscillator(); o.type = 'triangle'; o.frequency.value = 1650; const a = ctx.createGain(); a.gain.setValueAtTime(g, t); a.gain.exponentialRampToValueAtTime(0.0001, t + 0.035); o.connect(a); a.connect(beatBus); o.start(t); o.stop(t + 0.05); tick(t, g * 0.6, 2000, 0.02); }
+        function boom(t, g) { // a low cinematic hit
+          kik(t, g, 80, 36, 1.6, musicBus); const s = noiseSrc(t, 0.6), f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 300;
+          const a = ctx.createGain(); a.gain.setValueAtTime(g * 0.4, t); a.gain.exponentialRampToValueAtTime(0.0001, t + 0.6); s.connect(f); f.connect(a); a.connect(musicBus);
+        }
+        function crackle(t0, t1, g = 0.5) { // vinyl: a little hiss and sparse dust pops
+          const n = Math.ceil((t1 - t0) * SR), b = ctx.createBuffer(1, n, SR), d = b.getChannelData(0);
+          for (let i = 0; i < n; i++) d[i] = (r() * 2 - 1) * 0.01;
+          for (let i = 0; i < n; i++) if (r() < 0.00022) { const amp = 0.25 + r() * 0.6; for (let k = 0; k < 40 && i + k < n; k++) d[i + k] += amp * (r() * 2 - 1) * Math.exp(-k / 5); }
+          const s = ctx.createBufferSource(); s.buffer = b; const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 2500; f.Q.value = 0.5;
+          const a = ctx.createGain(); a.gain.value = g; s.connect(f); f.connect(a); a.connect(musicBus); s.start(t0);
+        }
+        function roll(t0, t1, g0, g1, hit) { // eighths, then sixteenths, then thirty-seconds into t1
+          for (let tt = t0; tt < t1 - 0.03;) { const left = t1 - tt, p = (tt - t0) / Math.max(0.01, t1 - t0); hit(tt, g0 + (g1 - g0) * p); tt += left > 4 * B ? B / 2 : left > B ? B / 4 : B / 8; }
+        }
+        if (genre === 'lofi') crackle(0, DURATION);
+        const bar = 4 * B;
+
+        // ---- the bands
+        return {
+          // keynote: felt piano over string swells and a sub drone; no drums, low hits at most
+          cinematic(mood, t0, t1, len, prev) {
+            if (mood === 'resolve') {
+              const c = chord('I'); c.notes.forEach((m, j) => piano(keys, t0 + 0.05 + j * 0.08, m, 0.05, 5));
+              piano(keys, t0 + 0.05, c.bass + 12, 0.06, 6); piano(keys, t0 + 1.3, c.notes[0] + 24, 0.03, 4);
+              strings(strBus, t0, Math.max(1, len - 1.5), c.notes.slice(0, 4), 0.006, 1.2, 1800); sub(t0, Math.max(1, len - 1), c.bass, 0.08);
+              if (prev === 'drive' || prev === 'build') boom(t0, 0.3);
+              return;
+            }
+            const span = 2 * bar, prog = mood === 'tense' ? ['vi', 'IV'] : ['I', 'vi', 'IV', 'V'], n = Math.ceil(len / span);
+            for (let k = 0; t0 + k * span < t1 - 0.05; k++) {
+              const name = prog[k % prog.length], t = t0 + k * span, c = chord(name), dur = Math.min(span, t1 - t);
+              strings(strBus, t, dur, c.notes.slice(0, 4), mood === 'air' ? 0.0045 : 0.006, 2.5, mood === 'build' ? 900 + (2400 * (k + 1)) / n : 1500);
+              sub(t, dur, c.bass, 0.07);
+              const tones = [c.bass + 12, ...c.notes], pat = [0, 2, 4, 3, 5, 3, 2, 4], step = mood === 'drive' || mood === 'build' ? B / 2 : B;
+              for (let q = 0; t + q * step < t + dur - 0.25; q++) {
+                if (mood === 'air' && q % 2 && r() < 0.4) continue;
+                piano(keys, t + q * step + (r() - 0.5) * 0.02, tones[pat[q % 8]] + (q >= 8 ? 12 : 0), (q % 4 ? 0.024 : 0.034) * (0.85 + r() * 0.3), 3.2);
+              }
+              if (mood === 'tense') continue;
+              if (mood !== 'air') boom(t, 0.26);
+              if (mood === 'drive') for (let q = 0; t + (q * B) / 2 < t + dur - 0.1; q++) bassNote(strBus, t + (q * B) / 2, c.bass + 12, B * 0.4, 0.09);
+            }
+            if (mood === 'build') riser(t0, t1, 0.05);
+          },
+          // pitch: lo-fi hip-hop. Swung boom-bap, Rhodes ninth chords with a tape wobble, vinyl crackle
+          lofi(mood, t0, t1, len) {
+            const sw = 0.26, prog = mood === 'tense' ? ['vi', 'ii'] : ['ii', 'V', 'I', 'vi'];
+            if (mood === 'resolve') {
+              const c = chord('I'); c.notes.forEach((m, j) => ep(t0 + 0.02 + j * 0.035, m, Math.max(1.5, len - 1.6), 0.042));
+              ep(t0, c.bass + 12, Math.max(1.5, len - 1.6), 0.06); bass(t0, c.bass, Math.min(3, len), 0.16);
+              return;
+            }
+            for (let k = 0; t0 + k * bar < t1 - 0.05; k++) {
+              const t = t0 + k * bar, c = chord(prog[k % prog.length]), end = Math.min(t + bar, t1), at = (beat) => t + beat * B;
+              const hit = (beat, l, g) => { if (at(beat) < end - 0.05) c.notes.slice(0, 4).forEach((m, j) => ep(at(beat) + j * 0.018, m, l * B, g)); };
+              hit(0, 1.6, 0.036);
+              if (mood === 'tense' || mood === 'air') continue;
+              hit(2.5 + sw / 2, 1.2, 0.028);
+              bass(t, c.bass, 1.4 * B, 0.17); if (at(2.5) < end - 0.05) bass(at(2.5 + sw / 2), c.bass + (k % 2 ? 7 : 0), 1.2 * B, 0.13);
+              const drums = mood === 'build' ? t >= t1 - 2 * bar : k >= 1;
+              if (!drums) continue;
+              for (let q = 0; q < 8; q++) { const tt = t + (q * B) / 2 + (q % 2 ? (sw * B) / 2 : 0); if (tt >= end - 0.03) break; hh(tt, q % 2 ? 0.016 : 0.028, false, 6500); }
+              for (const [beat, g] of [[0, 0.36], [1.5 + sw / 2, 0.2], [2.5 + sw / 2, 0.28]]) if (at(beat) < end - 0.05) kik(at(beat), g, 100, 48, 0.3);
+              for (const beat of [1, 3]) if (at(beat) < end - 0.05) snr(at(beat), 0.17, { tone: 180, fq: 1500, d: 0.2, lp: 4200, body: 0.6 });
+              if (mood === 'drive') for (let q = 0; q < 16; q++) { const tt = t + (q * B) / 4; if (tt < end - 0.03) hh(tt, 0.008, false, 9000); }
+            }
+          },
+          // hype: trap. Half-time snare, kicks doubled by gliding 808s, hi-hat rolls, a dark glassy lead
+          trap(mood, t0, t1, len, prev) {
+            const prog = ['vi', 'IV', 'I', 'V'];
+            if (prev === 'build' && mood === 'drive') crash(t0, 0.07);
+            if (mood === 'resolve') {
+              const c = chord('vi'); if (prev === 'drive') kik(t0, 0.38, 160, 48, 0.3);
+              n808(t0, c.bass, Math.min(3.5, len), 0.3); glass(t0 + 0.05, c.notes[0] + 12, 0.05, 2.4);
+              padTo(musicBus, t0, Math.max(1, len - 1.5), 'vi', 800, 0.009, 0.3);
+              return;
+            }
+            if (mood === 'build') {
+              padTo(musicBus, t0, len, 'vi', 650, 0.008, Math.min(1, len / 3));
+              const end = t1 - B / 2; // a half-beat of silence before the drop
+              for (let tt = t0; tt < end - 0.02;) { const p = (tt - t0) / len; hh(tt, 0.014 + 0.02 * p); tt += p < 0.5 ? B / 2 : p < 0.8 ? B / 4 : B / 8; }
+              roll(Math.max(t0, end - 4 * B), end, 0.04, 0.16, (tt, g) => snr(tt, g, { tone: 210, fq: 2300, d: 0.1, lp: 9000, body: 0.3 }));
+              n808(t0, chord('vi').bass, 2 * B, 0.24); riser(t0, end, 0.06);
+              return;
+            }
+            for (let k = 0; t0 + k * bar < t1 - 0.05; k++) {
+              const t = t0 + k * bar, c = chord(prog[k % prog.length]), end = Math.min(t + bar, t1), at = (beat) => t + beat * B;
+              padTo(musicBus, t, Math.min(bar, end - t) + 0.05, prog[k % prog.length], 900, 0.007, 0.2);
+              if (mood === 'tense' || mood === 'air') { n808(t, c.bass, 2 * B, 0.22); continue; }
+              const kicks = k % 2 ? [0, 0.75, 2.5] : [0, 1.5, 2.75];
+              kicks.forEach((b, j) => {
+                if (at(b) >= end - 0.05) return; const next = j + 1 < kicks.length ? kicks[j + 1] : 4;
+                kik(at(b), 0.36, 165, 50, 0.2); tick(at(b), 0.05);
+                n808(at(b), c.bass, (next - b) * B, 0.3, mood === 'drive' && k % 4 === 3 && j === kicks.length - 1 ? c.bass + 12 : null);
+              });
+              if (at(2) < end - 0.05) { snr(at(2), 0.2, { tone: 200, fq: 2200, d: 0.18, lp: 9000, body: 0.4 }); clap(at(2), 0.12); }
+              for (let q = 0; q < 8; q++) {
+                const tt = t + (q * B) / 2; if (tt >= end - 0.03) break;
+                if (q >= 6 && k % 2) { const div = k % 4 === 3 ? 8 : 6; for (let z = 0; z < div / 2; z++) hh(tt + (z * B) / div, 0.02 + z * 0.003); }
+                else hh(tt, q % 2 ? 0.018 : 0.03);
+              }
+              if (!(k % 2) && at(3.5) < end - 0.05) hh(at(3.5), 0.022, true);
+              if (mood === 'drive') { const tones = c.notes.map((m) => m + 12); [0, null, 2, null, 1, 3, null, 2].forEach((p, q) => { if (p !== null && t + (q * B) / 2 < end - 0.05) glass(t + (q * B) / 2, tones[p], 0.032, 0.7); }); }
+            }
+          },
+          // studio: UK garage. A shuffled 2-step beat, organ stabs, a hopping sub bass and chopped vocals
+          garage(mood, t0, t1, len, prev) {
+            const prog = ['vi', 'IV', 'I', 'iii'], sw = 0.3;
+            if (prev === 'build' && mood === 'drive') crash(t0, 0.07);
+            if (mood === 'resolve') {
+              const c = chord('I'); if (prev === 'drive') kik(t0, 0.36, 140, 48, 0.3);
+              organ(orgBus, t0, c.notes.slice(0, 4), 2.6, 0.02); vox(t0 + 0.02, c.notes[2] + 12, 1.6, 0.3, 'oh'); sub(t0, Math.min(3, len), c.bass, 0.12);
+              return;
+            }
+            if (mood === 'build') { // organ eighths through an opening filter, a snare roll and a riser
+              const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.Q.value = 3; f.frequency.setValueAtTime(400, t0); f.frequency.exponentialRampToValueAtTime(5000, t1); f.connect(orgBus);
+              for (let q = 0; t0 + (q * B) / 2 < t1 - B / 2; q++) organ(f, t0 + (q * B) / 2, chord(prog[Math.floor(q / 8) % 4]).notes.slice(1, 4), B * 0.3, 0.02);
+              roll(Math.max(t0, t1 - 4 * B), t1, 0.03, 0.12, (tt, g) => snr(tt, g, { tone: 220, fq: 2000, d: 0.09, lp: 8000, body: 0.3 }));
+              riser(t0, t1, 0.05);
+              return;
+            }
+            for (let k = 0; t0 + k * bar < t1 - 0.05; k++) {
+              const t = t0 + k * bar, c = chord(prog[k % prog.length]), end = Math.min(t + bar, t1);
+              const s16 = (q) => t + (q * B) / 4 + (q % 2 ? (sw * B) / 4 : 0), ok = (q) => s16(q) < end - 0.04;
+              if (mood === 'tense' || mood === 'air') { const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 900; f.connect(orgBus); organ(f, t, c.notes.slice(1, 4), Math.min(bar, end - t), 0.02); sub(t, Math.min(bar, end - t), c.bass, 0.07); continue; }
+              for (const q of [0, 10]) if (ok(q)) kik(s16(q), 0.38, 140, 48, 0.28);
+              for (const q of [4, 12]) if (ok(q)) { snr(s16(q), 0.15, { tone: 230, fq: 2100, d: 0.13, lp: 9000, body: 0.35 }); clap(s16(q), 0.09); }
+              for (const q of [7, 15]) if (ok(q)) rim(s16(q), 0.05);
+              for (let q = 1; q < 16; q += 2) if (ok(q)) hh(s16(q), 0.022);
+              for (const q of [2, 6, 10, 14]) if (ok(q)) hh(s16(q), 0.012, true);
+              for (const [q, dm, l] of [[0, 0, 0.75], [3, 12, 0.5], [6, 0, 0.5], [10, 0, 0.75], [14, 7, 0.5]]) if (ok(q)) bass(s16(q), c.bass + dm, l * B, 0.26, 'sine', 900, sat);
+              for (const q of [2, 7, 10, 13]) if (ok(q)) organ(orgBus, s16(q), c.notes.slice(1, 4), B * 0.35, 0.016);
+              if (mood === 'drive') for (const [j, q] of [[0, 5], [1, 11]]) if (ok(q)) vox(s16(q), c.notes[(k + j) % 4] + 12, B * 0.45, 0.28, (k + j) % 2 ? 'ah' : 'oh');
+            }
+          },
+        };
+      })();
+
       const secs = [...score.sections].sort((a, b) => a.at - b.at);
       secs.forEach((s, i) => {
         if (!MOODS.includes(s.mood)) throw new Error(`trailerkit: unknown score mood "${s.mood}" (use ${MOODS.join(', ')})`);
         const t0 = s.at, t1 = i + 1 < secs.length ? secs[i + 1].at : DURATION, len = t1 - t0;
         if (len <= 0) return;
+        if (GEN) { if (s.mood !== 'none') GEN[genre](s.mood, t0, t1, len, secs[i - 1]?.mood); return; }
         if (s.mood === 'tense') { const h = len / 2; pad(t0, h, 'vi', 700, 0.018); pad(t0 + h, len - h, 'IV', 800, 0.018); }
         else if (s.mood === 'lift') {
           const prog = ['I', 'iii', 'vi', 'IV'], bar8 = 8 * B;
@@ -666,5 +898,5 @@
     return btoa(s);
   }
 
-  global.Trailerkit = { create, rng, MOODS, STYLES: Object.keys(STYLES), version: '0.3.0' };
+  global.Trailerkit = { create, rng, MOODS, GENRES, STYLES: Object.keys(STYLES), version: '0.3.0' };
 })(window);
