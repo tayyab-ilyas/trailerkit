@@ -6,6 +6,15 @@ Each version is released when a PR that bumps `version` in `package.json` is mer
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-13
+
+### Changed
+- **Node 22.12 or newer is now required** (was Node 20). puppeteer-core 25 needs it, and Node 20 reached end of life in April 2026.
+- puppeteer-core 24 → 25.19. Renders and contact sheets are unchanged.
+
+### Security
+- Fixes CVE-2026-102990 and two more advisories in `basic-ftp`, and the vulnerable `extract-zip` and `chromium-bidi`, all pulled in by puppeteer-core 24 (#27). `npm audit --omit=dev` now reports no vulnerabilities. trailerkit never connects to FTP, so practical exposure was low.
+
 ## [0.6.1] - 2026-12-13
 
 ### Fixed
@@ -112,7 +121,10 @@ First release to use (0.1.0 was published by mistake with a wrong `npx` command)
 ### Fixed
 - `init` takes the `npx` command it writes into the skill from `package.json`, so agents always run this package. 0.1.0 wrote `npx trailerkit`, a name this project doesn't own; don't use 0.1.0.
 
-[Unreleased]: https://github.com/tayyab-ilyas/trailerkit/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/tayyab-ilyas/trailerkit/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/tayyab-ilyas/trailerkit/compare/v0.6.1...v0.7.0
+[0.6.1]: https://github.com/tayyab-ilyas/trailerkit/compare/v0.6.0...v0.6.1
+[0.6.0]: https://github.com/tayyab-ilyas/trailerkit/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/tayyab-ilyas/trailerkit/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/tayyab-ilyas/trailerkit/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/tayyab-ilyas/trailerkit/compare/v0.2.2...v0.3.0
