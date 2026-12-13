@@ -67,7 +67,7 @@ reel.start(() => {
 
 ## Render a page
 
-Needs Node 20+ and Chrome, Edge, Chromium or Brave (or set `BROWSER_PATH`). ffmpeg comes with the install.
+Needs Node 22.12+ and Chrome, Edge, Chromium or Brave (or set `BROWSER_PATH`). ffmpeg comes with the install.
 
 ```sh
 npm install
