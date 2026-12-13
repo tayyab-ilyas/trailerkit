@@ -2,7 +2,7 @@
 
 `trailerkit mcp` runs trailerkit as a [Model Context Protocol](https://modelcontextprotocol.io) server over stdio, so any MCP client can make launch videos with it: Claude Desktop, Claude Code, Cursor, VS Code, Windsurf and others. Clients without a skill system get the whole workflow from the server itself.
 
-It needs Node 20+ and Chrome, Edge, Chromium or Brave for `snap` and `render` (set `BROWSER_PATH` if yours isn't found).
+It needs Node 22.12+ and Chrome, Edge, Chromium or Brave for `snap` and `render` (set `BROWSER_PATH` if yours isn't found).
 
 ## Set it up
 

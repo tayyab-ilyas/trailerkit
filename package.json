@@ -39,7 +39,7 @@
     "CHANGELOG.md"
   ],
   "engines": {
-    "node": ">=20"
+    "node": ">=22.12"
   },
   "scripts": {
     "example": "node bin/trailerkit.mjs render examples/starter/index.html --out out/starter.mp4",
@@ -49,7 +49,7 @@
   "dependencies": {
     "@modelcontextprotocol/server": "^2.4.0",
     "ffmpeg-static": "^5.2.0",
-    "puppeteer-core": "^24.0.0",
+    "puppeteer-core": "^25.19.0",
     "zod": "^4.2.0"
   },
   "publishConfig": {

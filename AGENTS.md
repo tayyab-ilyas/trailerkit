@@ -17,7 +17,7 @@ trailerkit turns a project into a launch video. An agent skill reads the repo an
 
 ## Checks
 
-Node 20+ is required. CI runs on 22; the release job uses 24 for `npm stage`.
+Node 22.12+ is required. CI runs on 22; the release job uses 24 for `npm stage`.
 
 ```sh
 npm ci --ignore-scripts   # ffmpeg-static's download is not needed to run the checks
