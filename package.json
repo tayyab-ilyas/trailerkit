@@ -1,6 +1,7 @@
 {
   "name": "@txyyxb/trailerkit",
   "version": "0.9.0",
+  "mcpName": "io.github.tayyab-ilyas/trailerkit",
   "description": "Drop into any project and get a launch video: an agent skill writes it, a deterministic renderer turns it into an MP4.",
   "license": "MIT",
   "author": "tayyab-ilyas",
