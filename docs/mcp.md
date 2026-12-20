@@ -4,6 +4,8 @@
 
 It needs Node 22.12+ and Chrome, Edge, Chromium or Brave for `snap` and `render` (set `BROWSER_PATH` if yours isn't found).
 
+It's listed in the [official MCP registry](https://registry.modelcontextprotocol.io/v0/servers?search=trailerkit) as `io.github.tayyab-ilyas/trailerkit`, and on [Glama](https://glama.ai/mcp/servers/tayyab-ilyas/trailerkit), where you can browse its tools before installing it.
+
 ## Set it up
 
 **Claude Code**
