@@ -244,7 +244,7 @@ How close it gets, measured on trailerkit's own generated scores in all five gen
 
 | Call | What it does |
 | --- | --- |
-| `rx.beats`, `rx.downbeats`, `rx.phrases`, `rx.drops`, `rx.sections` | The song's grid in video time: beats placed on the actual hits, bar lines, 4-bar phrases (from the drop), drops on their impact, and `{ at, end, level }` sections (`low`, `mid`, `high`). |
+| `rx.beats`, `rx.downbeats`, `rx.phrases`, `rx.drops`, `rx.sections` | The song's grid in video time: beats placed on the actual hits, bar lines, 4-bar phrases (from the drop), drops on their impact, and `{ at, end, level }` sections (`low`, `mid`, `high`). The map's `steady` is false when the track has no beat to cut to (speech, a voice-over); its beats are then guesses. |
 | `rx.bar(k)`, `rx.phrase(k)`, `rx.snap(t, kind)`, `rx.next(t, kind)` | The k-th bar line or phrase; the beat (or `'downbeats'`, `'phrases'`) nearest to t, or the first at or after it. |
 | `rx.hits(band, {from, to, min})` | Hits of `'low'` (kick, bass), `'mid'` (snare, claps, voice) or `'high'` (hats, cymbals) as `{ t, v }`, v the strength 0-1. Put a cascade on them: one chip per clap. |
 | `rx.onHit(band, fn, opts)` | Calls `fn(t, v, i)` for each hit, at build time. |

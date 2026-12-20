@@ -36,6 +36,10 @@ on the first drop, the end card on the last. Fit the length to the song, not the
 end on a bar line. Read the beats' rhythm too: claps on 2 and 4 are where type accents go; a
 syncopated bass is not a kick to cut on.
 
+If the summary starts with **WARNING no steady beat**, the track has no groove to cut to (speech, a
+voice-over, free-time music): its beats are guesses. Tell the user, and either cut on the hits and
+sections only (no camera hits on a grid) or ask for a track with a beat.
+
 ## 2. Build on the map
 
 ```html

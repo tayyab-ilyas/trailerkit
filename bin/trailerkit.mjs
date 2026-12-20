@@ -6,7 +6,7 @@ import { storyboardSnaps } from '../lib/storyboard.mjs';
 import { RIGHTS_NOTICE } from '../lib/sync.mjs';
 import { beatMap, describeMap, writeBeatMap } from '../lib/beatmap.mjs';
 import { describeSync } from '../lib/syncscore.mjs';
-import { basename } from 'node:path';
+import { basename, dirname, relative, resolve } from 'node:path';
 import { analyzeMusic, scoreFromRef, describe } from '../lib/musicref.mjs';
 
 const HELP = `trailerkit: launch videos from your codebase
@@ -109,7 +109,9 @@ try {
     writeBeatMap(values.map, m);
     console.log(describeMap(m));
     console.log(`\nwrote ${values.map}. In the page: <script src="${basename(values.map)}"></script>, then const rx = reel.react(window.TRAILERKIT_BEATMAP);`);
-    console.log(`Play the song from ${m.start} s: Trailerkit.create({ duration: ${m.duration}, score: false, music: { mode: 'track', src: '${pagePath.replace(/\\/g, '/')}', start: ${m.start} } }) (a path relative to the page).`);
+    // the page sits next to its map (it loads it by name), so the song's path is given from there
+    const songFromPage = relative(dirname(resolve(values.map)), resolve(pagePath)).replace(/\\/g, '/');
+    console.log(`Play the song from ${m.start} s: Trailerkit.create({ duration: ${m.duration}, score: false, sfx: false, music: { mode: 'track', src: '${songFromPage}', start: ${m.start} } }) (from a page next to ${basename(values.map)}).`);
     console.log(`\nNote: ${RIGHTS_NOTICE}`);
   } else if (cmd === 'music') {
     // the whole song is analysed, as render --music-ref does, so the same --start picks the same window
