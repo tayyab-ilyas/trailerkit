@@ -6,6 +6,14 @@ Each version is released when a PR that bumps `version` in `package.json` is mer
 
 ## [Unreleased]
 
+## [0.9.1] - 2026-12-21
+
+### Added
+- An entry for the [official MCP registry](https://registry.modelcontextprotocol.io), `io.github.tayyab-ilyas/trailerkit`: `package.json` carries the `mcpName` the registry verifies, and `server.json` is the entry (the npm package, run with `mcp` over stdio).
+
+### Changed
+- The README and the MCP guide are up to date for 0.9: the screen effects, the website, beat detection for your own track marked done, and `analyze_music`'s `map` and the guide's `music` topic in `docs/mcp.md`.
+
 ## [0.9.0] - 2026-12-21
 
 ### Added
@@ -157,7 +165,8 @@ First release to use (0.1.0 was published by mistake with a wrong `npx` command)
 ### Fixed
 - `init` takes the `npx` command it writes into the skill from `package.json`, so agents always run this package. 0.1.0 wrote `npx trailerkit`, a name this project doesn't own; don't use 0.1.0.
 
-[Unreleased]: https://github.com/tayyab-ilyas/trailerkit/compare/v0.9.0...HEAD
+[Unreleased]: https://github.com/tayyab-ilyas/trailerkit/compare/v0.9.1...HEAD
+[0.9.1]: https://github.com/tayyab-ilyas/trailerkit/compare/v0.9.0...v0.9.1
 [0.9.0]: https://github.com/tayyab-ilyas/trailerkit/compare/v0.8.1...v0.9.0
 [0.8.1]: https://github.com/tayyab-ilyas/trailerkit/compare/v0.8.0...v0.8.1
 [0.8.0]: https://github.com/tayyab-ilyas/trailerkit/compare/v0.7.0...v0.8.0
