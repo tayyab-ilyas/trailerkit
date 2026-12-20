@@ -403,6 +403,8 @@
     let musicBuf = null, sfxBuf = null;
     const api = {
       W, H, DURATION, tl, seek, ready: false, music: MUSIC, style: STYLE,
+      // the beat grid the page was built on, so the renderer can fit it to the user's own track (--sync)
+      score: score ? { bpm: score.bpm, drop: score.drop ?? null, sections: score.sections } : null,
       stems: {
         music: score ? async () => wavBase64((musicBuf ??= await buildAudio('music'))) : undefined,
         sfx: async () => wavBase64((sfxBuf ??= await buildAudio('sfx'))),
