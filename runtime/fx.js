@@ -25,14 +25,20 @@
      * dir 1 moves right to left, -1 left to right. colors default to accent, white, then the second
      * brand colour (--tk-second).
      */
-    function stairs(at, { dur = 0.9, steps = 7, dir = 1, colors, sound = true } = {}) {
+    function stairs(at, { dur = 0.9, steps = 7, dir = 1, colors, sound = true, mid } = {}) {
       colors ??= [css('--tk-accent', '#c6f36b'), '#ffffff', css('--tk-second', '#1d3fd6')];
       const sh = H / steps, sw = sh * 1.1, run = steps * sw, body = W + run + W * 0.6, span = body + run;
+      const lag = dur * 0.12;
+      // the last band covers the screen while its stepped left edge is past x = 0 and its right edge
+      // past x = W; aim at the middle of that window (power2.inOut inverted)
+      const xc = -run - (body - W - run) / 2, f = (W - xc) / (W + span);
+      const p = f < 0.5 ? Math.sqrt(f / 2) : 1 - Math.sqrt((1 - f) / 2), cover = (colors.length - 1) * lag + p * dur;
+      // mid: the moment the screen is covered (a bar line, a phrase); the transition starts before it
+      if (mid != null) at = mid - cover;
       const pts = [];
       for (let k = 0; k < steps; k++) pts.push([k * sw, k * sh], [k * sw, (k + 1) * sh]);
       const right = pts.map(([x, y]) => [x + body, y]).reverse();
       const poly = [...pts, ...right].map(([x, y]) => `${x.toFixed(1)}px ${y.toFixed(1)}px`).join(',');
-      const lag = dur * 0.12;
       colors.forEach((c, i) => {
         const b = el('div', 'tkfx-stairs', hud);
         Object.assign(b.style, { width: span + 'px', background: c, clipPath: `polygon(${poly})`, zIndex: 52 + i });
@@ -41,11 +47,7 @@
         tl.fromTo(b, { x: x0 }, { x: x1, duration: dur, ease: 'power2.inOut', immediateRender: false }, at + i * lag);
       });
       if (sound) sfx('whoosh', at - 0.05, { dur: dur + 0.2 });
-      // the last band covers the screen while its stepped left edge is past x = 0 and its right edge
-      // past x = W; aim at the middle of that window (power2.inOut inverted)
-      const xc = -run - (body - W - run) / 2, f = (W - xc) / (W + span);
-      const p = f < 0.5 ? Math.sqrt(f / 2) : 1 - Math.sqrt((1 - f) / 2), last = at + (colors.length - 1) * lag;
-      return { mid: last + p * dur, end: last + dur };
+      return { at, mid: at + cover, end: at + (colors.length - 1) * lag + dur };
     }
 
     /**
@@ -74,8 +76,9 @@
      * shrinks away from the same point to reveal the next scene. Swap the scene at the returned
      * `mid`, when the screen is covered.
      */
-    function dots(at, { x = W / 2, y = H / 2, size = 54, color, dur = 1.1, sound = true } = {}) {
+    function dots(at, { x = W / 2, y = H / 2, size = 54, color, dur = 1.1, sound = true, mid } = {}) {
       color ??= css('--tk-second', '#1d3fd6');
+      if (mid != null) at = mid - dur / 2 - 0.01; // mid: the moment the dots cover the screen
       const box = el('div', 'tkfx-dots', hud), s = svg('svg', { viewBox: `0 0 ${W} ${H}`, width: W, height: H }, box), cs = [];
       const far = Math.hypot(Math.max(x, W - x), Math.max(y, H - y)), full = size * 0.75;
       for (let gy = size / 2; gy < H + size; gy += size) for (let gx = size / 2; gx < W + size; gx += size)
@@ -89,7 +92,7 @@
       tl.fromTo(o, { p: 1 }, { p: 0, duration: half, ease: 'power2.in', immediateRender: false, onUpdate: paint }, at + half + 0.02);
       tl.set(box, { opacity: 0 }, at + dur + 0.03);
       if (sound) { sfx('fly', at); sfx('fold', at + half); }
-      return { mid: at + half + 0.01, end: at + dur };
+      return { at, mid: at + half + 0.01, end: at + dur };
     }
 
     /**
@@ -151,8 +154,9 @@
     function swing(target, at, { dur = 1.1, ry = -55, rx = 18, z = -600, sound = true } = {}) {
       const e = $(target);
       tl.set(e, { visibility: 'visible' }, at);
+      // the perspective is in both ends, or GSAP would tween it to the element's current value
       tl.fromTo(e, { rotationY: ry, rotationX: rx, z, opacity: 0, transformPerspective: 1400 },
-        { rotationY: 0, rotationX: 0, z: 0, opacity: 1, duration: dur, ease: 'expo.out', immediateRender: false }, at);
+        { rotationY: 0, rotationX: 0, z: 0, opacity: 1, transformPerspective: 1400, duration: dur, ease: 'expo.out', immediateRender: false }, at);
       if (sound) sfx('whoosh', at - 0.2, { dur: 0.6 });
     }
 

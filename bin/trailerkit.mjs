@@ -3,6 +3,10 @@ import { parseArgs } from 'node:util';
 import { render, snap } from '../lib/render.mjs';
 import { init } from '../lib/init.mjs';
 import { storyboardSnaps } from '../lib/storyboard.mjs';
+import { RIGHTS_NOTICE } from '../lib/sync.mjs';
+import { beatMap, describeMap, writeBeatMap } from '../lib/beatmap.mjs';
+import { describeSync } from '../lib/syncscore.mjs';
+import { basename } from 'node:path';
 import { analyzeMusic, scoreFromRef, describe } from '../lib/musicref.mjs';
 
 const HELP = `trailerkit: launch videos from your codebase
@@ -22,6 +26,10 @@ Usage:
   trailerkit music  <song> [--duration S] [--start S] [--style STYLE] [--genre GENRE] [--bpm N] [--json]
       Reads a song's tempo, beat grid, key, scale, energy and drops, and prints a score that follows
       them for a video --duration seconds long, the storyboard music block and the beats to cut on.
+  trailerkit music  <song> --duration S [--start S] --map trailerkit/beatmap.js
+      A beat map for a page that moves with your own track: beats on the actual hits, bar lines,
+      4-bar phrases, drops on their impact, every kick, snare and hat with its strength, and each
+      band's level per frame, in video time. Without --start, the first drop lands two bars in.
   trailerkit snap   <page.html> <seconds...> [--out-dir out]
   trailerkit snap   <page.html> --storyboard storyboard.json [--out-dir out]
       Stills at the start, middle and end of every beat, plus a contact sheet.
@@ -32,6 +40,9 @@ Music (default: whatever the page sets, usually generate):
   --music song.mp3     your own track; you need the rights to use it. It is level-matched,
                        faded, and ducked under the effects.
   --music-start 12.5   start the track 12.5 s in (skip a slow intro)
+  --sync               with your own track: fit the video to it. The page plays a little faster or
+                       slower so its beats land on the song's, and the song starts where the
+                       page's drop lands on one of the song's drops.
   --music-gain 0.8     music level relative to the default mix
   --music-ref song.mp3 keep the generated score, re-shaped to the song's tempo, key, scale,
                        energy and drop; --music-start picks the part of the song. None of the
@@ -49,6 +60,8 @@ try {
       fps: { type: 'string', default: '30' },
       frames: { type: 'string' },
       'motion-blur': { type: 'string' },
+      map: { type: 'string' },
+      sync: { type: 'boolean' },
       shutter: { type: 'string' },
       music: { type: 'string' },
       'music-start': { type: 'string' },
@@ -90,6 +103,14 @@ try {
   } else if (values.help || !cmd || !pagePath) {
     console.log(HELP);
     process.exit(values.help ? 0 : 1);
+  } else if (cmd === 'music' && values.map) {
+    // a beat map for a page that moves with the user's own track (reel.react)
+    const m = beatMap(pagePath, { start: num('start'), duration: num('duration') });
+    writeBeatMap(values.map, m);
+    console.log(describeMap(m));
+    console.log(`\nwrote ${values.map}. In the page: <script src="${basename(values.map)}"></script>, then const rx = reel.react(window.TRAILERKIT_BEATMAP);`);
+    console.log(`Play the song from ${m.start} s: Trailerkit.create({ duration: ${m.duration}, score: false, music: { mode: 'track', src: '${pagePath.replace(/\\/g, '/')}', start: ${m.start} } }) (a path relative to the page).`);
+    console.log(`\nNote: ${RIGHTS_NOTICE}`);
   } else if (cmd === 'music') {
     // the whole song is analysed, as render --music-ref does, so the same --start picks the same window
     const a = analyzeMusic(pagePath);
@@ -121,12 +142,21 @@ try {
       frames: values.frames ? Number(values.frames) : undefined,
       motionBlur: num('motion-blur') ?? 0,
       shutter: num('shutter') ?? 0.5,
+      sync: !!values.sync,
       onProgress: (f, n) => {
         if (f % fps === 0 || f === n) process.stdout.write(`\rframe ${f}/${n}`);
       },
     });
     const what = res.music === 'track' ? `your track (${res.track})` : res.music === 'generate' ? (res.ref ? `generated music shaped on ${ref} (${res.ref.score.bpm} bpm, ${res.ref.score.key} ${res.ref.score.scale}, ${res.ref.score.genre})` : 'generated music') : 'no music';
     console.log(`\nwrote ${res.out} with ${what}${res.sfx ? ' + effects' : ''}`);
+    if (res.sync) {
+      const s = res.sync;
+      console.log(`synced: the page plays at ${s.songBpm} bpm (${s.rate === 1 ? 'unchanged' : `×${s.rate.toFixed(3)}`}), ${s.duration.toFixed(2)} s long; the song starts at ${s.start} s` +
+        (s.songDrop != null ? `, so the page's drop (${s.dropAt} s) lands on the song's drop at ${s.songDrop} s` : ''));
+      for (const n of s.notes) console.log(`sync: ${n}`);
+    }
+    if (res.beatSync) console.log(describeSync(res.beatSync));
+    if (res.music === 'track') console.log(`\nNote: ${RIGHTS_NOTICE}`);
   } else if (cmd === 'snap') {
     let times = rest;
     if (values.storyboard) {

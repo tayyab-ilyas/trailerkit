@@ -13,6 +13,8 @@ The page sets `window.trailerkit`:
 | `music` | object (optional) | The page's music choice, see below. Defaults to `{ mode: 'generate' }` if the page has a music stem, else `none`. |
 | `stems.music()` | async function (optional) | The generated score as a base64 WAV, or `null`. |
 | `stems.sfx()` | async function (optional) | The sound effects (clicks, whooshes, typing) as a base64 WAV, or `null`. |
+| `cuts()` | function (optional) | The times of the page's hard cuts, for motion blur (below). The runtime reports instant changes to large elements and camera jumps. |
+| `syncMap` | object (optional) | The beat map the page was built on (`reel.react(map)` sets it); the renderer then measures the finished video against it. |
 
 With `?render=1` the page must not autoplay or show controls, and it should not build audio until a stem is asked for. Without it, the page can play itself in a browser for previews.
 
@@ -30,7 +32,11 @@ The soundtrack comes in two stems so that music can be swapped without losing th
 
 `gain` scales the music (default `1`). The renderer's `--music`, `--music-start` and `--music-gain` flags override the page's choice, and `--no-sfx` drops the effects.
 
-With `--motion-blur N` (2–16) the renderer seeks `N` times per frame, spread over the shutter (`--shutter`, default 0.5 of a frame, centred on the frame's time), and blends them, so fast moves blur like a camera's. A page needs nothing extra for it, since `seek(t)` already takes any time; rendering takes about `N` times as long.
+With `--music song.mp3 --sync` the renderer fits the page to the track. It reads `window.trailerkit.score` (`{ bpm, drop, sections }`, which the runtime fills in from the page's score) for the beat grid the page was built on and its drop (`score.drop`, else the first `build` → `drive` change). It then analyses the song, seeks the page at `rate` page-seconds per video-second (the song's tempo over the page's, at the nearest beat octave, between 0.8 and 1.25; otherwise 1) and starts the song so the page's drop lands on the first song drop that leaves room for the whole video. Effects are retimed to match with `atempo`, which keeps their pitch.
+
+With `--motion-blur N` (2–16) the renderer seeks `N` times per frame, spread over the shutter (`--shutter`, default 0.5 of a frame, centred on the frame's time), and blends them, so fast moves blur like a camera's. A page needs nothing extra for it, since `seek(t)` already takes any time; rendering takes about `N` times as long. When a hard cut falls inside a frame's shutter, the frame's sub-frames all stay on its own side of the cut (`cuts()`), so cuts stay crisp instead of blending into a one-frame dissolve.
+
+For a page with a `syncMap`, the renderer also measures how the finished picture moves with the song: the frames where the picture changes sharply (cuts, slams, the frame hitting with the kick) are compared with the song's beats, half-beats and strong hits, and the result is reported with the render: the share of accents on the music, and the big ones off it.
 
 With `--music-ref song.mp3` the renderer analyses the song and sets `window.__trailerkitScore` (a `score` object: `bpm`, `key`, `scale`, `genre`, `sections`, `drop`) before the page loads; the runtime uses it in place of the page's own `score`, so the generated stem follows the song's structure. Opened in a browser, the page plays its own `score`.
 

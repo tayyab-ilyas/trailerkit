@@ -67,7 +67,8 @@
     const tl = gsap.timeline({ paused: true });
     const SFX = [];
     /** Schedule a sound effect. Types: click key pop marker whoosh swell fly fold shutter fall rise chime. */
-    const sfx = (type, at, o = {}) => { SFX.push({ type, at, ...o }); };
+    // sfx: false drops every effect (a page cut to the user's own song lets the song carry the sound)
+    const sfx = (type, at, o = {}) => { if (opts.sfx !== false) SFX.push({ type, at, ...o }); };
     const frameFns = [];
     const onFrame = (fn) => { frameFns.push(fn); };
 
@@ -398,14 +399,139 @@
     const beat = (n, from = 0) => from + (n * 60) / bpm;
     const bar = (n, from = 0) => from + (n * 240) / bpm;
 
+    // ---------------- music-reactive motion ----------------
+    /**
+     * React to the user's own track. `map` is a beat map from `trailerkit music song.mp3 --map
+     * beatmap.js` (window.TRAILERKIT_BEATMAP): the song's beats, downbeats, 4-bar phrases, drops and
+     * sections, every kick (low), snare/voice (mid) and hat/cymbal (high) hit with its strength, and
+     * each band's level per frame, all in video time. Everything here is read from that data, so it
+     * scrubs and renders frame by frame like the rest of the timeline.
+     */
+    function react(map) {
+      if (!map || !map.hits || !map.env) throw new Error('trailerkit: react() needs a beat map (trailerkit music song.mp3 --map beatmap.js)');
+      const F = map.fps || 30, list = (a) => a ?? [];
+      const nearest = (arr, t) => arr.reduce((b, x) => (Math.abs(x - t) < Math.abs(b - t) ? x : b), Infinity);
+      const after = (arr, t) => arr.find((x) => x >= t - 1e-6);
+      const rx = {
+        map, bpm: map.bpm, beats: list(map.beats), downbeats: list(map.downbeats), phrases: list(map.phrases), drops: list(map.drops), sections: list(map.sections),
+        /** The k-th downbeat (bar line) of the song, counted from the first one in the video. */
+        bar: (k) => list(map.downbeats)[k],
+        /** The k-th 4-bar phrase start. Change scenes here. */
+        phrase: (k) => list(map.phrases)[k],
+        /** The beat, bar line or phrase start nearest to `t`, or the first one at or after it. */
+        snap: (t, kind = 'beats') => nearest(list(map[kind]), t),
+        next: (t, kind = 'beats') => after(list(map[kind]), t),
+        /** Hits of a band ('low' kick, 'mid' snare and voice, 'high' hats), optionally in a window and above a strength. */
+        hits(band = 'low', { from = 0, to = Infinity, min = 0 } = {}) { return list(map.hits[band]).filter((h) => h.t >= from && h.t < to && h.v >= min); },
+        /** The band's level (0-1) at time t, smoothed like a VU meter. */
+        level(band, t) { const a = map.env[band]; if (!a || !a.length) return 0; const x = Math.max(0, t * F), i = Math.min(a.length - 1, Math.floor(x)), f = x - i; return a[i] * (1 - f) + (a[Math.min(a.length - 1, i + 1)] ?? a[i]) * f; },
+        /** An impulse that jumps on every hit of the band and decays (tau seconds): punchier than level(). */
+        impulse(band, t, { tau = 0.14, min = 0 } = {}) {
+          let v = 0; const hs = list(map.hits[band]);
+          for (let i = hs.length - 1; i >= 0; i--) { const d = t - hs[i].t; if (d < 0) continue; if (d > tau * 5) break; if (hs[i].v >= min) v = Math.max(v, hs[i].v * Math.exp(-d / tau)); }
+          return v;
+        },
+        /** Schedule `fn(t, v, i)` for each hit of the band in the window (build time, so it scrubs). */
+        onHit(band, fn, opts = {}) { rx.hits(band, opts).forEach((h, i) => fn(h.t, h.v, i)); },
+        /** How loud the song is at t, from its sections: 0.45 quiet, 0.7 mid, 1 loud. Scale reactions with it. */
+        energy(t) { const sec = list(map.sections).find((x) => t >= x.at && t < x.end); return sec ? ({ low: 0.45, mid: 0.7, high: 1 })[sec.level] ?? 0.7 : 0.7; },
+        /**
+         * Make elements answer a band every frame between `from` and `to`. By default their scale
+         * bumps by `amount` on each hit, on top of whatever scale the timeline gives them (tweens
+         * keep working). `prop: '--name'` sets a CSS variable to the 0-1 value instead, for glow,
+         * brightness, dot size... `smooth: true` follows the band's level rather than its hits.
+         */
+        pulse(target, { band = 'low', amount = 0.04, from = 0, to = Infinity, tau = 0.14, min = 0.2, prop = 'scale', smooth = false, energy = true } = {}) {
+          const els = typeof target === 'string' ? [...document.querySelectorAll(target)] : [].concat(target);
+          // element -> { sx, sy, bx, by }: the scale this pulse last set and the timeline's scale under it.
+          // GSAP hands back its values rounded, so "unchanged" is judged with a tolerance and the base is
+          // remembered, never recovered by dividing (which would compound, frame after frame)
+          const mine = new Map();
+          onFrame((t) => {
+            const on = t >= from && t < to;
+            const v = on ? (smooth ? rx.level(band, t) : rx.impulse(band, t, { tau, min })) * (energy ? rx.energy(t) : 1) : 0;
+            for (const e of els) {
+              if (prop !== 'scale') { e.style.setProperty(prop, v.toFixed(3)); continue; }
+              const sx = gsap.getProperty(e, 'scaleX'), sy = gsap.getProperty(e, 'scaleY'), m = mine.get(e);
+              const same = m && Math.abs(sx - m.sx) < 2e-4 && Math.abs(sy - m.sy) < 2e-4;
+              const bx = same ? m.bx : sx, by = same ? m.by : sy, f = 1 + amount * v;
+              if (!m && f === 1) continue; // never touched and nothing to do
+              gsap.set(e, { scaleX: bx * f, scaleY: by * f });
+              mine.set(e, { sx: gsap.getProperty(e, 'scaleX'), sy: gsap.getProperty(e, 'scaleY'), bx, by });
+            }
+          });
+          return rx;
+        },
+        /**
+         * A camera hit on the band's hits: the whole frame (world, captions, background) zooms about
+         * its centre by `amount` and settles in `tau` seconds, scaled by the song's energy, on top of
+         * the camera's own moves. `nudge` adds a small drop in px. Call it once, after the layers
+         * exist (backdrop, fx); transitions added later stay steady above it.
+         */
+        kick({ band = 'low', amount = 0.016, tau = 0.11, min = 0.3, from = 0, to = Infinity, nudge = 0, energy = true } = {}) {
+          let wrap = stage.querySelector(':scope > .tk-kick');
+          if (!wrap) {
+            wrap = document.createElement('div'); wrap.className = 'tk-kick';
+            wrap.style.cssText = 'position:absolute;left:0;top:0;width:' + W + 'px;height:' + H + 'px;z-index:0;transform-origin:50% 50%';
+            while (stage.firstChild) wrap.appendChild(stage.firstChild);
+            stage.appendChild(wrap);
+          }
+          onFrame((t) => {
+            const on = t >= from && t < to, v = on ? rx.impulse(band, t, { tau, min }) * (energy ? rx.energy(t) : 1) : 0;
+            wrap.style.transform = v > 1e-4 ? `translateY(${(nudge * v).toFixed(2)}px) scale(${(1 + amount * v).toFixed(5)})` : '';
+          });
+          return rx;
+        },
+      };
+      api.syncMap = map;
+      return rx;
+    }
+
+    /**
+     * The timeline's hard cuts: instant changes (a set, or a move shorter than a frame) to an element
+     * covering a fifth of the frame or more: scene swaps, slams, blackouts, camera cuts. Motion blur
+     * keeps each frame's shutter on one side of them, so a cut stays a cut.
+     */
+    function hardCuts() {
+      const sr = stage.getBoundingClientRect(), area = (sr.width * sr.height) / 5, out = new Set();
+      for (const c of tl.getChildren(true, true, false)) {
+        if (c.duration() > 0.002 || !c.targets) continue;
+        const big = c.targets().some((tg) => tg === CAM || (tg instanceof Element && (tg === world || (() => { const r = tg.getBoundingClientRect(); return r.width * r.height >= area; })())));
+        if (big) out.add(+c.startTime().toFixed(4));
+      }
+      return [...out].filter((t) => t > 0 && t < DURATION).sort((a, b) => a - b);
+    }
+
+    /**
+     * How well the timeline sits on the music: the start of every tween, set and sound effect is
+     * compared with the beat grid (and the hits). Returns counts and the moments that miss.
+     */
+    function syncReport(map = api.syncMap, { tol = 1 / 30 } = {}) {
+      if (!map) return null;
+      const beats = map.beats ?? [], hitT = ['low', 'mid', 'high'].flatMap((b) => (map.hits?.[b] ?? []).filter((h) => h.v >= 0.4).map((h) => h.t));
+      // a tween that starts where another on the same element ends is a follow-through, not an accent
+      const kids = tl.getChildren(true, true, false), ends = new Map();
+      for (const c of kids) for (const tg of c.targets?.() ?? []) { const e = ends.get(tg) ?? []; e.push(c.startTime() + c.duration()); ends.set(tg, e); }
+      const follow = (c) => c.duration() > 0 && (c.targets?.() ?? []).some((tg) => (ends.get(tg) ?? []).some((e) => Math.abs(e - c.startTime()) < 1e-3));
+      const starts = [...new Set(kids.filter((c) => !follow(c)).map((c) => +c.startTime().toFixed(3)).filter((t) => t > 0.05 && t < DURATION - 0.05))].sort((a, b) => a - b);
+      const near = (arr, t) => arr.some((x) => Math.abs(x - t) <= tol);
+      const onBeat = starts.filter((t) => near(beats, t)), onHit = starts.filter((t) => !near(beats, t) && near(hitT, t));
+      const half = starts.filter((t) => !near(beats, t) && !near(hitT, t) && beats.some((b, i) => beats[i + 1] && Math.abs((b + beats[i + 1]) / 2 - t) <= tol));
+      const off = starts.filter((t) => !onBeat.includes(t) && !onHit.includes(t) && !half.includes(t));
+      return { events: starts.length, onBeat: onBeat.length, onHit: onHit.length, onHalfBeat: half.length, off: off.length, offAt: off.slice(0, 40) };
+    }
+
     // ---------------- seek, contract, preview ----------------
     const seek = (t) => { tl.pause(); tl.time(t, false); if (gsap.ticker.tick) gsap.ticker.tick(); render(t); return seekClips(t); };
     let musicBuf = null, sfxBuf = null;
     const api = {
-      W, H, DURATION, tl, seek, ready: false, music: MUSIC, style: STYLE,
+      W, H, DURATION, tl, seek, ready: false, music: MUSIC, style: STYLE, syncReport: (m, o) => syncReport(m, o), cuts: () => hardCuts(),
+      // the beat grid the page was built on, so the renderer can fit it to the user's own track (--sync)
+      score: score ? { bpm: score.bpm, drop: score.drop ?? null, sections: score.sections } : null,
       stems: {
         music: score ? async () => wavBase64((musicBuf ??= await buildAudio('music'))) : undefined,
-        sfx: async () => wavBase64((sfxBuf ??= await buildAudio('sfx'))),
+        // no effects (sfx: false, or none scheduled): no stem, so the music isn't ducked under silence
+        sfx: async () => (SFX.length ? wavBase64((sfxBuf ??= await buildAudio('sfx'))) : null),
       },
     };
     global.trailerkit = api;
@@ -466,7 +592,7 @@
       W, H, DURATION, tl, stage, world, hud, rng, sfx, onFrame, rect, pt, start, beat, bar, clip, style: STYLE,
       camera, cursor, caption, title, kinetic, splitChars, blurTween,
       type, text, blink, pop, appear, vanish, press, marker, stream, count, draw, terminal,
-      wipe, flash, backdrop,
+      wipe, flash, backdrop, react,
     };
   }
 

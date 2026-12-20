@@ -84,11 +84,18 @@ Every video gets sound effects timed to the animation. For music you choose:
 ```sh
 trailerkit render page.html                                   # generated score, nothing to license
 trailerkit render page.html --music song.mp3 --music-start 12 # your own track (you need the rights)
+trailerkit render page.html --music song.mp3 --sync           # your own track, with the video fitted to its beat and drop
 trailerkit render page.html --music none                      # effects only
 trailerkit render page.html --motion-blur 6                   # camera-like motion blur on fast moves (6x slower)
 ```
 
 Your track is level-matched, faded and ducked under the effects; the final mix lands at -14 LUFS for social platforms. Details in [docs/page-contract.md](docs/page-contract.md#music-and-effects).
+
+**Cut to your song.** For a video that moves with your track rather than over it, the agent builds the page on the song itself. `trailerkit music song.mp3 --duration 45 --map trailerkit/beatmap.js` reads the song on your machine and writes its beat map: beats placed on the actual hits (within a few milliseconds), bar lines and 4-bar phrases, drops on their impact, and every kick, snare and hat with its strength. The page calls `reel.react(map)`: scenes change on the phrases, the title and end card land on the drops, the frame hits with the kick, type accents land on the claps and the background shimmers with the hats. See [docs/components.md](docs/components.md#the-users-own-song).
+
+With `--sync`, trailerkit fits an existing page to your track instead: it plays the page slightly faster or slower (up to 25%) so its beats land on the song's, and starts the song where the page's drop lands on one of the song's drops. Only the tempo and the drop line up; the rest of the video was timed to its own score.
+
+> **Your music, your responsibility.** trailerkit will play any audio file you give it, but it can't give you the right to use it. A commercial song needs a sync licence for a launch video, and YouTube, X, Instagram, TikTok and others detect copyrighted music and may mute, claim or remove the video. The generated score and `--music-ref` (below) are free to use anywhere.
 
 ### Shape the score on a reference track
 
