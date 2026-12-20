@@ -13,7 +13,7 @@ Each version is released when a PR that bumps `version` in `package.json` is mer
 - Fit a video to your own track. `trailerkit render page.html --music song.mp3 --sync` (MCP: `sync`) analyses the song, plays the page slightly faster or slower (within 0.8–1.25×) so its beats land on the song's, and starts the song where the page's drop lands on one of the song's drops. Effects are retimed with the page; nothing is cut. `window.trailerkit.score` now reports the page's `bpm`, `drop` and `sections` for this.
 - A rights notice whenever your own track is used, in the CLI, the MCP render result and the README: trailerkit plays any audio you give it, but you need the rights to use it where you post.
 - `skill/SKILL.md`: with the user's own track, the agent tells them about the rights once and never disguises a song to get past copyright detection.
-- Cut a video to your own song. `trailerkit music song.mp3 --duration 45 --map beatmap.js` (MCP: `analyze_music` with `map`) writes the song's beat map in video time: beats placed on the actual hits, bar lines, 4-bar phrases, drops on their impact, every kick, snare and hat hit with its strength, and each band's level per frame. Without `--start`, the window starts on the bar line two bars before the first drop that fits.
+- Cut a video to your own song. `trailerkit music song.mp3 --duration 45 --map beatmap.js` (MCP: `analyze_music` with `map`) writes the song's beat map in video time: beats placed on the actual hits, bar lines, 4-bar phrases, drops on their impact, every kick, snare and hat hit with its strength, and each band's level per frame. Without `--start`, the window starts on the bar line two bars before the first drop that fits. A track with no steady beat (speech, a voice-over, free-time music) is flagged in the map (`steady: false`) and with a warning, in place of a grid that looks confident and isn't.
 - `reel.react(map)` builds a page on a beat map: the song's grid (`rx.phrase(k)`, `rx.drops`, `rx.hits('mid')`), `rx.pulse()` for elements that answer a band on top of their own animation, `rx.kick()` for a camera hit on the kick, and `rx.level`, `rx.impulse`, `rx.energy` for effects of your own. `window.trailerkit.syncReport()` counts the timeline's moments on and off the beat.
 - `Trailerkit.create({ sfx: false })` drops the effects, for a page cut to a real song. `fx.stairs` and `fx.dots` take `mid`, the moment the screen is covered, so a transition lands on a bar line.
 - `skill/music.md` (MCP guide topic `music`): how to cut a video to a song: scenes on phrases, moves that start on the beat, black before a drop, cascades on the claps, a build into the last drop.
@@ -22,10 +22,11 @@ Each version is released when a PR that bumps `version` in `package.json` is mer
 - A render of a page built on a beat map reports how the finished picture moves with the song: the share of its accents (cuts, slams, the frame's kicks) that land on a beat, a half-beat or a strong hit, and the big ones that miss.
 
 ### Fixed
+- A video with no sound track given as music (`music`, `--music-ref`, `--music`) failed with ffmpeg's "Invalid argument"; it now says the file has no audio track.
 - `fx.swing` animated the element's perspective along with its rotation, so a title could end up at a different size depending on how the timeline was seeked.
 
 ### Changed
-- `--sync` reads the song with the new beat analysis: its beats and drops now sit on the actual hits. On a real song the old grid was 70 ms off the kicks at the median; the new one is 4 ms off.
+- `--sync` reads the song with the new beat analysis: its beats and drops now sit on the actual hits. On a real song the old grid was 70 ms off the kicks at the median; the new one is under 1 ms off. Hits are timed on each band's waveform rather than the spectrum's 23 ms steps, and which side of the beat the grid takes is checked against the kick and snare pattern (1 and 3, 2 and 4) rather than taken from the tempo tracker, which can lock onto the off-beats of loud hats or an eighth-note bass: on trailerkit's own scores in five genres at four tempos, 18 of 20 now sit within about 10 ms of the true beats with the right downbeats, against 13 before.
 
 ## [0.7.0] - 2026-12-13
 

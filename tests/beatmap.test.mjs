@@ -6,8 +6,9 @@ import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { analyzeMusic } from '../lib/musicref.mjs';
-import { bandHits, refineGrid, analyzeTrack, beatMap, writeBeatMap, describeMap } from '../lib/beatmap.mjs';
-import { clickTrack, dropTrack, hasFfmpeg } from './fixtures-gen/audio.mjs';
+import { bandHits, refineGrid, analyzeTrack, beatMap, writeBeatMap, describeMap, gridFit, steadyBeat } from '../lib/beatmap.mjs';
+import { spawnSync } from 'node:child_process';
+import { clickTrack, dropTrack, hasFfmpeg, ffmpeg } from './fixtures-gen/audio.mjs';
 
 const skip = !hasFfmpeg && 'ffmpeg is not installed (npm ci --ignore-scripts)';
 const dir = mkdtempSync(join(tmpdir(), 'tk-beatmap-'));
@@ -92,4 +93,61 @@ test('the sync score finds a picture that flashes on the beat, and one that miss
   assert.equal(on.bigOnBeat, on.bigAccents);
   const off = syncScore(video, grid(0.15)); // clear of the beats and the half-beats
   assert.ok(off.share < 0.5, `a grid 0.15 s late still scores ${off.share}`);
+});
+
+// The phase decision on its own, on synthetic hits: the tracker's beats are handed in on the
+// wrong side (the off-beats, as with loud eighth-note hats or bass), or on the right side over a
+// syncopated 2-step pattern whose kicks and bass fall off the beat. The grid must end on the beat.
+test('the grid takes the side of the beat the kick and snare are on, not the tracker\'s', () => {
+  const bpm = 120, P = 60 / bpm, dur = 32, bars = dur / (4 * P);
+  const hit = (t, v) => ({ t, v });
+  const backbeat = { low: [], mid: [], high: [] }, twoStep = { low: [], mid: [], high: [] };
+  for (let b = 0; b < bars; b++) {
+    const t = b * 4 * P;
+    backbeat.low.push(hit(t, 1), hit(t + 2 * P, 0.9));
+    backbeat.mid.push(hit(t + P, 1), hit(t + 3 * P, 1));
+    for (let q = 0; q < 8; q++) backbeat.high.push(hit(t + (q * P) / 2, q % 2 ? 1 : 0.6));
+    twoStep.low.push(hit(t, 1), hit(t + 1.5 * P, 0.8), hit(t + 2.5 * P, 0.9), hit(t + 3.5 * P, 0.7));
+    twoStep.mid.push(hit(t + P, 1), hit(t + 3 * P, 1));
+    for (let q = 1; q < 16; q += 2) twoStep.high.push(hit(t + (q * P) / 4, 0.7));
+  }
+  const tracker = (offset) => { const beats = []; for (let t = offset; t < dur; t += P) beats.push(t); return { bpm, beats, downbeats: beats.filter((_, i) => i % 4 === 0), drops: [] }; };
+  const err = (beats) => { const e = beats.map((b) => { const d = ((b % P) + P) % P; return Math.min(d, P - d); }).sort((x, y) => x - y); return e[e.length >> 1]; };
+  const isOne = (t) => { const d = ((t % (4 * P)) + 4 * P) % (4 * P); return Math.min(d, 4 * P - d) < 0.01; };
+  for (const [name, hits, offset] of [['backbeat, tracker on the off-beats', backbeat, P / 2 - 0.02], ['2-step, tracker on the beat', twoStep, -0.02]]) {
+    const g = refineGrid(tracker(offset), { duration: dur, hits });
+    assert.ok(err(g.beats) < 0.005, `${name}: beats ${Math.round(err(g.beats) * 1000)} ms from the beat`);
+    assert.ok(g.downbeats.slice(1, -1).every(isOne), `${name}: downbeats are not on "one"`);
+  }
+});
+
+test('a track without a groove is flagged: syllables do not fall on a grid', () => {
+  const P = 0.5, beats = Array.from({ length: 60 }, (_, i) => i * P);
+  const onGrid = { low: beats.map((t) => ({ t, v: 1 })), mid: beats.map((t) => ({ t: t + P / 2, v: 0.8 })), high: [] };
+  // a deterministic scatter, like speech: irregular gaps of 90-410 ms
+  const scatter = { low: [], mid: [], high: [] };
+  for (let t = 0.1, i = 0; t < 30; i++) { scatter.mid.push({ t, v: 0.4 + ((i * 37) % 60) / 100 }); t += 0.09 + ((i * 7919) % 320) / 1000; }
+  assert.ok(gridFit(beats, onGrid) > 0.95);
+  assert.ok(gridFit(beats, scatter) < 0.12, `speech-like hits fit ${gridFit(beats, scatter)}`);
+  assert.equal(steadyBeat({ fit: 0.9, confidence: { bpm: 0.5 } }), true);
+  assert.equal(steadyBeat({ fit: 0.05, confidence: { bpm: 0.5 } }), false);
+  assert.equal(steadyBeat({ fit: 0.9, confidence: { bpm: 0.05 } }), false);
+});
+
+test('a map of a click track is steady; a video with no sound says so', { skip }, () => {
+  const m = beatMap(clickTrack(dir, 120, 20), { start: 0, duration: 8 });
+  assert.equal(m.steady, true);
+  assert.ok(!describeMap(m).includes('WARNING'));
+  const silent = join(dir, 'silent.mp4');
+  spawnSync(ffmpeg, ['-y', '-loglevel', 'error', '-f', 'lavfi', '-i', 'color=c=black:s=64x64:d=1', silent]);
+  assert.throws(() => analyzeTrack(silent), /has no audio track/);
+});
+
+test('an accent\'s settling tail is not a second accent; a cut right after it is', async () => {
+  const { accents } = await import('../lib/syncscore.mjs');
+  const flat = Array(40).fill(0.1);
+  const tail = [...flat]; [100, 30, 34, 25, 12, 4].forEach((v, i) => { tail[10 + i] = v; });
+  assert.deepEqual(accents(tail).map((a) => Math.round(a.t * 30)), [10]);
+  const cut = [...tail]; cut[13] = 90; // a hard cut three frames after the flash
+  assert.deepEqual(accents(cut).map((a) => Math.round(a.t * 30)), [10, 13]);
 });
