@@ -7,7 +7,8 @@ Each version is released when a PR that bumps `version` in `package.json` is mer
 ## [Unreleased]
 
 ### Fixed
-- A beat map could read a song at 2/3 (or 3/2, 4/3, 3/4) of its tempo: a 156 bpm trap beat whose hats run in dotted eighths read as 104 bpm, its grid explained almost none of the hits, and the map warned of no steady beat. Related tempos are now checked against where the kicks fall and switched to when they clearly explain the track better; on trailerkit's own scores, no track is off the beat any more (one was).
+- On a page cut to your own song (`score: false`), `reel.beat()`, `reel.bar()` and `kinetic()` counted at a 96 bpm fallback instead of the song's tempo. After `reel.react(map)` they now count the song's actual beats.
+- `skill/music.md` asked for `--motion-blur 4` on the final render; it now matches the skill (`--motion-blur 6` for `studio` and `hype`).
 
 ## [0.8.0] - 2026-12-20
 

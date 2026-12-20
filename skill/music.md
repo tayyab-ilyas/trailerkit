@@ -89,7 +89,7 @@ Times come from the map, never from seconds you typed: `rx.drops[0]`, `rx.phrase
 on a beat or a hit and lists the ones that don't; captions just after a cut and staggered letters
 are fine, a camera move or a slam off the beat is not.
 
-Render with `{{CLI}} render trailerkit/video.html --motion-blur 4` (no `--sync`: the page is
+Render with `{{CLI}} render trailerkit/video.html` (add `--motion-blur 6` for the final `studio` or `hype` render; no `--sync`: the page is
 already on the song's time). The render measures the finished video against the map: the share of
 the picture's accents (cuts, slams, the frame's kicks) on a beat, a half-beat or a strong hit, and
 the big ones that miss. A video cut this way scores 70 % or more, with its big accents on beats;
