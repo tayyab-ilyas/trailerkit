@@ -6,6 +6,8 @@ Each version is released when a PR that bumps `version` in `package.json` is mer
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-20
+
 ### Added
 - Motion blur. `trailerkit render --motion-blur N` (MCP: `motion_blur`) captures N sub-frames for each frame, spread over a shutter centred on the frame's time (`--shutter`, default 0.5 of a frame), and blends them, so tilts, wipes and punch-ins blur like a camera's. Off by default; a render takes about N times as long. Pages need no change.
 - `fx.lens()`: depth of field for the studio blocks. It blurs the world outside a focus area and pulls focus with `lens.focus(at, dur, { on, r, blur })`, following an element through camera moves and 3D tilts; captions stay sharp. `shape: 'band'` gives a tilt-shift band.
@@ -143,7 +145,8 @@ First release to use (0.1.0 was published by mistake with a wrong `npx` command)
 ### Fixed
 - `init` takes the `npx` command it writes into the skill from `package.json`, so agents always run this package. 0.1.0 wrote `npx trailerkit`, a name this project doesn't own; don't use 0.1.0.
 
-[Unreleased]: https://github.com/tayyab-ilyas/trailerkit/compare/v0.7.0...HEAD
+[Unreleased]: https://github.com/tayyab-ilyas/trailerkit/compare/v0.8.0...HEAD
+[0.8.0]: https://github.com/tayyab-ilyas/trailerkit/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/tayyab-ilyas/trailerkit/compare/v0.6.1...v0.7.0
 [0.6.1]: https://github.com/tayyab-ilyas/trailerkit/compare/v0.6.0...v0.6.1
 [0.6.0]: https://github.com/tayyab-ilyas/trailerkit/compare/v0.5.0...v0.6.0
