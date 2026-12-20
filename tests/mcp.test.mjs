@@ -206,6 +206,27 @@ test('render with motion blur blends sub-frames and keeps the length', { skip: (
   assert.match(textOf(status), /1\.0 s/);
 });
 
+test('render fits the page to the user\'s track with sync, and passes on the rights notice', { skip: (!hasBrowser && 'no Chrome/Edge/Chromium/Brave') || (!hasFfmpeg && 'no ffmpeg binary (installed with --ignore-scripts?)'), timeout: 120000 }, async () => {
+  const { clickTrack } = await import('./fixtures-gen/audio.mjs');
+  const song = clickTrack(tmp, 100, 20);
+  const page = join(tmp, 'tiny-score.html');
+  // the tiny page, built on a 120 bpm grid: at 100 bpm it plays at 100/120 speed, so 1 s becomes 1.2 s
+  writeFileSync(page, TINY.replace('DURATION: 1, ready: false,', 'DURATION: 1, ready: false, score: { bpm: 120, drop: null, sections: [] },'));
+  const started = textOf(await client.callTool({ name: 'render', arguments: { page, out: 'out/tiny-sync.mp4', fps: 12, music: song, sync: true } }));
+  const id = started.match(/render-\d+/)[0];
+  let status;
+  for (let i = 0; i < 4; i++) {
+    status = await client.callTool({ name: 'render_status', arguments: { job_id: id, wait_seconds: 30 } });
+    if (!/is (starting|running)/.test(textOf(status))) break;
+  }
+  assert.ok(!status.isError, textOf(status));
+  assert.match(textOf(status), /1\.2 s/);
+  assert.match(textOf(status), /Synced to the track: the page plays at 100 bpm \(x0\.833\)/);
+  assert.match(textOf(status), /need the rights/);
+  const bad = await client.callTool({ name: 'render', arguments: { page, sync: true } });
+  assert.ok(bad.isError, 'sync needs a track');
+});
+
 test('the runtime reports the package version', () => {
   const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'));
   const m = readFileSync(join(ROOT, 'runtime', 'trailerkit.js'), 'utf8').match(/version: '([^']+)'/);

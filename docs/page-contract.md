@@ -30,6 +30,8 @@ The soundtrack comes in two stems so that music can be swapped without losing th
 
 `gain` scales the music (default `1`). The renderer's `--music`, `--music-start` and `--music-gain` flags override the page's choice, and `--no-sfx` drops the effects.
 
+With `--music song.mp3 --sync` the renderer fits the page to the track. It reads `window.trailerkit.score` (`{ bpm, drop, sections }`, which the runtime fills in from the page's score) for the beat grid the page was built on and its drop (`score.drop`, else the first `build` → `drive` change). It then analyses the song, seeks the page at `rate` page-seconds per video-second (the song's tempo over the page's, at the nearest beat octave, between 0.8 and 1.25; otherwise 1) and starts the song so the page's drop lands on the first song drop that leaves room for the whole video. Effects are retimed to match with `atempo`, which keeps their pitch.
+
 With `--motion-blur N` (2–16) the renderer seeks `N` times per frame, spread over the shutter (`--shutter`, default 0.5 of a frame, centred on the frame's time), and blends them, so fast moves blur like a camera's. A page needs nothing extra for it, since `seek(t)` already takes any time; rendering takes about `N` times as long.
 
 With `--music-ref song.mp3` the renderer analyses the song and sets `window.__trailerkitScore` (a `score` object: `bpm`, `key`, `scale`, `genre`, `sections`, `drop`) before the page loads; the runtime uses it in place of the page's own `score`, so the generated stem follows the song's structure. Opened in a browser, the page plays its own `score`.
