@@ -10,6 +10,9 @@ Each version is released when a PR that bumps `version` in `package.json` is mer
 - Motion blur. `trailerkit render --motion-blur N` (MCP: `motion_blur`) captures N sub-frames for each frame, spread over a shutter centred on the frame's time (`--shutter`, default 0.5 of a frame), and blends them, so tilts, wipes and punch-ins blur like a camera's. Off by default; a render takes about N times as long. Pages need no change.
 - `fx.lens()`: depth of field for the studio blocks. It blurs the world outside a focus area and pulls focus with `lens.focus(at, dur, { on, r, blur })`, following an element through camera moves and 3D tilts; captions stay sharp. `shape: 'band'` gives a tilt-shift band.
 - `skill/styles.md`: `studio` product scenes pull focus with `fx.lens`, and the final render uses `--motion-blur 6`.
+- Fit a video to your own track. `trailerkit render page.html --music song.mp3 --sync` (MCP: `sync`) analyses the song, plays the page slightly faster or slower (within 0.8–1.25×) so its beats land on the song's, and starts the song where the page's drop lands on one of the song's drops. Effects are retimed with the page; nothing is cut. `window.trailerkit.score` now reports the page's `bpm`, `drop` and `sections` for this.
+- A rights notice whenever your own track is used, in the CLI, the MCP render result and the README: trailerkit plays any audio you give it, but you need the rights to use it where you post.
+- `skill/SKILL.md`: with the user's own track, the agent tells them about the rights once, builds the page on the song's tempo and drop, and renders with `--sync`. It never disguises a song to get past copyright detection.
 
 ## [0.7.0] - 2026-12-13
 

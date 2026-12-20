@@ -84,11 +84,16 @@ Every video gets sound effects timed to the animation. For music you choose:
 ```sh
 trailerkit render page.html                                   # generated score, nothing to license
 trailerkit render page.html --music song.mp3 --music-start 12 # your own track (you need the rights)
+trailerkit render page.html --music song.mp3 --sync           # your own track, with the video fitted to its beat and drop
 trailerkit render page.html --music none                      # effects only
 trailerkit render page.html --motion-blur 6                   # camera-like motion blur on fast moves (6x slower)
 ```
 
 Your track is level-matched, faded and ducked under the effects; the final mix lands at -14 LUFS for social platforms. Details in [docs/page-contract.md](docs/page-contract.md#music-and-effects).
+
+With `--sync`, trailerkit fits the video to your track. It reads the song's tempo, beat grid and drops on your machine, plays the page slightly faster or slower (up to 25%) so the page's beats land on the song's, and starts the song where the page's drop (its title hit or biggest cut) lands on one of the song's drops. Every frame of the page is used; only its clock changes, so the video's length changes by the same small factor. For the closest fit, build the page on the song from the start: `trailerkit music song.mp3 --duration 30` prints its tempo and the beats to cut on.
+
+> **Your music, your responsibility.** trailerkit will play any audio file you give it, but it can't give you the right to use it. A commercial song needs a sync licence for a launch video, and YouTube, X, Instagram, TikTok and others detect copyrighted music and may mute, claim or remove the video. The generated score and `--music-ref` (below) are free to use anywhere.
 
 ### Shape the score on a reference track
 

@@ -3,6 +3,7 @@ import { parseArgs } from 'node:util';
 import { render, snap } from '../lib/render.mjs';
 import { init } from '../lib/init.mjs';
 import { storyboardSnaps } from '../lib/storyboard.mjs';
+import { RIGHTS_NOTICE } from '../lib/sync.mjs';
 import { analyzeMusic, scoreFromRef, describe } from '../lib/musicref.mjs';
 
 const HELP = `trailerkit: launch videos from your codebase
@@ -32,6 +33,9 @@ Music (default: whatever the page sets, usually generate):
   --music song.mp3     your own track; you need the rights to use it. It is level-matched,
                        faded, and ducked under the effects.
   --music-start 12.5   start the track 12.5 s in (skip a slow intro)
+  --sync               with your own track: fit the video to it. The page plays a little faster or
+                       slower so its beats land on the song's, and the song starts where the
+                       page's drop lands on one of the song's drops.
   --music-gain 0.8     music level relative to the default mix
   --music-ref song.mp3 keep the generated score, re-shaped to the song's tempo, key, scale,
                        energy and drop; --music-start picks the part of the song. None of the
@@ -49,6 +53,7 @@ try {
       fps: { type: 'string', default: '30' },
       frames: { type: 'string' },
       'motion-blur': { type: 'string' },
+      sync: { type: 'boolean' },
       shutter: { type: 'string' },
       music: { type: 'string' },
       'music-start': { type: 'string' },
@@ -121,12 +126,20 @@ try {
       frames: values.frames ? Number(values.frames) : undefined,
       motionBlur: num('motion-blur') ?? 0,
       shutter: num('shutter') ?? 0.5,
+      sync: !!values.sync,
       onProgress: (f, n) => {
         if (f % fps === 0 || f === n) process.stdout.write(`\rframe ${f}/${n}`);
       },
     });
     const what = res.music === 'track' ? `your track (${res.track})` : res.music === 'generate' ? (res.ref ? `generated music shaped on ${ref} (${res.ref.score.bpm} bpm, ${res.ref.score.key} ${res.ref.score.scale}, ${res.ref.score.genre})` : 'generated music') : 'no music';
     console.log(`\nwrote ${res.out} with ${what}${res.sfx ? ' + effects' : ''}`);
+    if (res.sync) {
+      const s = res.sync;
+      console.log(`synced: the page plays at ${s.songBpm} bpm (${s.rate === 1 ? 'unchanged' : `×${s.rate.toFixed(3)}`}), ${s.duration.toFixed(2)} s long; the song starts at ${s.start} s` +
+        (s.songDrop != null ? `, so the page's drop (${s.dropAt} s) lands on the song's drop at ${s.songDrop} s` : ''));
+      for (const n of s.notes) console.log(`sync: ${n}`);
+    }
+    if (res.music === 'track') console.log(`\nNote: ${RIGHTS_NOTICE}`);
   } else if (cmd === 'snap') {
     let times = rest;
     if (values.storyboard) {
