@@ -6,7 +6,7 @@ import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { analyzeMusic } from '../lib/musicref.mjs';
-import { bandHits, refineGrid, analyzeTrack, beatMap, writeBeatMap, describeMap, gridFit, steadyBeat } from '../lib/beatmap.mjs';
+import { bandHits, refineGrid, analyzeTrack, beatMap, writeBeatMap, describeMap, gridFit, steadyBeat, tempoCheck } from '../lib/beatmap.mjs';
 import { spawnSync } from 'node:child_process';
 import { clickTrack, dropTrack, hasFfmpeg, ffmpeg } from './fixtures-gen/audio.mjs';
 
@@ -150,4 +150,21 @@ test('an accent\'s settling tail is not a second accent; a cut right after it is
   assert.deepEqual(accents(tail).map((a) => Math.round(a.t * 30)), [10]);
   const cut = [...tail]; cut[13] = 90; // a hard cut three frames after the flash
   assert.deepEqual(accents(cut).map((a) => Math.round(a.t * 30)), [10, 13]);
+});
+
+test('a tempo read at 2/3 of the beat is corrected; a right one is kept', () => {
+  // a 156 bpm beat: kick on 1 and 3, snare on 2 and 4, hats in dotted eighths (every 1.5 beats,
+  // which is what pulls a tracker to 104 bpm)
+  const P = 60 / 156, dur = 40, hits = { low: [], mid: [], high: [] };
+  for (let k = 0; k * P < dur; k++) {
+    const t = k * P;
+    if (k % 2 === 0) hits.low.push({ t, v: 1 }); else hits.mid.push({ t, v: 0.9 });
+    if (k % 3 === 0) hits.high.push({ t, v: 0.8 });
+  }
+  const track = (bpm) => { const beats = []; for (let t = 0; t < dur; t += 60 / bpm) beats.push(t); return { bpm, beats, downbeats: beats.filter((_, i) => i % 4 === 0), drops: [] }; };
+  const fixed = tempoCheck(track(104), { duration: dur, hits });
+  assert.ok(fixed && Math.abs(fixed.bpm - 156) < 0.5, `read ${fixed?.bpm}`);
+  assert.equal(tempoCheck(track(156), { duration: dur, hits }), null);
+  const g = refineGrid(track(104), { duration: dur, hits });
+  assert.ok(Math.abs(g.bpm - 156) < 0.5 && g.fit > 0.5, `grid ${g.bpm} bpm, fit ${g.fit}`);
 });
