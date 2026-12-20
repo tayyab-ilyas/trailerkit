@@ -1,0 +1,132 @@
+{
+  "style": "studio",
+  "product": {
+    "name": "trailerkit",
+    "promise": "Launch videos from your codebase, made by your coding agent",
+    "audience": "Developers launching a project",
+    "surface": "cli",
+    "evidence": [
+      "CHANGELOG 0.6.0: reference tracks",
+      "CHANGELOG 0.3.0/0.4.0: five styles",
+      "CHANGELOG 0.2.0 + docs/mcp.md: MCP server",
+      "CHANGELOG 0.5.0: slideshow checks"
+    ]
+  },
+  "brand": {
+    "ink": "#141414",
+    "paper": "#ff5a1f field",
+    "accent": "#ff5a1f",
+    "second": "#7a2306 (darkest tint of the accent)",
+    "display": "Inter 900",
+    "ui": "Inter",
+    "mono": "JetBrains Mono",
+    "logo": "dark rounded square with an orange play triangle"
+  },
+  "format": {
+    "width": 1920,
+    "height": 1080,
+    "duration": 41
+  },
+  "music": {
+    "mode": "generate",
+    "bpm": 120,
+    "key": "E minor",
+    "genre": "garage",
+    "style": "2-bar build, drop and title on bar 2, resolve on bar 17 (one bar = 2 s)"
+  },
+  "beats": [
+    {
+      "at": 0,
+      "end": 4,
+      "role": "hook",
+      "mood": "build",
+      "shows": "typed on the orange halftone field: Still screen-recording your launch?"
+    },
+    {
+      "at": 4,
+      "end": 8,
+      "role": "moment",
+      "mood": "drive",
+      "shows": "speedline burst, the logo spins in, the extruded name swings in among cubes, tagline pill on bar 3",
+      "camera": "still; the title pushes in slowly"
+    },
+    {
+      "at": 8,
+      "end": 11,
+      "role": "moment",
+      "mood": "drive",
+      "shows": "stairs wipe; the terminal tilts in on a dark field; trailerkit music song.mp3 prints tempo, key, shape, drop",
+      "caption": "Feed it a song",
+      "camera": "the terminal settles from 30 degrees"
+    },
+    {
+      "at": 11,
+      "end": 14,
+      "role": "moment",
+      "mood": "drive",
+      "shows": "the output holds",
+      "caption": "Reads tempo and drop",
+      "camera": "push to 1.3x on the drop line"
+    },
+    {
+      "at": 14,
+      "end": 18,
+      "role": "moment",
+      "mood": "drive",
+      "shows": "dots transition; the song's energy bars grow on the field, ticks, the drop marker lands with a burst",
+      "caption": "Cuts on the drop",
+      "camera": "punch to the drop marker, then drift"
+    },
+    {
+      "at": 18,
+      "end": 21,
+      "role": "moment",
+      "mood": "drive",
+      "shows": "stairs left to right; the five style stills swing in one a second and deal into a deck",
+      "caption": "Five styles",
+      "camera": "slow push over the deck"
+    },
+    {
+      "at": 21,
+      "end": 24,
+      "role": "moment",
+      "mood": "drive",
+      "shows": "the deck holds, studio steps aside last",
+      "camera": "drift"
+    },
+    {
+      "at": 24,
+      "end": 28,
+      "role": "moment",
+      "mood": "drive",
+      "shows": "burst; Works in any agent; client names decode as tiles",
+      "caption": "Works in any agent",
+      "camera": "still"
+    },
+    {
+      "at": 28,
+      "end": 31,
+      "role": "moment",
+      "mood": "drive",
+      "shows": "dots; the MCP config tilts in with a light ring; the tool names pop as chips",
+      "caption": "One line of config",
+      "camera": "still, the card settles"
+    },
+    {
+      "at": 31,
+      "end": 34,
+      "role": "proof",
+      "mood": "drive",
+      "shows": "camera travels right: snap --storyboard prints three slideshow warnings",
+      "caption": "Catches slideshow habits",
+      "camera": "travel right, punch on the warnings"
+    },
+    {
+      "at": 34,
+      "end": 41,
+      "role": "end",
+      "mood": "resolve",
+      "shows": "dots to the orange field: logo, extruded name swinging in among cubes, npx @txyyxb/trailerkit init pill"
+    }
+  ]
+}

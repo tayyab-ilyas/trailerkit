@@ -46,3 +46,6 @@
 .tkfx-halftone.radial{-webkit-mask:none}
 .tkfx-halftone.dark{background:radial-gradient(circle,rgba(255,255,255,.1) 1.4px,transparent 2px) 0 0/22px 22px,
     radial-gradient(ellipse at 50% 40%,color-mix(in srgb,var(--tk-second) 40%,#0b0c12) 0%,#0b0c12 70%)}
+
+/* lens: depth of field between the world and the hud */
+.tkfx-lens{position:absolute;inset:0;pointer-events:none;visibility:hidden;z-index:39}

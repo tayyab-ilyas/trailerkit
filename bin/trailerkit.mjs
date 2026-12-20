@@ -16,6 +16,9 @@ Usage:
       Client config: { "command": "npx", "args": ["-y", "@txyyxb/trailerkit", "mcp"] }
   trailerkit render <page.html> [--out out/video.mp4] [--fps 30] [--frames N]
                     [--music generate|none|<file>] [--music-ref <song>] [--music-start S] [--music-gain X] [--no-sfx]
+                    [--motion-blur N] [--shutter 0.5]
+      --motion-blur 6 blends 6 sub-frames into each frame, like a camera's motion blur on fast
+      moves (2-16; renders take about N times as long). --shutter is how much of a frame it spans.
   trailerkit music  <song> [--duration S] [--start S] [--style STYLE] [--genre GENRE] [--bpm N] [--json]
       Reads a song's tempo, beat grid, key, scale, energy and drops, and prints a score that follows
       them for a video --duration seconds long, the storyboard music block and the beats to cut on.
@@ -45,6 +48,8 @@ try {
       'out-dir': { type: 'string', default: 'out' },
       fps: { type: 'string', default: '30' },
       frames: { type: 'string' },
+      'motion-blur': { type: 'string' },
+      shutter: { type: 'string' },
       music: { type: 'string' },
       'music-start': { type: 'string' },
       'music-gain': { type: 'string' },
@@ -114,6 +119,8 @@ try {
       out: values.out ?? 'out/video.mp4',
       fps,
       frames: values.frames ? Number(values.frames) : undefined,
+      motionBlur: num('motion-blur') ?? 0,
+      shutter: num('shutter') ?? 0.5,
       onProgress: (f, n) => {
         if (f % fps === 0 || f === n) process.stdout.write(`\rframe ${f}/${n}`);
       },

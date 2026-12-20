@@ -78,7 +78,7 @@ This saves a still at the start, middle and end of every beat and a labelled con
 {{CLI}} render trailerkit/video.html --out trailerkit/out/video.mp4
 ```
 
-Add `--music path/to/song.mp3 --music-start 12` for the user's own track (it plays the song itself, so they need the rights), or `--music none`. To re-shape an existing page's score to a reference track without editing it, add `--music-ref path/to/song.mp3` (and `--music-start`): the generated score follows the song's structure and none of its audio is used. Rendering takes about 5 seconds per second of video. Then tell the user where the MP4 is, how long it is, the music used, and how to preview the page in a browser (open `trailerkit/video.html`; `?debug=1` adds a scrub bar). Mention anything you could not verify, such as how the audio sounds.
+Add `--music path/to/song.mp3 --music-start 12` for the user's own track (it plays the song itself, so they need the rights), or `--music none`. To re-shape an existing page's score to a reference track without editing it, add `--music-ref path/to/song.mp3` (and `--music-start`): the generated score follows the song's structure and none of its audio is used. Rendering takes about 5 seconds per second of video. For `studio` and `hype`, render the final video with `--motion-blur 6` for camera-like blur on fast moves (it takes about six times as long, so leave it off while you iterate). Then tell the user where the MP4 is, how long it is, the music used, and how to preview the page in a browser (open `trailerkit/video.html`; `?debug=1` adds a scrub bar). Mention anything you could not verify, such as how the audio sounds.
 
 ## Changing an existing video
 

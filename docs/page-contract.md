@@ -30,6 +30,8 @@ The soundtrack comes in two stems so that music can be swapped without losing th
 
 `gain` scales the music (default `1`). The renderer's `--music`, `--music-start` and `--music-gain` flags override the page's choice, and `--no-sfx` drops the effects.
 
+With `--motion-blur N` (2–16) the renderer seeks `N` times per frame, spread over the shutter (`--shutter`, default 0.5 of a frame, centred on the frame's time), and blends them, so fast moves blur like a camera's. A page needs nothing extra for it, since `seek(t)` already takes any time; rendering takes about `N` times as long.
+
 With `--music-ref song.mp3` the renderer analyses the song and sets `window.__trailerkitScore` (a `score` object: `bpm`, `key`, `scale`, `genre`, `sections`, `drop`) before the page loads; the runtime uses it in place of the page's own `score`, so the generated stem follows the song's structure. Opened in a browser, the page plays its own `score`.
 
 How the renderer mixes:

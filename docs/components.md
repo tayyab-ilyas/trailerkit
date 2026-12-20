@@ -165,6 +165,7 @@ Show them with `pop('#keys', at)` just before the shortcut's effect, and `vanish
 | `fx.cubes(container, {n, seed, colors, size})` | Floating, turning 3D cubes in the brand colours near the container's edges. |
 | `fx.tiles(target, at, {stagger})` | Each character snaps in inside its own accent box, like a decoded string. |
 | `fx.pill(target, at)` | A rounded chip opens from its centre: a tagline, a URL, an install command. |
+| `fx.lens({shape, feather, angle})` | Depth of field: blurs the world outside a focus area, so one thing stays sharp like a real lens. Returns `{ focus(at, dur, {on, x, y, r, blur, ease}) }`: `on` follows an element through camera moves and tilts, `r` is the sharp radius in frame pixels, `blur` the blur outside it (0 turns it off). `shape: 'band'` blurs above and below a band instead (tilt-shift, turned by `angle`). Captions on the hud stay sharp. |
 | `fx.halftone({fade})` | A dotted gradient field in `--tk-second` behind the stage. `fade: 'dark'` for product scenes. Or add `<div class="tkfx-halftone">` (or `tkfx-halftone dark`) inside a scene. |
 
 Theme: `--tk-second` (the second brand colour) and `--tk-glow` (the light ring). Under `tk-style-studio`, `.tk-marker` is a solid accent bar with dark text. When scenes are full-frame layers, switch them with `opacity`, not `visibility`: `fx.tiles` and `fx.swing` make their own element visible, which shows through a hidden parent.
