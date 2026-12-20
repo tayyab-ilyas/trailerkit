@@ -20,7 +20,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400..700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="preload" as="image" href="media/poster-promo.jpg">
+<link rel="preload" as="image" href="media/poster-hype.jpg">
 <style>
 :root {
   --bg: #141414; --bg-2: #1a1a1a; --panel: #1e1e1e; --line: #2c2c2c; --line-2: #3a3a3a;
@@ -91,9 +91,9 @@ p { margin: 0; text-wrap: pretty; }
 .hero__meta { margin-top: 22px; color: var(--dim); font: 400 13px/1.6 var(--mono); letter-spacing: .02em; }
 .hero__meta span + span::before { content: " · "; }
 
-/* the film: the launch video, with its own beat map under it */
+/* the film: the hype video, with the beat map of its song under it */
 .film { position: relative; max-width: 1080px; margin: clamp(44px, 7vh, 72px) auto 0; text-align: left; border: 1px solid var(--line-2); border-radius: var(--r); background: var(--panel); box-shadow: 0 40px 120px -40px rgba(255, 90, 31, .35), 0 30px 80px -30px rgba(0, 0, 0, .8); overflow: hidden; }
-.film__screen { position: relative; aspect-ratio: 16 / 9; background: #000 url(media/poster-promo.jpg) center / cover; }
+.film__screen { position: relative; aspect-ratio: 16 / 9; background: #000 url(media/poster-hype.jpg) center / cover; }
 .film__screen video { width: 100%; height: 100%; object-fit: cover; }
 .film__play { position: absolute; inset: 0; display: grid; place-items: center; border: 0; background: transparent; cursor: pointer; }
 .film__play span { display: grid; place-items: center; width: 84px; height: 84px; border-radius: 50%; background: rgba(20, 20, 20, .7); backdrop-filter: blur(6px); border: 1px solid #ffffff2a; transition: transform .25s var(--ease), background .2s; }
@@ -302,12 +302,12 @@ p { margin: 0; text-wrap: pretty; }
       </div>
       <p class="hero__meta"><span>v0.9.0</span><span>MIT licensed</span><span>Claude Code, Cursor, VS Code or any MCP client</span></p>
 
-      <figure class="film" id="film" aria-label="trailerkit's launch video, made with trailerkit, with its soundtrack's beat map">
+      <figure class="film" id="film" aria-label="trailerkit's hype video, made with trailerkit, with the beat map of the song it was cut to">
         <div class="film__screen">
-          <video id="film-video" muted loop playsinline preload="metadata" poster="media/poster-promo.jpg" aria-label="trailerkit's 30-second launch video">
-            <source src="media/hero-720.mp4" type="video/mp4">
+          <video id="film-video" muted loop playsinline preload="metadata" poster="media/poster-hype.jpg" aria-label="trailerkit's 45-second hype video, cut to a song with screen effects on the beat">
+            <source src="media/hero-hype-720.mp4" type="video/mp4">
           </video>
-          <button class="film__play" type="button" aria-label="Play the launch video"><span><svg aria-hidden="true"><use href="#i-play"/></svg></span></button>
+          <button class="film__play" type="button" aria-label="Play the hype video"><span><svg aria-hidden="true"><use href="#i-play"/></svg></span></button>
         </div>
         <div class="deck">
           <div class="deck__btns">
@@ -317,18 +317,17 @@ p { margin: 0; text-wrap: pretty; }
           <div class="deck__read" aria-live="off">
             <span><span class="beat-dot" id="beat-dot"></span><b id="tc">00:00:00</b></span>
             <span>bar <b id="bar">1.1</b></span>
-            <span><b>128</b> bpm</span>
-            <span class="key"><b>F&#9839; minor</b></span>
+            <span><b id="bpm"></b> bpm</span>
+            <span class="key"><b id="key"></b></span>
           </div>
-          <span class="deck__file">launch-video.mp4</span>
-          <div class="wave" id="wave" role="slider" tabindex="0" aria-label="Seek the launch video" aria-valuemin="0" aria-valuemax="30" aria-valuenow="0" aria-valuetext="0 seconds">
+          <span class="deck__file">trailerkit-hype.mp4</span>
+          <div class="wave" id="wave" role="slider" tabindex="0" aria-label="Seek the hype video" aria-valuemin="0" aria-valuemax="44" aria-valuenow="0" aria-valuetext="0 seconds">
             <svg viewBox="0 0 180 40" preserveAspectRatio="none" aria-hidden="true">
               <defs><clipPath id="played"><rect id="played-rect" x="0" y="0" width="0" height="40"/></clipPath></defs>
               <g class="grid" id="wave-grid"></g>
               <g class="bars" id="wave-bars"></g>
               <g class="bars bars--on" id="wave-on" clip-path="url(#played)"></g>
             </svg>
-            <span class="wave__drop" id="wave-drop">DROP</span>
             <span class="wave__head" id="wave-head"></span>
           </div>
         </div>
@@ -402,7 +401,7 @@ p { margin: 0; text-wrap: pretty; }
     <div class="wrap">
       <div class="head">
         <h2 id="music-h">A score that fits, or your own song</h2>
-        <p>Every video comes with music, and the cuts land on it. The beat map under the launch video above is its own score, read by <code>trailerkit music</code>.</p>
+        <p>Every video comes with music, and the cuts land on it. The beat map under the video above is the song it was cut to, read by <code>trailerkit music --map</code>.</p>
       </div>
       <div class="cards">
         <article class="card">
@@ -544,7 +543,7 @@ p { margin: 0; text-wrap: pretty; }
         <a href="https://www.npmjs.com/package/@txyyxb/trailerkit" data-goatcounter-click="out-npm-footer">npm</a>
         <a href="https://github.com/tayyab-ilyas/trailerkit/blob/main/CHANGELOG.md" data-goatcounter-click="out-changelog">Changelog</a>
         <a href="https://github.com/tayyab-ilyas/trailerkit/blob/main/docs/mcp.md" data-goatcounter-click="out-mcp-footer">MCP setup</a>
-        <a href="media/trailerkit-promo.mp4" data-goatcounter-click="promo-1080">Launch video in 1080p</a>
+        <a href="media/trailerkit-promo.mp4" data-goatcounter-click="promo-1080">The 30-second launch video</a>
       </nav>
       <p class="foot__small">&copy; 2026 trailerkit, MIT licensed. The fzf, Uptime Kuma and Dark Reader videos are unofficial demos, not endorsed by those projects.</p>
     </div>
@@ -557,15 +556,16 @@ p { margin: 0; text-wrap: pretty; }
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const NS = 'http://www.w3.org/2000/svg';
 
-  // the launch video's own soundtrack, read by `trailerkit music --map` (levels downsampled to 180 steps)
-  const M = {"bpm":128,"key":"F# minor","dur":30,"beats":[0.014,0.481,0.95,1.419,1.888,2.356,2.825,3.294,3.762,4.231,4.701,5.17,5.639,6.108,6.577,7.045,7.514,7.983,8.452,8.922,9.389,9.859,10.327,10.797,11.264,11.734,12.202,12.671,13.139,13.609,14.077,14.546,15.014,15.484,15.952,16.422,16.889,17.359,17.826,18.297,18.764,19.234,19.701,20.172,20.639,21.109,21.576,22.047,22.514,22.984,23.451,23.922,24.389,24.859,25.326,25.797,26.264,26.734,27.201,27.67,28.138,28.607,29.076,29.545],"bars":[0.014,1.888,3.762,5.639,7.514,9.389,11.264,13.139,15.014,16.889,18.764,20.639,22.514,24.389,26.264,28.138],"drop":7.514,"lv":[4,2,15,19,4,14,16,5,1,0,0,21,10,2,23,8,8,19,8,2,1,0,7,7,11,12,15,18,21,21,22,20,19,19,21,20,31,27,27,35,30,31,41,39,39,96,86,70,97,67,83,76,69,90,68,66,87,68,60,95,68,50,86,62,94,86,66,82,67,66,93,65,62,78,61,49,90,66,77,83,66,96,82,68,85,60,61,99,68,59,80,68,58,89,66,79,72,67,89,67,67,87,67,59,94,68,52,90,66,95,88,68,81,75,63,90,67,64,80,60,48,91,66,78,84,65,93,81,70,87,68,62,94,70,61,80,72,59,91,66,84,75,70,97,71,67,88,70,62,95,71,53,87,64,93,88,69,96,91,76,65,51,41,35,32,30,30,30,29,31,30,23,15,9,5,2,2,0,0,0]};
+  // the song the hype video was cut to, read by `trailerkit music --map` (levels downsampled to 220 steps)
+  const M = {"bpm":156,"key":"C major","dur":44.47,"beats":[0.233,0.629,1.014,1.398,1.783,2.145,2.541,2.924,3.309,3.694,4.08,4.453,4.85,5.235,5.62,5.997,6.389,6.774,7.159,7.543,7.928,8.313,8.698,9.082,9.467,9.852,10.237,10.621,11.006,11.391,11.776,12.161,12.545,12.93,13.315,13.7,14.084,14.469,14.854,15.239,15.623,16.008,16.393,16.778,17.162,17.547,17.932,18.317,18.701,19.086,19.471,19.856,20.241,20.634,21.018,21.408,21.792,22.176,22.562,22.947,23.331,23.715,24.1,24.485,24.869,25.254,25.627,26.02,26.405,26.79,27.175,27.559,27.936,28.305,28.689,29.074,29.475,29.86,30.244,30.629,31.014,31.399,31.783,32.168,32.553,32.938,33.322,33.707,34.092,34.477,34.862,35.246,35.631,36.016,36.401,36.785,37.17,37.555,37.94,38.324,38.716,39.094,39.479,39.869,40.254,40.638,41.023,41.408,41.793,42.177,42.562,42.947,43.326,43.711,44.096],"bars":[1.398,2.924,4.453,5.997,7.543,9.082,10.621,12.161,13.7,15.239,16.778,18.317,19.856,21.408,22.947,24.485,26.02,27.559,29.074,30.629,32.168,33.707,35.246,36.785,38.324,39.869,41.408,42.947],"drops":[2.924],"lv":[0,26,32,31,30,32,37,34,35,34,43,32,37,40,65,67,99,90,83,94,80,76,68,66,68,87,72,70,76,81,77,73,71,57,67,59,64,74,65,76,77,79,68,68,89,52,67,88,83,83,79,71,75,72,71,84,80,76,70,82,81,79,77,72,70,87,68,86,83,67,79,75,72,72,62,79,81,91,86,68,68,74,60,62,72,68,75,61,56,64,63,46,85,80,57,65,71,57,64,64,67,75,65,52,55,67,83,74,89,73,66,68,63,71,64,54,66,68,57,66,63,83,68,91,73,72,79,75,68,74,72,77,66,57,75,65,47,50,90,88,73,70,72,72,77,69,71,70,66,73,79,73,74,78,87,77,66,79,67,68,66,70,74,75,68,77,51,56,77,74,64,68,72,62,71,63,64,76,74,63,74,74,68,74,71,68,63,83,83,76,71,63,51,38,35,41,40,79,71,87,83,64,69,82,67,67,55,70,70,66,62,65,57,65,85,68,39,30,24,15]};
 
   // ---------- the film ----------
   const film = $('#film'), v = $('#film-video'), wave = $('#wave');
   const W = M.lv.length, X = (t) => (t / M.dur) * W;
   const bars = $('#wave-bars'), on = $('#wave-on'), grid = $('#wave-grid');
+  $('#wave svg').setAttribute('viewBox', `0 0 ${W} 40`);
   M.lv.forEach((l, i) => {
-    const h = Math.max(1.2, (l / 99) * 38);
+    const h = Math.max(1.2, Math.pow(l / 99, 2.2) * 38); // a curve, so a loud master still shows its hits
     for (const g of [bars, on]) {
       const r = document.createElementNS(NS, 'rect');
       r.setAttribute('x', i + 0.18); r.setAttribute('width', 0.64);
@@ -578,7 +578,13 @@ p { margin: 0; text-wrap: pretty; }
     l.setAttribute('x1', X(t)); l.setAttribute('x2', X(t)); l.setAttribute('y1', 0); l.setAttribute('y2', 40);
     grid.appendChild(l);
   });
-  $('#wave-drop').style.left = (M.drop / M.dur) * 100 + '%';
+  M.drops.forEach((t) => {
+    const d = document.createElement('span');
+    d.className = 'wave__drop'; d.textContent = 'DROP'; d.style.left = (t / M.dur) * 100 + '%';
+    wave.appendChild(d);
+  });
+  $('#bpm').textContent = M.bpm;
+  $('#key').textContent = M.key.replace('#', '\u266F');
 
   const tc = $('#tc'), barEl = $('#bar'), dot = $('#beat-dot'), head = $('#wave-head'), played = $('#played-rect');
   const pad = (n) => String(n).padStart(2, '0');
@@ -590,7 +596,10 @@ p { margin: 0; text-wrap: pretty; }
     head.style.left = p * 100 + '%';
     tc.textContent = `${pad(Math.floor(t / 60))}:${pad(Math.floor(t % 60))}:${pad(Math.floor((t % 1) * 30))}`;
     const b = beatAt(t);
-    barEl.textContent = b < 0 ? '1.1' : `${Math.floor(b / 4) + 1}.${(b % 4) + 1}`;
+    // bar.beat from the song's own bar lines; beats before the first bar are its pickup (bar 0)
+    let bar = 0; while (bar < M.bars.length && M.bars[bar] <= t + 0.02) bar++;
+    const from = bar ? M.bars[bar - 1] : -1, inBar = M.beats.filter((x) => x > from - 0.02 && x <= t + 0.02).length;
+    barEl.textContent = `${bar}.${Math.max(1, inBar)}`;
     if (b !== lastBeat) {
       lastBeat = b;
       if (!v.paused && b >= 0) { dot.classList.add('on'); requestAnimationFrame(() => requestAnimationFrame(() => dot.classList.remove('on'))); }
@@ -607,7 +616,7 @@ p { margin: 0; text-wrap: pretty; }
     btn.innerHTML = `<svg aria-hidden="true"><use href="#i-${playing ? 'pause' : 'play'}"/></svg>`;
     btn.setAttribute('aria-label', (playing ? 'Pause ' : 'Play ') + what);
   };
-  const sync = () => { film.classList.toggle('is-playing', !v.paused); setIcon(toggle, !v.paused, 'the launch video'); };
+  const sync = () => { film.classList.toggle('is-playing', !v.paused); setIcon(toggle, !v.paused, 'the hype video'); };
   v.addEventListener('play', sync); v.addEventListener('pause', sync);
   let userPaused = false, heardSound = false;
   const play = () => v.play().catch(() => {});
