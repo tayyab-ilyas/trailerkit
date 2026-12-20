@@ -3,12 +3,13 @@
 [![npm version](https://img.shields.io/npm/v/@txyyxb/trailerkit?color=ff5a1f&label=npm)](https://www.npmjs.com/package/@txyyxb/trailerkit)
 [![license](https://img.shields.io/npm/l/@txyyxb/trailerkit?color=141414)](https://github.com/tayyab-ilyas/trailerkit/blob/main/LICENSE)
 [![changelog](https://img.shields.io/badge/changelog-latest-141414)](https://github.com/tayyab-ilyas/trailerkit/blob/main/CHANGELOG.md)
+[![website](https://img.shields.io/badge/website-trailerkit-ff5a1f)](https://tayyab-ilyas.github.io/trailerkit/)
 
 Drop it into any project and get a launch video.
 
 [![trailerkit's own launch video, made with trailerkit](https://raw.githubusercontent.com/tayyab-ilyas/trailerkit/main/docs/media/trailerkit-promo.gif)](https://github.com/tayyab-ilyas/trailerkit/blob/main/docs/media/trailerkit-promo.mp4)
 
-**[▶ Watch the 30-second launch video, with sound](https://github.com/tayyab-ilyas/trailerkit/blob/main/docs/media/trailerkit-promo.mp4).** It was made with trailerkit, and everything in it is real output: the skill's videos for three open-source projects, a CLI ([fzf](examples/fzf)), a web app ([Uptime Kuma](examples/uptime-kuma)) and a browser extension ([Dark Reader](examples/darkreader)), each built from that repo's README and source (unofficial demos).
+**[▶ Watch the 30-second launch video, with sound](https://github.com/tayyab-ilyas/trailerkit/blob/main/docs/media/trailerkit-promo.mp4).** It was made with trailerkit, and everything in it is real output: the skill's videos for three open-source projects, a CLI ([fzf](examples/fzf)), a web app ([Uptime Kuma](examples/uptime-kuma)) and a browser extension ([Dark Reader](examples/darkreader)), each built from that repo's README and source (unofficial demos). The [website](https://tayyab-ilyas.github.io/trailerkit/) plays all of them, the five styles, and a hype video with 0.9's screen effects over the beat map of the song it was cut to.
 
 A trailerkit video is one HTML page: your product's UI rebuilt with its real styles, animated on a timeline, with a soundtrack synthesized in code (nothing to license). The renderer seeks that page frame by frame in a headless browser and encodes an MP4, so the output is identical on every machine and never drops frames.
 
@@ -65,6 +66,8 @@ reel.start(() => {
 
 [examples/starter](examples/starter/index.html) is a complete 26-second video (the classic style) that uses every block; [docs/components.md](docs/components.md) is the API. [examples/whats-new](examples/whats-new/index.html) is trailerkit's own 41-second what's-new video in the studio style, with depth of field (`fx.lens`) and motion blur.
 
+**Screen effects** (`runtime/fx.js`) work in any style: `fx.whip`, `fx.zoom` and `fx.slices` are transitions that cut on a bar line at their `mid`, and `fx.glitch`, `fx.shake`, `fx.expose`, `fx.invert` and `fx.leak` are hits for the drop and the big beats. Like everything else they are computed from the timeline's time, so the preview, the contact sheet and the render match frame for frame. The `hype` style uses them as punctuation on the music, under the photosensitivity limit (no more than three flashes a second). See [docs/components.md](docs/components.md#screen-effects).
+
 ## Render a page
 
 Needs Node 22.12+ and Chrome, Edge, Chromium or Brave (or set `BROWSER_PATH`). ffmpeg comes with the install.
@@ -114,7 +117,7 @@ A page talks to the renderer through `window.trailerkit`; see [docs/page-contrac
 
 1. Renderer CLI (cross-platform, contact sheets for review). ✅
    - Music choice: generated, your own track, or none, with effects on top. ✅
-   - Beat detection for your own track, so cuts land on the beat.
+   - Beat detection for your own track, so cuts land on the beat. ✅ (`trailerkit music --map`, `render --sync`)
 2. Building blocks: camera, cursor, captions, typing, terminal and browser frames, transitions, sound effects and a sectioned score. ✅ See [docs/components.md](docs/components.md).
    - Styles: classic, keynote, pitch, hype and studio presets. ✅
    - Port the Margin Notes example onto the blocks.
@@ -127,7 +130,7 @@ A page talks to the renderer through `window.trailerkit`; see [docs/page-contrac
 
 Versions follow [semver](https://semver.org) (0.x for now, so minor versions may break things), and every change is listed in [CHANGELOG.md](CHANGELOG.md).
 
-**Merging a PR that bumps the version releases it, after a maintainer approves it on npm.** In the PR, change `version` in `package.json` and add a `## [x.y.z]` section to `CHANGELOG.md`; the [CI check](.github/workflows/ci.yml) confirms the version is new and shows "Merging this PR releases vX.Y.Z". On merge, the [release workflow](.github/workflows/release.yml) stages the version on npm with [provenance](https://docs.npmjs.com/generating-provenance-statements) (`npm stage publish`, so nothing is public until a maintainer approves it with 2FA), tags `vX.Y.Z` and creates a GitHub pre-release from the CHANGELOG section. Once the version is approved and live on npm, the pre-release becomes the latest release (checked hourly). PRs that don't touch the version just merge.
+**Merging a PR that bumps the version releases it, after a maintainer approves it on npm.** In the PR, change `version` in `package.json` and add a `## [x.y.z]` section to `CHANGELOG.md`; the [CI check](.github/workflows/ci.yml) confirms the version is new and shows "Merging this PR releases vX.Y.Z". On merge, the [release workflow](.github/workflows/release.yml) stages the version on npm with [provenance](https://docs.npmjs.com/generating-provenance-statements) (`npm stage publish`, so nothing is public until a maintainer approves it with 2FA), tags `vX.Y.Z` and creates a GitHub pre-release from the CHANGELOG section. Once the version is approved and live on npm, the pre-release becomes a full release and "Latest" goes to the highest released version. That check runs hourly, but GitHub often delays scheduled runs, so after approving run `gh workflow run release.yml` to promote it right away. PRs that don't touch the version just merge.
 
 ## License
 
