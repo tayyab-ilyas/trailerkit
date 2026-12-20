@@ -12,7 +12,20 @@ Each version is released when a PR that bumps `version` in `package.json` is mer
 - `skill/styles.md`: `studio` product scenes pull focus with `fx.lens`, and the final render uses `--motion-blur 6`.
 - Fit a video to your own track. `trailerkit render page.html --music song.mp3 --sync` (MCP: `sync`) analyses the song, plays the page slightly faster or slower (within 0.8–1.25×) so its beats land on the song's, and starts the song where the page's drop lands on one of the song's drops. Effects are retimed with the page; nothing is cut. `window.trailerkit.score` now reports the page's `bpm`, `drop` and `sections` for this.
 - A rights notice whenever your own track is used, in the CLI, the MCP render result and the README: trailerkit plays any audio you give it, but you need the rights to use it where you post.
-- `skill/SKILL.md`: with the user's own track, the agent tells them about the rights once, builds the page on the song's tempo and drop, and renders with `--sync`. It never disguises a song to get past copyright detection.
+- `skill/SKILL.md`: with the user's own track, the agent tells them about the rights once and never disguises a song to get past copyright detection.
+- Cut a video to your own song. `trailerkit music song.mp3 --duration 45 --map beatmap.js` (MCP: `analyze_music` with `map`) writes the song's beat map in video time: beats placed on the actual hits, bar lines, 4-bar phrases, drops on their impact, every kick, snare and hat hit with its strength, and each band's level per frame. Without `--start`, the window starts on the bar line two bars before the first drop that fits.
+- `reel.react(map)` builds a page on a beat map: the song's grid (`rx.phrase(k)`, `rx.drops`, `rx.hits('mid')`), `rx.pulse()` for elements that answer a band on top of their own animation, `rx.kick()` for a camera hit on the kick, and `rx.level`, `rx.impulse`, `rx.energy` for effects of your own. `window.trailerkit.syncReport()` counts the timeline's moments on and off the beat.
+- `Trailerkit.create({ sfx: false })` drops the effects, for a page cut to a real song. `fx.stairs` and `fx.dots` take `mid`, the moment the screen is covered, so a transition lands on a bar line.
+- `skill/music.md` (MCP guide topic `music`): how to cut a video to a song: scenes on phrases, moves that start on the beat, black before a drop, cascades on the claps, a build into the last drop.
+
+- Motion blur keeps cuts crisp: the runtime reports its hard cuts (`window.trailerkit.cuts()`: instant changes to large elements, camera jumps) and a frame's sub-frames stay on its own side of a cut, instead of blending the two shots into a one-frame dissolve.
+- A render of a page built on a beat map reports how the finished picture moves with the song: the share of its accents (cuts, slams, the frame's kicks) that land on a beat, a half-beat or a strong hit, and the big ones that miss.
+
+### Fixed
+- `fx.swing` animated the element's perspective along with its rotation, so a title could end up at a different size depending on how the timeline was seeked.
+
+### Changed
+- `--sync` reads the song with the new beat analysis: its beats and drops now sit on the actual hits. On a real song the old grid was 70 ms off the kicks at the median; the new one is 4 ms off.
 
 ## [0.7.0] - 2026-12-13
 
