@@ -6,6 +6,8 @@ Each version is released when a PR that bumps `version` in `package.json` is mer
 
 ## [Unreleased]
 
+## [0.8.1] - 2026-12-20
+
 ### Fixed
 - On a page cut to your own song (`score: false`), `reel.beat()`, `reel.bar()` and `kinetic()` counted at a 96 bpm fallback instead of the song's tempo. After `reel.react(map)` they now count the song's actual beats.
 - `skill/music.md` asked for `--motion-blur 4` on the final render; it now matches the skill (`--motion-blur 6` for `studio` and `hype`).
@@ -150,7 +152,8 @@ First release to use (0.1.0 was published by mistake with a wrong `npx` command)
 ### Fixed
 - `init` takes the `npx` command it writes into the skill from `package.json`, so agents always run this package. 0.1.0 wrote `npx trailerkit`, a name this project doesn't own; don't use 0.1.0.
 
-[Unreleased]: https://github.com/tayyab-ilyas/trailerkit/compare/v0.8.0...HEAD
+[Unreleased]: https://github.com/tayyab-ilyas/trailerkit/compare/v0.8.1...HEAD
+[0.8.1]: https://github.com/tayyab-ilyas/trailerkit/compare/v0.8.0...v0.8.1
 [0.8.0]: https://github.com/tayyab-ilyas/trailerkit/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/tayyab-ilyas/trailerkit/compare/v0.6.1...v0.7.0
 [0.6.1]: https://github.com/tayyab-ilyas/trailerkit/compare/v0.6.0...v0.6.1
