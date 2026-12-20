@@ -37,7 +37,8 @@ Both files are classic scripts, not modules, so the page also works when opened 
 | `width`, `height` | `1920`, `1080` | Frame size. Use `1080`×`1920` for vertical video. |
 | `breathe` | the style's (`0.006` for classic) | Slow camera "breathing" (scale wobble); `0` turns it off. |
 | `score` | the style's tempo and mood, then resolve for the last 5.5 s | Generated music, or `false` for none. See [Score](#score). |
-| `music` | `{ mode: 'generate' }` | Default music choice; see [page-contract.md](page-contract.md#music-and-effects). |
+| `music` | `{ mode: 'generate' }` | Default music choice; see [page-contract.md](page-contract.md#music-and-effects). `{ mode: 'track', src, start }` plays the user's song (the preview plays it too). |
+| `sfx` | `true` | `false` drops every sound effect: for a video cut to the user's own song, where the song carries the sound. |
 
 ## Layout and camera
 
@@ -155,8 +156,8 @@ Show them with `pop('#keys', at)` just before the shortcut's effect, and `vanish
 | Call | What it does |
 | --- | --- |
 | `fx.typeline(target, text, at, out, {cps, lead})` | Types a headline into the target's `.txt` with a thick bar cursor that blinks before and after; hides it at `out`. Returns when typing ends. |
-| `fx.stairs(at, {dur, steps, dir, colors})` | Staircase wipe: bands with stepped edges cross the screen in the accent, white and `--tk-second`. `dir: -1` runs left to right. Returns `{ mid, end }`: swap scenes at `mid`. |
-| `fx.dots(at, {x, y, size, color, dur})` | Halftone transition: dots grow from (x, y) until they cover the screen, then shrink away to reveal. Returns `{ mid, end }`. |
+| `fx.stairs(at, {dur, steps, dir, colors, mid})` | Staircase wipe: bands with stepped edges cross the screen in the accent, white and `--tk-second`. `dir: -1` runs left to right. Returns `{ at, mid, end }`: swap scenes at `mid`. Pass `mid` (and `at` null) to have the screen covered exactly then, on a bar line. |
+| `fx.dots(at, {x, y, size, color, dur, mid})` | Halftone transition: dots grow from (x, y) until they cover the screen, then shrink away to reveal. Returns `{ at, mid, end }`; `mid` as for stairs. |
 | `fx.burst(at, {x, y, rays, color, bg, dur})` | Speedlines fly out from a point over an optional flash of `bg`. |
 | `fx.tilt(target, at, dur, from, to, {ease, persp})` | Turns an element in 3D between poses `{ rx, ry, rz, z, x, y, scale }` (degrees, px). |
 | `fx.orbit(target, at, dur, {color, turns, tilt, pad, behind})` | Two glowing streaks orbit the element on a tilted ellipse, passing behind it so they frame it without crossing its text. `behind: false` draws a flatter ring in front, for windows with nothing to read. The camera carries it. |
@@ -234,6 +235,25 @@ How close it gets, measured on trailerkit's own generated scores in all five gen
 | `garage` | `studio` | UK garage 2-step: shuffled kick and clap, rim ghosts, organ-stab chords, hopping sub bass, chopped "oh/ah" vocals in `drive`; filter-swept organ in `build` |
 
 **Cut on the beat.** `beat(n, from)` and `bar(n, from)` return the time of the n-th beat or bar after `from`, on the score's tempo: `wipe(bar(10))` lands the wipe on the downbeat of bar 10. At 118 bpm a bar is 2.03 s.
+
+## The user's own song
+
+`trailerkit music song.mp3 --duration 45 --map trailerkit/beatmap.js` writes the song's beat map, and
+`reel.react(window.TRAILERKIT_BEATMAP)` builds the page on it (the whole method is in the skill's
+`music.md`). Everything is read from the map, so it scrubs and renders frame by frame.
+
+| Call | What it does |
+| --- | --- |
+| `rx.beats`, `rx.downbeats`, `rx.phrases`, `rx.drops`, `rx.sections` | The song's grid in video time: beats placed on the actual hits, bar lines, 4-bar phrases (from the drop), drops on their impact, and `{ at, end, level }` sections (`low`, `mid`, `high`). |
+| `rx.bar(k)`, `rx.phrase(k)`, `rx.snap(t, kind)`, `rx.next(t, kind)` | The k-th bar line or phrase; the beat (or `'downbeats'`, `'phrases'`) nearest to t, or the first at or after it. |
+| `rx.hits(band, {from, to, min})` | Hits of `'low'` (kick, bass), `'mid'` (snare, claps, voice) or `'high'` (hats, cymbals) as `{ t, v }`, v the strength 0-1. Put a cascade on them: one chip per clap. |
+| `rx.onHit(band, fn, opts)` | Calls `fn(t, v, i)` for each hit, at build time. |
+| `rx.level(band, t)`, `rx.impulse(band, t, {tau, min})`, `rx.energy(t)` | The band's smoothed level; a value that jumps on each hit and decays over `tau` s; the section's energy (0.45, 0.7, 1). For `onFrame` effects of your own. |
+| `rx.pulse(target, {band, amount, from, to, tau, min, prop, smooth, energy})` | Elements answer a band every frame: their scale bumps by `amount` on each hit, on top of their own animation. `prop: '--name'` sets a CSS variable to 0-1 instead (dot size, glow, brightness); `smooth` follows the level instead of the hits. Scaled by the section's energy unless `energy: false`. |
+| `rx.kick({band, amount, tau, min, from, to, nudge})` | The whole frame hits with the kick: a zoom about its centre (and a `nudge` drop in px) on top of the camera's own moves. Call it once, after the backdrop and fx layers exist. |
+
+`window.trailerkit.syncReport()` lists how many of the timeline's moments start on a beat or a hit,
+and those that don't.
 
 ## Credits
 

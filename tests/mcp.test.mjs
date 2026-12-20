@@ -91,7 +91,7 @@ test('guide returns the workflow with the MCP substitutions, and every reference
   assert.match(wf, /through its MCP server/);
   assert.match(wf, /## Workflow/);
   assert.doesNotMatch(wf, /^---\nname: trailerkit/, 'frontmatter is stripped');
-  for (const topic of ['style', 'styles', 'storyboard', 'review', 'components', 'page-contract', 'template', 'example']) {
+  for (const topic of ['style', 'styles', 'storyboard', 'review', 'music', 'components', 'page-contract', 'template', 'example']) {
     const res = await client.callTool({ name: 'guide', arguments: { topic } });
     assert.ok(!res.isError && textOf(res).length > 500, topic);
   }
@@ -242,4 +242,41 @@ test('analyze_music reads a song and returns a score shaped on it', async () => 
   assert.match(out, /Pass score: \{"bpm":100/);
   const bad = await client.callTool({ name: 'analyze_music', arguments: { file: join(tmp, 'nope.mp3') } });
   assert.equal(bad.isError, true);
+});
+
+test('analyze_music writes a beat map for a page cut to the user\'s own track', async () => {
+  const { clickTrack } = await import('./fixtures-gen/audio.mjs');
+  const song = clickTrack(tmp, 120, 20);
+  const out = textOf(await client.callTool({ name: 'analyze_music', arguments: { file: song, start: 2, duration: 8, map: 'maps/beatmap.js' } }));
+  assert.match(out, /beat map: 8 s .* from 2 s, 120 bpm/);
+  assert.match(out, /reel\.react\(window\.TRAILERKIT_BEATMAP\)/);
+  assert.match(out, /need the rights/);
+  const window = {};
+  new Function('window', readFileSync(join(tmp, 'maps', 'beatmap.js'), 'utf8'))(window);
+  const m = window.TRAILERKIT_BEATMAP;
+  assert.equal(m.beats.length, 16);
+  assert.equal(m.env.low.length, 240);
+  assert.ok(m.hits.low.length >= 15);
+});
+
+test('motion blur never blends across a hard cut the page reports', { skip: (!hasBrowser && 'no Chrome/Edge/Chromium/Brave') || (!hasFfmpeg && 'no ffmpeg binary (installed with --ignore-scripts?)'), timeout: 120000 }, async () => {
+  // black until 0.52 s, then white: at 12 fps the frame at 0.5 s has a shutter of 0.479-0.521 s,
+  // which spans the cut; without cuts() it would blend to grey
+  const page = join(tmp, 'tiny-cut.html');
+  writeFileSync(page, TINY.replace("seek(t) { document.getElementById('b').style.left = Math.round(t * 580) + 'px'; } };",
+    "cuts: () => [0.52], seek(t) { document.getElementById('s').style.background = t >= 0.52 ? '#fff' : '#000'; } };"));
+  const started = textOf(await client.callTool({ name: 'render', arguments: { page, out: 'out/tiny-cut.mp4', fps: 12, motion_blur: 4, music: 'none' } }));
+  const id = started.match(/render-\d+/)[0];
+  let status;
+  for (let i = 0; i < 4; i++) {
+    status = await client.callTool({ name: 'render_status', arguments: { job_id: id, wait_seconds: 30 } });
+    if (!/is (starting|running)/.test(textOf(status))) break;
+  }
+  assert.ok(!status.isError, textOf(status));
+  const { spawnSync } = await import('node:child_process');
+  const raw = spawnSync(ffmpeg, ['-v', 'error', '-i', join(tmp, 'out', 'tiny-cut.mp4'), '-vf', 'scale=16:9,format=gray', '-f', 'rawvideo', '-'], { maxBuffer: 1 << 24 }).stdout;
+  const means = []; for (let o = 0; o + 144 <= raw.length; o += 144) means.push(raw.subarray(o, o + 144).reduce((s, v) => s + v, 0) / 144);
+  assert.equal(means.length, 12);
+  assert.ok(means.every((m) => m < 30 || m > 225), `a frame blends the cut: ${means.map((m) => Math.round(m)).join(' ')}`);
+  assert.equal(means.filter((m) => m < 30).length, 7, 'frames 0-6 are before the cut');
 });

@@ -4,6 +4,9 @@ import { render, snap } from '../lib/render.mjs';
 import { init } from '../lib/init.mjs';
 import { storyboardSnaps } from '../lib/storyboard.mjs';
 import { RIGHTS_NOTICE } from '../lib/sync.mjs';
+import { beatMap, describeMap, writeBeatMap } from '../lib/beatmap.mjs';
+import { describeSync } from '../lib/syncscore.mjs';
+import { basename } from 'node:path';
 import { analyzeMusic, scoreFromRef, describe } from '../lib/musicref.mjs';
 
 const HELP = `trailerkit: launch videos from your codebase
@@ -23,6 +26,10 @@ Usage:
   trailerkit music  <song> [--duration S] [--start S] [--style STYLE] [--genre GENRE] [--bpm N] [--json]
       Reads a song's tempo, beat grid, key, scale, energy and drops, and prints a score that follows
       them for a video --duration seconds long, the storyboard music block and the beats to cut on.
+  trailerkit music  <song> --duration S [--start S] --map trailerkit/beatmap.js
+      A beat map for a page that moves with your own track: beats on the actual hits, bar lines,
+      4-bar phrases, drops on their impact, every kick, snare and hat with its strength, and each
+      band's level per frame, in video time. Without --start, the first drop lands two bars in.
   trailerkit snap   <page.html> <seconds...> [--out-dir out]
   trailerkit snap   <page.html> --storyboard storyboard.json [--out-dir out]
       Stills at the start, middle and end of every beat, plus a contact sheet.
@@ -53,6 +60,7 @@ try {
       fps: { type: 'string', default: '30' },
       frames: { type: 'string' },
       'motion-blur': { type: 'string' },
+      map: { type: 'string' },
       sync: { type: 'boolean' },
       shutter: { type: 'string' },
       music: { type: 'string' },
@@ -95,6 +103,14 @@ try {
   } else if (values.help || !cmd || !pagePath) {
     console.log(HELP);
     process.exit(values.help ? 0 : 1);
+  } else if (cmd === 'music' && values.map) {
+    // a beat map for a page that moves with the user's own track (reel.react)
+    const m = beatMap(pagePath, { start: num('start'), duration: num('duration') });
+    writeBeatMap(values.map, m);
+    console.log(describeMap(m));
+    console.log(`\nwrote ${values.map}. In the page: <script src="${basename(values.map)}"></script>, then const rx = reel.react(window.TRAILERKIT_BEATMAP);`);
+    console.log(`Play the song from ${m.start} s: Trailerkit.create({ duration: ${m.duration}, score: false, music: { mode: 'track', src: '${pagePath.replace(/\\/g, '/')}', start: ${m.start} } }) (a path relative to the page).`);
+    console.log(`\nNote: ${RIGHTS_NOTICE}`);
   } else if (cmd === 'music') {
     // the whole song is analysed, as render --music-ref does, so the same --start picks the same window
     const a = analyzeMusic(pagePath);
@@ -139,6 +155,7 @@ try {
         (s.songDrop != null ? `, so the page's drop (${s.dropAt} s) lands on the song's drop at ${s.songDrop} s` : ''));
       for (const n of s.notes) console.log(`sync: ${n}`);
     }
+    if (res.beatSync) console.log(describeSync(res.beatSync));
     if (res.music === 'track') console.log(`\nNote: ${RIGHTS_NOTICE}`);
   } else if (cmd === 'snap') {
     let times = rest;
