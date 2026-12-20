@@ -65,8 +65,8 @@ Times come from the map, never from seconds you typed: `rx.drops[0]`, `rx.phrase
 - **Start moves on the beat.** A camera move or an entrance that *starts* on a beat with a fast
   out-ease (`expo.out`) reads as hitting it. One that eases in and lands on the beat reads late.
 - **Land transitions on the line.** `fx.stairs(null, { mid: rx.phrase(1) })` and `fx.dots(null,
-  { mid: D[9] })` start early so the screen is covered exactly on the bar line; a hard cut goes
-  straight on it.
+  { mid: D[9] })` start early so the screen is covered exactly on the bar line; so do `fx.whip`,
+  `fx.zoom` and `fx.slices`, whose cut falls at `mid`. A hard cut goes straight on it.
 - **Black before a drop.** Half a beat of black (or a frozen frame) before the drop, then the
   title or end card on the drop with a flash and a burst: the drop lands on silence.
 - **Accelerate into a phrase.** In the bar before a scene change, cut faster: every two beats,

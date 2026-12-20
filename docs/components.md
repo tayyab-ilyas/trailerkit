@@ -169,6 +169,23 @@ Show them with `pop('#keys', at)` just before the shortcut's effect, and `vanish
 | `fx.lens({shape, feather, angle})` | Depth of field: blurs the world outside a focus area, so one thing stays sharp like a real lens. Returns `{ focus(at, dur, {on, x, y, r, blur, ease}) }`: `on` follows an element through camera moves and tilts, `r` is the sharp radius in frame pixels, `blur` the blur outside it (0 turns it off). `shape: 'band'` blurs above and below a band instead (tilt-shift, turned by `angle`). Captions on the hud stay sharp. |
 | `fx.halftone({fade})` | A dotted gradient field in `--tk-second` behind the stage. `fade: 'dark'` for product scenes. Or add `<div class="tkfx-halftone">` (or `tkfx-halftone dark`) inside a scene. |
 
+### Screen effects
+
+These act on the whole frame, like effects in an editor, in any style. Each is computed from the timeline's time, so a scrub, a snap and a render show the same frame; several at once combine (a shake during a zoom). They move the world and the hud together and leave the backdrop in place. The transitions return `{ at, mid, end }`: pass `mid` (a bar line, a drop) to centre the cut on it, and swap scenes at the returned `mid`.
+
+| Call | What it does |
+| --- | --- |
+| `fx.whip(at, {dir, dur, dist, blur, mid})` | Whip pan: the frame flies off in `dir` (`left`, `right`, `up`, `down`) under directional blur, and the next scene flies in from the other side. 0.42 s. |
+| `fx.zoom(at, {x, y, depth, blur, expose, dur, mid})` | Zoom through: dives into (x, y) as the frame blurs and brightens; the next scene lands from a close zoom and settles. 0.5 s. |
+| `fx.slices(at, {bands, dist, color, seed, dur, mid})` | The frame cuts into horizontal bands that slide apart in alternate directions over `color` (default `--tk-paper`), and the next scene slides back together. 0.6 s. |
+| `fx.glitch(at, {dur, rgb, slices, jitter, rate, bands, seed})` | Digital glitch: slices jump sideways, red and blue split by `rgb` px, the frame jitters and flickers at `rate` per second, dying away over `dur` (0.35 s). `slices: 0, jitter: 0` leaves a clean chromatic-aberration hit. |
+| `fx.shake(at, {dur, amount, rotate, freq, seed})` | Camera shake that settles over `dur` (0.5 s): `amount` px, `rotate` degrees. |
+| `fx.expose(at, {dur, peak})` | Overexposure: brightness to `peak` and back, like a flashbulb. Counts as a flash. |
+| `fx.invert(at, {frames, fps})` | A negative frame (2 frames at 30 fps). Counts as a flash. |
+| `fx.leak(at, {dur, from, colors, opacity})` | Warm light leaks across the frame from `from` (`left` or `right`) and fades, screened over the picture. 1.4 s. |
+
+Flashes (`expose`, `invert`, `flash()`) stay under the photosensitivity limit (WCAG 2.3.1): at most 3 in any second. Render with `--motion-blur` and whips and zooms get real streaks.
+
 Theme: `--tk-second` (the second brand colour) and `--tk-glow` (the light ring). Under `tk-style-studio`, `.tk-marker` is a solid accent bar with dark text. When scenes are full-frame layers, switch them with `opacity`, not `visibility`: `fx.tiles` and `fx.swing` make their own element visible, which shows through a hidden parent.
 
 ## Theme

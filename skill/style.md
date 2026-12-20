@@ -32,7 +32,7 @@ Read this before storyboarding, and again before the review pass. These are rule
 
 - **Use the product's real colours, fonts and copy.** The video must look like the product, not like a template.
 - **Two typefaces at most**: a display face for captions and the product's UI face.
-- **Restraint**: no 3D spins, glitch effects, rainbow gradients, lens flares, confetti, neon glows, or stock "tech" backgrounds. The backdrop stays quiet but never still: a soft gradient or light that drifts, with grain, never one flat colour. The product is the colour.
+- **Restraint**: no 3D spins, glitch effects (except as `hype` uses them: short hits on the music, see styles.md), rainbow gradients, lens flares, confetti, neon glows, or stock "tech" backgrounds. The backdrop stays quiet but never still: a soft gradient or light that drifts, with grain, never one flat colour. The product is the colour.
 - **Readable at phone size**: UI text 18 px or more at 1080p, captions 64 px or more.
 - **Vertical (1080×1920)**: stack frames vertically, captions in the top third, the UI larger and centred.
 

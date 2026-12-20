@@ -270,8 +270,186 @@
       };
     }
 
-    return { stairs, burst, dots, orbit, tilt, extrude, swing, cubes, tiles, typeline, pill, halftone, lens };
+    // ---------------- screen effects ----------------
+    // Glitch, whip, zoom, slices, shake, expose and invert act on the whole frame, like effects in an
+    // editor. Each one is a pure function of the timeline's time: every frame, one stack composes
+    // them into a single filter on the stage and one move of the world and hud together (the
+    // backdrop stays put), so a scrub, a snap and a render all show the same frame.
+    const POST = [], C = { x: W / 2, y: H / 2 };
+    let pdefs = null, postOn = false, lastF = '', lastM = '';
+    const hsh = (n) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+    const filter = (attrs = {}) => {
+      if (!pdefs) pdefs = svg('defs', {}, svg('svg', { class: 'tkfx-post', width: 0, height: 0 }, document.body));
+      const id = 'tkfxp' + uid++;
+      return svg('filter', { id, filterUnits: 'userSpaceOnUse', primitiveUnits: 'userSpaceOnUse', x: 0, y: 0, width: W, height: H, 'color-interpolation-filters': 'sRGB', ...attrs }, pdefs);
+    };
+    function post(item) {
+      POST.push(item);
+      if (!postOn) { postOn = true; hud.style.transformOrigin = '0 0'; onFrame(postFrame); }
+    }
+    function postFrame(t) {
+      let s = 1, th = 0, dx = 0, dy = 0, px = C.x, py = C.y; const fs = [];
+      for (const it of POST) {
+        if (t < it.at || t >= it.end) continue;
+        const o = it.frame(t, (t - it.at) / (it.end - it.at)); if (!o) continue;
+        if (o.scale) { s *= o.scale; if (o.x != null) { px = o.x; py = o.y; } }
+        th += o.rotate || 0; dx += o.dx || 0; dy += o.dy || 0;
+        if (o.filter) fs.push(o.filter);
+      }
+      const f = fs.join(' ').trim();
+      if (f !== lastF) { stage.style.filter = f; lastF = f; }
+      // zoom by s about (px, py), turn by th about the centre, then shift by (dx, dy)
+      const r = (th * Math.PI) / 180, cs = Math.cos(r), sn = Math.sin(r), ax = (1 - s) * px - C.x, ay = (1 - s) * py - C.y;
+      const tx = cs * ax - sn * ay + C.x + dx, ty = sn * ax + cs * ay + C.y + dy;
+      const still = Math.abs(s - 1) < 1e-5 && Math.abs(th) < 1e-4 && Math.abs(tx) < 0.01 && Math.abs(ty) < 0.01;
+      const m = still ? '' : `${tx.toFixed(2)}px ${ty.toFixed(2)}px|${th.toFixed(3)}deg|${s.toFixed(5)}`;
+      if (m === lastM) return; lastM = m;
+      const [T, R, S] = m ? m.split('|') : ['', '', ''];
+      for (const e of [world, hud]) { e.style.translate = T; e.style.rotate = R; e.style.scale = S; }
+    }
+    // with `mid` (a bar line, a drop), centre the effect on it; returns { at, mid, end }
+    const span = (at, dur, mid) => { if (mid != null) at = mid - dur / 2; return { at, mid: at + dur / 2 }; };
+    const half = (p) => (p < 0.5 ? [0, p * 2] : [1, (p - 0.5) * 2]);   // [which half, progress in it]
+
+    /**
+     * Digital glitch: the frame tears into horizontal slices that jump sideways, the red and blue
+     * channels split apart, and the picture jitters, flickering at `rate` per second and dying away
+     * over `dur`. `slices: 0, jitter: 0` leaves a clean chromatic-aberration hit. Land it on a hit or
+     * on a cut: `fx.glitch(D[4])`.
+     */
+    function glitch(at, { dur = 0.35, rgb = 16, slices = 120, jitter = 12, rate = 24, seed = 1, bands = 22, sound = false } = {}) {
+      const f = filter(), n = svg('feTurbulence', { type: 'fractalNoise', baseFrequency: `0 ${(bands / H).toFixed(5)}`, numOctaves: 1, seed, result: 'n' }, f);
+      const ct = svg('feComponentTransfer', { in: 'n', result: 'm' }, f);
+      svg('feFuncR', { type: 'discrete', tableValues: '0.5 0.5 0 0.22 0.5 0.5 0.78 1 0.5 0.5' }, ct);
+      svg('feFuncG', { type: 'linear', slope: 0, intercept: 0.5 }, ct);
+      const dm = svg('feDisplacementMap', { in: 'SourceGraphic', in2: 'm', scale: 0, xChannelSelector: 'R', yChannelSelector: 'G', result: 'd' }, f);
+      svg('feColorMatrix', { in: 'd', type: 'matrix', values: '1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0', result: 'r' }, f);
+      const or = svg('feOffset', { in: 'r', dx: 0, result: 'r2' }, f);
+      svg('feColorMatrix', { in: 'd', type: 'matrix', values: '0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 1 0', result: 'g' }, f);
+      svg('feColorMatrix', { in: 'd', type: 'matrix', values: '0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 1 0', result: 'b' }, f);
+      const ob = svg('feOffset', { in: 'b', dx: 0, result: 'b2' }, f);
+      svg('feBlend', { in: 'r2', in2: 'g', mode: 'screen', result: 'rg' }, f);
+      svg('feBlend', { in: 'rg', in2: 'b2', mode: 'screen' }, f);
+      const url = `url(#${f.id})`;
+      post({ at, end: at + dur, frame(t, p) {
+        const k = Math.floor((t - at) * rate), e = (1 - p) ** 1.4, on = k === 0 || hsh(k * 3.1 + seed) > 0.28;
+        if (!on || e < 0.02) return null;
+        const sg = hsh(k * 7.7 + seed) > 0.5 ? 1 : -1;
+        n.setAttribute('seed', String(seed * 97 + k));
+        dm.setAttribute('scale', (slices * e * (0.6 + 0.8 * hsh(k + seed * 5))).toFixed(1));
+        or.setAttribute('dx', (rgb * e * sg).toFixed(2)); ob.setAttribute('dx', (-rgb * e * sg).toFixed(2));
+        return { filter: url, dx: jitter * e * (hsh(k * 2.3 + seed) * 2 - 1), dy: jitter * 0.3 * e * (hsh(k * 5.9 + seed) * 2 - 1) };
+      } });
+      if (sound) sfx('shutter', at);
+      return { at, end: at + dur };
+    }
+
+    /**
+     * Whip pan: the frame flies off in `dir` (left, right, up, down) under a streak of motion blur,
+     * and the next scene flies in from the other side. Swap scenes at the returned `mid`; pass `mid`
+     * to put that moment on a bar line. Renders with --motion-blur add real streaks.
+     */
+    function whip(at, { dur = 0.42, dir = 'left', dist, blur = 60, mid, sound = true } = {}) {
+      ({ at, mid } = span(at, dur, mid)); const end = at + dur;
+      const ax = dir === 'left' ? -1 : dir === 'right' ? 1 : 0, ay = dir === 'up' ? -1 : dir === 'down' ? 1 : 0;
+      if (!ax && !ay) throw new Error(`trailerkit fx: whip dir "${dir}" (use left, right, up, down)`);
+      dist ??= (ax ? W : H) * 0.95;
+      const f = filter({ x: -W * 0.1, y: -H * 0.1, width: W * 1.2, height: H * 1.2 }), g = svg('feGaussianBlur', { stdDeviation: '0 0' }, f), url = `url(#${f.id})`;
+      post({ at, end, frame(t, p) {
+        const [h, u] = half(p), k = h ? -((1 - u) ** 3) : u ** 3, b = blur * (h ? (1 - u) ** 2 : u ** 2);
+        g.setAttribute('stdDeviation', `${(b * Math.abs(ax)).toFixed(1)} ${(b * Math.abs(ay)).toFixed(1)}`);
+        return { dx: ax * dist * k, dy: ay * dist * k, filter: b > 0.3 ? url : '' };
+      } });
+      if (sound) sfx('whoosh', at - 0.06, { dur: dur + 0.12 });
+      return { at, mid, end };
+    }
+
+    /**
+     * Zoom through: the frame dives into (x, y) as it blurs and brightens, and the next scene lands
+     * from a close zoom and settles. Swap scenes at `mid`.
+     */
+    function zoom(at, { dur = 0.5, x = W / 2, y = H / 2, depth = 3.2, blur = 14, expose = 0.5, mid, sound = true } = {}) {
+      ({ at, mid } = span(at, dur, mid)); const end = at + dur;
+      const f = filter(), g = svg('feGaussianBlur', { stdDeviation: 0 }, f), url = `url(#${f.id})`;
+      post({ at, end, frame(t, p) {
+        const [h, u] = half(p), w = h ? (1 - u) ** 3 : u ** 3, b = blur * w;
+        g.setAttribute('stdDeviation', b.toFixed(2));
+        const s = h ? 1 + (depth - 1) * 0.45 * w : 1 + (depth - 1) * w;
+        return { scale: s, ...(h ? { x: C.x, y: C.y } : { x, y }), filter: `${b > 0.2 ? url : ''} brightness(${(1 + expose * w).toFixed(3)})` };
+      } });
+      if (sound) sfx('whoosh', at - 0.05, { dur: dur + 0.1 });
+      return { at, mid, end };
+    }
+
+    /**
+     * Slice transition: the frame cuts into horizontal bands that slide apart in alternate
+     * directions, and the next scene slides back together from them. Swap scenes at `mid`.
+     */
+    function slices(at, { dur = 0.6, bands = 9, dist, color, seed = 4, mid, sound = true } = {}) {
+      ({ at, mid } = span(at, dur, mid)); const end = at + dur; dist ??= W * 1.05;
+      const f = filter();
+      svg('feTurbulence', { type: 'fractalNoise', baseFrequency: `0 ${(bands / H / 1.6).toFixed(5)}`, numOctaves: 1, seed, result: 'n' }, f);
+      const ct = svg('feComponentTransfer', { in: 'n', result: 'm' }, f);
+      svg('feFuncR', { type: 'discrete', tableValues: '0 1 0 1 0 1 0 1 0 1 0 1' }, ct);
+      svg('feFuncG', { type: 'linear', slope: 0, intercept: 0.5 }, ct);
+      const dm = svg('feDisplacementMap', { in: 'SourceGraphic', in2: 'm', scale: 0, xChannelSelector: 'R', yChannelSelector: 'G', result: 'd' }, f);
+      svg('feFlood', { 'flood-color': color ?? css('--tk-paper', '#000'), result: 'bg' }, f);
+      const mg = svg('feMerge', {}, f); svg('feMergeNode', { in: 'bg' }, mg); svg('feMergeNode', { in: 'd' }, mg);
+      const url = `url(#${f.id})`;
+      post({ at, end, frame(t, p) {
+        const [h, u] = half(p), w = h ? (1 - u) ** 3 : u ** 3;
+        dm.setAttribute('scale', (2 * dist * w).toFixed(1));
+        return w > 0.001 ? { filter: url } : null;
+      } });
+      if (sound) sfx('whoosh', at - 0.05, { dur: dur + 0.1 });
+      return { at, mid, end };
+    }
+
+    /** Camera shake: the frame jolts and settles over `dur` (an impact, a drop, a slam). */
+    function shake(at, { dur = 0.5, amount = 20, rotate = 1.2, freq = 14, seed = 3 } = {}) {
+      post({ at, end: at + dur, frame(t, p) {
+        const e = (1 - p) ** 2, w = 2 * Math.PI * freq * (t - at);
+        const n = (a, b) => Math.sin(w * a + seed * b) * 0.65 + Math.sin(w * a * 1.93 + seed * b * 2.1) * 0.35;
+        return { dx: amount * e * n(1, 1), dy: amount * 0.8 * e * n(1.13, 2.7), rotate: rotate * e * n(0.87, 4.3), scale: 1 + 0.03 * e };
+      } });
+      return { at, end: at + dur };
+    }
+
+    /** Overexposure: the frame blows out to white-hot and falls back, like a flashbulb on a beat. */
+    function expose(at, { dur = 0.35, peak = 2.4 } = {}) {
+      post({ at, end: at + dur, frame(t, p) {
+        const e = (1 - p) ** 2; return { filter: `brightness(${(1 + (peak - 1) * e).toFixed(3)}) saturate(${(1 + 0.6 * e).toFixed(3)})` };
+      } });
+      return { at, end: at + dur };
+    }
+
+    /** A negative flash for `frames` frames (at `fps`): hard, for hype hits. */
+    function invert(at, { frames = 2, fps = 30 } = {}) {
+      const end = at + frames / fps;
+      post({ at, end, frame: () => ({ filter: 'invert(1) hue-rotate(180deg)' }) });
+      return { at, end };
+    }
+
+    /**
+     * Light leak: warm light burns across the frame from `from` (left or right) and fades, like film
+     * running past a gate. It screens over the picture, so it never darkens anything.
+     */
+    function leak(at, { dur = 1.4, from = 'left', colors = ['#ff7a18', '#ff2d6f', '#ffd36b'], opacity = 0.9 } = {}) {
+      const box = el('div', 'tkfx-leak'); stage.appendChild(box);
+      const dir = from === 'right' ? -1 : 1;
+      colors.forEach((c, i) => {
+        const b = el('i', '', box), sz = [1500, 1100, 900][i % 3];
+        Object.assign(b.style, { width: sz + 'px', height: sz + 'px', top: [-300, 300, -100][i % 3] + 'px', background: `radial-gradient(circle, ${c} 0%, transparent 62%)` });
+        tl.fromTo(b, { x: dir > 0 ? -sz : W }, { x: dir > 0 ? W - sz * 0.2 : -sz * 0.8, duration: dur, ease: 'sine.inOut', immediateRender: false }, at + i * 0.08);
+      });
+      tl.fromTo(box, { opacity: 0 }, { opacity, duration: dur * 0.3, ease: 'power2.out', immediateRender: false }, at);
+      tl.to(box, { opacity: 0, duration: dur * 0.45, ease: 'power2.in' }, at + dur * 0.55);
+      return { at, end: at + dur };
+    }
+
+    return { stairs, burst, dots, orbit, tilt, extrude, swing, cubes, tiles, typeline, pill, halftone, lens,
+      glitch, whip, zoom, slices, shake, expose, invert, leak };
   }
 
-  global.TrailerkitFX = { install, version: '0.1.0' };
+  global.TrailerkitFX = { install, version: '0.2.0' };
 })(window);

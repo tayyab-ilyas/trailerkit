@@ -41,3 +41,37 @@ test('after react(map), beat(), bar() and kinetic() follow the song, not the 96 
     assert.equal(r.words, 3);
   } finally { await browser.close(); }
 });
+
+test('screen effects: the same frame at the same time, and nothing left on the frame after them', { skip: !hasBrowser && 'no Chrome/Edge/Chromium/Brave', timeout: 60000 }, async () => {
+  const browser = await puppeteer.launch({ executablePath: findBrowser(), headless: true });
+  try {
+    const page = await browser.newPage();
+    const src = (f) => pathToFileURL(join(ROOT, 'runtime', f)).href;
+    const file = join(mkdtempSync(join(tmpdir(), 'tk-fx-')), 'page.html');
+    writeFileSync(file, `<!doctype html><html><head><script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+      <script src="${src('trailerkit.js')}"></script><script src="${src('fx.js')}"></script></head>
+      <body><div class="tk-stage"><div class="tk-world"><div id="a">a</div></div><div class="tk-hud"></div></div></body></html>`);
+    await page.goto(pathToFileURL(file).href, { waitUntil: 'load' });
+    const r = await page.evaluate(() => {
+      const reel = Trailerkit.create({ duration: 6, score: false, sfx: false }), fx = TrailerkitFX.install(reel);
+      const w = fx.whip(null, { mid: 1, dir: 'left' }), z = fx.zoom(2), g = fx.glitch(3.5, { dur: 0.4 }); fx.shake(4.5); fx.invert(5.5);
+      const stage = document.querySelector('.tk-stage'), world = reel.world, hud = reel.hud;
+      const snap = (t) => { trailerkit.seek(t); const d = [...document.querySelectorAll('.tkfx-post filter *')].map((n) => [...n.attributes].map((a) => a.value).join(' ')).join('|');
+        return { filter: stage.style.filter, translate: world.style.translate, hud: hud.style.translate, rotate: world.style.rotate, scale: world.style.scale, d }; };
+      return { w, z, before: snap(0.5), out: snap(0.95), cut: snap(1), into: snap(1.05), after: snap(1.6), zoomed: snap(2.2),
+        g1: snap(3.6), elsewhere: snap(5), g2: snap(3.6), shaken: snap(4.55), inverted: snap(5.52), end: snap(5.9) };
+    });
+    assert.deepEqual([r.w.at, r.w.mid], [1 - 0.21, 1], 'whip centred on mid');
+    assert.equal(r.before.filter + r.before.translate, '', 'nothing before an effect');
+    assert.match(r.out.filter, /url\("?#tkfxp\d+"?\)/, 'the whip blurs as it leaves');
+    assert.ok(parseFloat(r.out.translate) < -100, 'the outgoing frame moves left: ' + r.out.translate);
+    assert.ok(parseFloat(r.into.translate) > 100, 'the incoming frame arrives from the right: ' + r.into.translate);
+    assert.equal(r.out.translate, r.out.hud, 'world and hud move together');
+    assert.equal(r.after.filter + r.after.translate, '', 'nothing left after the whip');
+    assert.ok(parseFloat(r.zoomed.scale) > 1, 'zoom scales the frame');
+    assert.deepEqual(r.g2, r.g1, 'a glitch frame is the same every time it is drawn');
+    assert.ok(r.shaken.translate && r.shaken.rotate, 'shake moves and turns the frame');
+    assert.match(r.inverted.filter, /invert\(1\)/);
+    assert.equal(r.end.filter + r.end.translate + r.end.rotate + r.end.scale, '', 'a clean frame at the end');
+  } finally { await browser.close(); }
+});
