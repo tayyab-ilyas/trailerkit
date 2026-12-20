@@ -234,7 +234,7 @@ How close it gets, measured on trailerkit's own generated scores in all five gen
 | `trap` | `hype` | half-time snare on 3, saturated 808s that glide up an octave every 4th bar, hi-hat triplet and 32nd rolls, a dark bell lead in `drive`; `build` ends on a half-beat of silence before the drop |
 | `garage` | `studio` | UK garage 2-step: shuffled kick and clap, rim ghosts, organ-stab chords, hopping sub bass, chopped "oh/ah" vocals in `drive`; filter-swept organ in `build` |
 
-**Cut on the beat.** `beat(n, from)` and `bar(n, from)` return the time of the n-th beat or bar after `from`, on the score's tempo: `wipe(bar(10))` lands the wipe on the downbeat of bar 10. At 118 bpm a bar is 2.03 s.
+**Cut on the beat.** `beat(n, from)` and `bar(n, from)` return the time of the n-th beat or bar after `from`, on the score's tempo: `wipe(bar(10))` lands the wipe on the downbeat of bar 10. At 118 bpm a bar is 2.03 s. After `reel.react(map)` they count the song's actual beats instead, and `kinetic()` spaces its words at the song's tempo.
 
 ## The user's own song
 

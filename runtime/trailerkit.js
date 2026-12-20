@@ -394,10 +394,18 @@
         else { if (!c.v.paused) c.v.pause(); if (Math.abs(c.v.currentTime - clipTime(c, t)) > 0.04) c.v.currentTime = clipTime(c, t); }
       }
     }
-    const bpm = score?.bpm ?? 96;
-    /** Time of the n-th beat (or bar) after `from`, on the score's tempo. Land cuts on these. */
-    const beat = (n, from = 0) => from + (n * 60) / bpm;
-    const bar = (n, from = 0) => from + (n * 240) / bpm;
+    // the tempo blocks count on: the score's, or after react(map) the song's (score: false has none)
+    let bpm = score?.bpm ?? 96, grid = null;
+    /** Time of the n-th beat (or bar) after `from`: on the score's tempo, or after react(map) on the song's actual beats. Land cuts on these. */
+    const beat = (n, from = 0) => {
+      if (!grid) return from + (n * 60) / bpm;
+      // the song's beats are played, not quantised: count them from the first one at or after `from`
+      const j = grid.findIndex((x) => x >= from - 0.02);
+      if (j < 0) return from + (n * 60) / bpm;
+      const k = j + n, i = Math.floor(k), at = (q) => grid[q] ?? grid.at(-1) + ((q - grid.length + 1) * 60) / bpm;
+      return at(i) + (k - i) * (at(i + 1) - at(i));
+    };
+    const bar = (n, from = 0) => beat(4 * n, from);
 
     // ---------------- music-reactive motion ----------------
     /**
@@ -409,6 +417,8 @@
      */
     function react(map) {
       if (!map || !map.hits || !map.env) throw new Error('trailerkit: react() needs a beat map (trailerkit music song.mp3 --map beatmap.js)');
+      if (map.bpm > 0) bpm = map.bpm;                       // kinetic(), beat() and bar() follow the song
+      if (map.beats?.length) grid = map.beats;
       const F = map.fps || 30, list = (a) => a ?? [];
       const nearest = (arr, t) => arr.reduce((b, x) => (Math.abs(x - t) < Math.abs(b - t) ? x : b), Infinity);
       const after = (arr, t) => arr.find((x) => x >= t - 1e-6);

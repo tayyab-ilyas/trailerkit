@@ -6,6 +6,10 @@ Each version is released when a PR that bumps `version` in `package.json` is mer
 
 ## [Unreleased]
 
+### Fixed
+- On a page cut to your own song (`score: false`), `reel.beat()`, `reel.bar()` and `kinetic()` counted at a 96 bpm fallback instead of the song's tempo. After `reel.react(map)` they now count the song's actual beats.
+- `skill/music.md` asked for `--motion-blur 4` on the final render; it now matches the skill (`--motion-blur 6` for `studio` and `hype`).
+
 ## [0.8.0] - 2026-12-20
 
 ### Added
