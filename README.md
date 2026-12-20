@@ -4,6 +4,7 @@
 [![license](https://img.shields.io/npm/l/@txyyxb/trailerkit?color=141414)](https://github.com/tayyab-ilyas/trailerkit/blob/main/LICENSE)
 [![changelog](https://img.shields.io/badge/changelog-latest-141414)](https://github.com/tayyab-ilyas/trailerkit/blob/main/CHANGELOG.md)
 [![website](https://img.shields.io/badge/website-trailerkit-ff5a1f)](https://tayyab-ilyas.github.io/trailerkit/)
+[![tayyab-ilyas/trailerkit MCP server](https://glama.ai/mcp/servers/tayyab-ilyas/trailerkit/badges/score.svg)](https://glama.ai/mcp/servers/tayyab-ilyas/trailerkit)
 
 Drop it into any project and get a launch video.
 
