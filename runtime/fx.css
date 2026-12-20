@@ -49,3 +49,6 @@
 
 /* lens: depth of field between the world and the hud */
 .tkfx-lens{position:absolute;inset:0;pointer-events:none;visibility:hidden;z-index:39}
+.tkfx-post{position:absolute;width:0;height:0;overflow:hidden}
+.tkfx-leak{position:absolute;inset:0;pointer-events:none;z-index:45;mix-blend-mode:screen;opacity:0;overflow:hidden}
+.tkfx-leak i{position:absolute;left:0;border-radius:50%}

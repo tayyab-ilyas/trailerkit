@@ -6,6 +6,9 @@ Each version is released when a PR that bumps `version` in `package.json` is mer
 
 ## [Unreleased]
 
+### Added
+- Screen effects in `fx.js`, for any style: `fx.whip` (whip pan), `fx.zoom` (zoom through) and `fx.slices` (bands slide apart) as transitions that cut on a bar line at their `mid`, and `fx.glitch` (slice tears and RGB split), `fx.shake`, `fx.expose`, `fx.invert` and `fx.leak` (light leak) as hits. They act on the whole frame, combine, and are computed from the timeline's time, so previews, snaps and renders match frame for frame. The `hype` skill now uses them as punctuation on the music, under the photosensitivity limit, instead of ruling them out.
+
 ## [0.8.1] - 2026-12-20
 
 ### Fixed
