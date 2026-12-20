@@ -6,6 +6,8 @@ Each version is released when a PR that bumps `version` in `package.json` is mer
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-21
+
 ### Added
 - Screen effects in `fx.js`, for any style: `fx.whip` (whip pan), `fx.zoom` (zoom through) and `fx.slices` (bands slide apart) as transitions that cut on a bar line at their `mid`, and `fx.glitch` (slice tears and RGB split), `fx.shake`, `fx.expose`, `fx.invert` and `fx.leak` (light leak) as hits. They act on the whole frame, combine, and are computed from the timeline's time, so previews, snaps and renders match frame for frame. The `hype` skill now uses them as punctuation on the music, under the photosensitivity limit, instead of ruling them out.
 
@@ -155,7 +157,8 @@ First release to use (0.1.0 was published by mistake with a wrong `npx` command)
 ### Fixed
 - `init` takes the `npx` command it writes into the skill from `package.json`, so agents always run this package. 0.1.0 wrote `npx trailerkit`, a name this project doesn't own; don't use 0.1.0.
 
-[Unreleased]: https://github.com/tayyab-ilyas/trailerkit/compare/v0.8.1...HEAD
+[Unreleased]: https://github.com/tayyab-ilyas/trailerkit/compare/v0.9.0...HEAD
+[0.9.0]: https://github.com/tayyab-ilyas/trailerkit/compare/v0.8.1...v0.9.0
 [0.8.1]: https://github.com/tayyab-ilyas/trailerkit/compare/v0.8.0...v0.8.1
 [0.8.0]: https://github.com/tayyab-ilyas/trailerkit/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/tayyab-ilyas/trailerkit/compare/v0.6.1...v0.7.0
