@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>What's new in trailerkit, studio style (made with trailerkit)</title>
+<!--
+  trailerkit's "what's new" video in its own studio style: a motion designer's promo. Type scenes
+  sit on an orange halftone field; product scenes are the real CLI and MCP UI, tilted, on a dark
+  field; every scene change is a designed transition (stairs, dots, burst) on a bar line.
+  Garage score at 120 bpm (one bar = 2 s); the title drops on the drive at bar 2. Product scenes
+  pull focus with fx.lens. The style stills in assets/ were snapped with `trailerkit snap` from
+  examples/starter and examples/styles; the `music` output is real output of `trailerkit music`
+  on one of trailerkit's own generated test tracks.
+  Preview: open in a browser (?debug=1 adds a scrub bar).
+  Render:  node bin/trailerkit.mjs render examples/whats-new/index.html --out out/whats-new.mp4 --motion-blur 6
+-->
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../runtime/trailerkit.css">
+<link rel="stylesheet" href="../../runtime/fx.css">
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+<script src="../../runtime/trailerkit.js"></script>
+<script src="../../runtime/fx.js"></script>
+<style>
+.tk-stage{--tk-accent:#ff5a1f;--tk-second:#7a2306;--tk-glow:#ffb27a;--tk-ink:#141414;
+  --tk-sans:"Inter",system-ui,sans-serif;--tk-display:"Inter",system-ui,sans-serif;--tk-mono:"JetBrains Mono",ui-monospace,monospace}
+.tk-bg{display:none}
+/* the type scenes' field: trailerkit orange, with dark halftone dots */
+.tkfx-halftone{background:radial-gradient(circle,rgba(60,14,0,.28) 1.8px,transparent 2.4px) 0 0/22px 22px,
+  radial-gradient(ellipse at 50% 42%,#ff8a4d 0%,#ff5a1f 48%,#c23c0c 100%)!important}
+.scene{position:absolute;left:0;top:0;width:1920px;height:1080px;opacity:0}
+.dk{position:absolute;left:-2000px;top:-1500px;width:6000px;height:4000px;
+  background:radial-gradient(circle,rgba(255,255,255,.07) 1.4px,transparent 2px) 0 0/22px 22px,radial-gradient(ellipse at 50% 45%,#2a1a14 0%,#0f0d0c 55%,#080808 100%)}
+
+/* captions */
+.tk-style-studio .tk-caption{font-weight:800;letter-spacing:-.04em}
+.tk-caption.white{color:#fff;text-shadow:0 6px 30px rgba(80,20,0,.35)}
+.tk-caption.plate{color:#141414}
+.corner{left:90px;top:70px}
+
+/* hook */
+#hook{left:0;right:0;top:450px;text-align:center;font-size:100px!important;visibility:hidden}
+/* title drop */
+#title{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:50px;opacity:0;perspective:1400px}
+#title .row{display:flex;align-items:center;gap:46px}
+#tlogo{width:230px;height:230px;filter:drop-shadow(0 26px 30px rgba(80,20,0,.4))}
+#tname{font:900 260px/1 var(--tk-sans);letter-spacing:-.065em;color:#fff}
+#tpill{visibility:hidden;font:700 46px var(--tk-sans);letter-spacing:-.02em;color:#fff;background:#141414;padding:16px 42px;border-radius:999px}
+#cubesA,#cubesB{position:absolute;inset:0;pointer-events:none;opacity:0}
+
+/* P1: the music command */
+#termA{left:250px;top:250px;width:1420px;height:560px;font-size:36px}
+/* T2: the song's shape, on the field */
+#wave{position:absolute;left:220px;top:330px;width:1480px;height:460px;display:flex;align-items:flex-end;gap:8px}
+#wave i{flex:1;background:rgba(255,255,255,.45);border-radius:6px 6px 0 0;transform-origin:50% 100%}
+#wave i.hi{background:#fff}
+#wbase{position:absolute;left:220px;top:792px;width:1480px;height:5px;background:#141414;border-radius:3px}
+#drop{position:absolute;top:250px;width:8px;height:545px;background:#141414;border-radius:4px;transform-origin:50% 100%}
+#droplab{position:absolute;top:262px;margin-left:22px;font:700 44px var(--tk-mono);color:#fff;background:#141414;padding:6px 18px;border-radius:12px;white-space:nowrap}
+.tick{position:absolute;top:815px;width:6px;height:40px;background:#141414;border-radius:3px}
+#cdrop{left:0;right:0;top:80px;text-align:center}
+
+/* P3: five styles, a fanned deck */
+.card{position:absolute;width:880px;height:495px;border-radius:18px;overflow:hidden;opacity:0;
+  box-shadow:0 50px 110px rgba(0,0,0,.6),0 0 0 2px rgba(255,255,255,.1)}
+.card img{width:100%;height:100%;display:block}
+.card b{position:absolute;left:22px;bottom:18px;font:800 52px var(--tk-sans);letter-spacing:-.04em;color:#141414;background:var(--tk-accent);padding:2px 20px 6px;border-radius:10px}
+
+/* T4: any agent */
+#agents{position:absolute;left:0;right:0;top:250px;text-align:center}
+#agents .tk-caption{position:relative;display:inline-block}
+#clients{position:absolute;left:0;right:0;top:560px;display:flex;flex-direction:column;align-items:center;gap:26px}
+#clients div{font-size:84px;visibility:hidden}
+#clients .tkfx-tile{background:#141414;color:#fff}
+
+/* P5: MCP config, then the storyboard check */
+#cfg{position:absolute;left:230px;top:200px;width:1000px;padding:44px 50px;border-radius:24px;background:#15161b;
+  box-shadow:0 50px 120px rgba(0,0,0,.6),0 0 0 2px #2a2b33;font:500 33px/1.62 var(--tk-mono);color:#d7d7dc;white-space:pre}
+#cfg .k{color:#7fb6ff}#cfg .s{color:#7ee787}#cfg .m{color:var(--tk-accent);font-weight:700}
+#cfg h5{margin:0 0 16px;font:600 22px var(--tk-sans);letter-spacing:.1em;text-transform:uppercase;color:#8b8d98}
+#chips{position:absolute;left:230px;top:820px;width:1500px;display:flex;flex-wrap:wrap;gap:18px}
+#chips span{font:600 32px var(--tk-mono);color:#fff;border:2px solid #4a3a33;background:#1a1412;border-radius:999px;padding:8px 26px;visibility:hidden}
+#termE{left:1980px;top:300px;width:1600px;height:480px;font-size:34px}
+
+/* end card, on the field */
+#end{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:40px;perspective:1400px}
+#end .row{display:flex;align-items:center;gap:40px}
+#elogo{width:190px;height:190px;opacity:0;filter:drop-shadow(0 24px 30px rgba(80,20,0,.4))}
+#ename{font:900 210px/1 var(--tk-sans);letter-spacing:-.065em;color:#fff;visibility:hidden}
+#etag{font-size:60px}
+#epill{visibility:hidden;font:700 46px var(--tk-mono);color:#fff;background:#141414;padding:14px 40px;border-radius:999px}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute"><defs>
+  <symbol id="logo" viewBox="0 0 128 128"><rect x="4" y="4" width="120" height="120" rx="30" fill="#141414"/><path d="M50 36 L94 64 L50 92 Z" fill="#ff5a1f" stroke="#ff5a1f" stroke-width="8" stroke-linejoin="round"/></symbol>
+</defs></svg>
+
+<div class="tk-stage">
+  <div id="cubesA"></div>
+  <div class="tk-world">
+    <div class="scene" id="sP1"><div class="dk"></div>
+      <div class="tk-terminal" id="termA" data-title="~/my-app"><div class="tk-term-body"></div></div></div>
+
+    <div class="scene" id="sT2">
+      <div id="wave"></div><div id="wbase"></div><div id="drop"></div><div id="droplab">drop 7.99s</div></div>
+
+    <div class="scene" id="sP3"><div class="dk"></div>
+      <div class="card" id="k1"><img src="assets/classic.jpg" alt=""><b>classic</b></div>
+      <div class="card" id="k2"><img src="assets/keynote.jpg" alt=""><b>keynote</b></div>
+      <div class="card" id="k3"><img src="assets/pitch.jpg" alt=""><b>pitch</b></div>
+      <div class="card" id="k4"><img src="assets/hype.jpg" alt=""><b>hype</b></div>
+      <div class="card" id="k5"><img src="assets/studio.jpg" alt=""><b>studio</b></div></div>
+
+    <div class="scene" id="sP5"><div class="dk"></div>
+      <div id="cfg"><h5>.cursor/mcp.json</h5>{
+  <span class="k">"mcpServers"</span>: {
+    <span class="k">"trailerkit"</span>: {
+      <span class="k">"command"</span>: <span class="s">"npx"</span>,
+      <span class="k">"args"</span>: [<span class="s">"-y"</span>, <span class="s">"@txyyxb/trailerkit"</span>, <span class="m">"mcp"</span>]
+    }
+  }
+}</div>
+      <div id="chips"><span>init</span><span>guide</span><span>check_storyboard</span><span>snap</span><span>analyze_music</span><span>render</span></div>
+      <div class="tk-terminal" id="termE" data-title="~/my-app"><div class="tk-term-body"></div></div></div>
+  </div>
+
+  <div class="tk-hud">
+    <div class="tk-caption white" id="hook"><span class="txt"></span></div>
+    <div id="title"><div class="row"><svg id="tlogo"><use href="#logo"/></svg><div id="tname">trailerkit</div></div><div id="tpill">Launch videos from your codebase</div></div>
+
+    <div class="tk-caption lg plate corner" id="c1"><span class="txt">Feed it a song</span></div>
+    <div class="tk-caption lg plate corner" id="c1b"><span class="txt">Reads tempo and drop</span></div>
+    <div class="tk-caption xl white" id="cdrop"><span class="txt">Cuts on the drop</span></div>
+    <div class="tk-caption lg plate corner" id="c3"><span class="txt">Five styles</span></div>
+    <div id="agents"><div class="tk-caption xl white" id="c4"><span class="txt">Works in any agent</span></div></div>
+    <div id="clients"><div id="cl1">Claude Code</div><div id="cl2">Cursor</div><div id="cl3">VS Code</div></div>
+    <div class="tk-caption lg plate corner" id="c5"><span class="txt">One line of config</span></div>
+    <div class="tk-caption lg plate corner" id="c6"><span class="txt">Catches slideshow habits</span></div>
+
+    <div id="end" style="visibility:hidden">
+      <div class="row"><svg id="elogo"><use href="#logo"/></svg><div id="ename">trailerkit</div></div>
+      <div id="epill">npx @txyyxb/trailerkit init</div>
+    </div>
+  </div>
+</div>
+
+<script>
+const BPM = 120, BAR = 2, END = 41;
+const reel = Trailerkit.create({
+  style: 'studio',
+  duration: END,
+  score: { bpm: BPM, key: 'E', scale: 'minor', drop: 2 * BAR,
+    sections: [{ at: 0, mood: 'build' }, { at: 2 * BAR, mood: 'drive' }, { at: 17 * BAR, mood: 'resolve' }] },
+});
+const fx = TrailerkitFX.install(reel);
+const { tl, sfx, camera, caption, title, appear, pop, terminal, rect, beat, bar, onFrame } = reel;
+reel.backdrop();
+fx.halftone();
+fx.cubes('#cubesA', { seed: 4, n: 10, colors: ['#141414', '#ffffff', '#7a2306'] });
+const $ = (s) => document.querySelector(s);
+const C0 = { x: 960, y: 540 };
+const show = (id, at) => tl.set(id, { opacity: 1 }, at);
+const hide = (id, at) => tl.set(id, { opacity: 0 }, at);
+const cut = (at, target = C0, zoom = 1) => camera.move(at, 0.001, target, { zoom });
+const STAIRS = ['#ff5a1f', '#ffffff', '#141414'];
+
+const lens = fx.lens();
+fx.extrude('#tname', { depth: 18, side: '#7a2306' });
+fx.extrude('#ename', { depth: 16, side: '#7a2306' });
+
+reel.start(() => {
+  camera.set(C0, { zoom: 1 });
+
+  /* ===== bars 0-2, build: the hook is typed on the orange field ===== */
+  fx.typeline('#hook', 'Still screen-recording your launch?', 0.9, bar(2) - 0.25, { cps: 18, lead: 0.6 });
+
+  /* ===== bar 2, the drop: speedlines, the name swings in among cubes ===== */
+  const D = bar(2);
+  fx.burst(D, { color: 'rgba(255,255,255,.95)' });
+  tl.set('#title', { opacity: 1 }, D);
+  tl.to('#cubesA', { opacity: 1, duration: 0.3 }, D);
+  tl.fromTo('#tlogo', { scale: 0.3, rotate: -25, opacity: 0 }, { scale: 1, rotate: 0, opacity: 1, duration: 0.7, ease: 'back.out(1.8)', immediateRender: false }, D + 0.05);
+  fx.swing('#tname', D);
+  fx.pill('#tpill', bar(3));
+  tl.fromTo('#title', { scale: 1 }, { scale: 1.06, duration: 2 * BAR, ease: 'sine.inOut', immediateRender: false }, D);
+
+  /* ===== bar 4, stairs into the product: feed it a song ===== */
+  const st1 = fx.stairs(bar(4) - 0.5, { colors: STAIRS });
+  tl.set('#title', { opacity: 0 }, st1.mid); tl.set('#cubesA', { opacity: 0 }, st1.mid);
+  show('#sP1', st1.mid);
+  const TA = rect('#termA');
+  cut(st1.mid, { x: TA.cx, y: TA.cy }, 1.0);
+  fx.tilt('#termA', st1.mid, 3 * BAR, { ry: 30, rx: 8, z: -200 }, { ry: 5, rx: 2, z: 0 });
+  lens.focus(st1.mid, 0.001, { on: '#termA', r: 640, blur: 0 });
+  lens.focus(bar(4) + 0.3, 1.2, { blur: 9 });
+  lens.focus(bar(5.5), 0.8, { r: 600 });
+  const ta = terminal('#termA');
+  ta.cmd(bar(4) + 0.4, 'npx @txyyxb/trailerkit music song.mp3', { cps: 40 });
+  ta.out(beat(3, bar(4)), [
+    'tempo  <span class="tk-ok">123.9 bpm</span>',
+    'key    <span class="tk-ok">A minor</span>',
+    'shape  high 0-1.2s · low 1.2-8.0s · <span class="tk-warn">high 8.0-26s</span>',
+    'drops  <span class="tk-warn">7.989s</span>',
+    '<span class="tk-dim">→ a score, a storyboard music block, the beats to cut on</span>',
+  ], { stagger: 0.25, sound: true });
+  caption('#c1', bar(4) + 0.3, bar(5.5) - 0.1);
+  caption('#c1b', bar(5.5) + 0.1, bar(7) - 0.6);
+  camera.move(bar(5.5), 0.8, { x: TA.x + 560, y: TA.y + 330 }, { zoom: 1.3, ease: 'expo.inOut' });
+
+  /* ===== bar 7, dots into the song's shape: cuts on the drop ===== */
+  const dt1 = fx.dots(bar(7) - 0.55, { x: TA.x + 400, y: 640, color: '#141414' });
+  hide('#sP1', dt1.mid); show('#sT2', dt1.mid); cut(dt1.mid, C0, 1);
+  lens.focus(dt1.mid, 0.001, { blur: 0, on: '' });
+  const wave = $('#wave'), N = 64, dropAt = 0.32;
+  const wb = [...Array(N)].map((_, i) => {
+    const e = wave.appendChild(document.createElement('i')), x = i / N, hi = x >= dropAt;
+    const h = hi ? 0.6 + 0.38 * Math.abs(Math.sin(i * 1.7)) : (x < 0.05 ? 0.5 : 0.14 + 0.13 * Math.abs(Math.sin(i * 2.3)));
+    if (hi) e.classList.add('hi'); e.style.height = (h * 100) + '%'; return e;
+  });
+  wb.forEach((e, i) => tl.fromTo(e, { scaleY: 0 }, { scaleY: 1, duration: 0.3, ease: 'expo.out', immediateRender: false }, dt1.mid + (i / N) * 0.9));
+  const dx = 220 + 1480 * dropAt;
+  $('#drop').style.left = (dx - 4) + 'px'; $('#droplab').style.left = dx + 'px';
+  [0.05, 0.13, 0.21, 0.29, 0.32, 0.4, 0.48, 0.56, 0.64, 0.72, 0.8, 0.88, 0.96].forEach((x, i) => {
+    const t = document.createElement('div'); t.className = 'tick'; t.style.left = (220 + 1480 * x - 3) + 'px'; $('#sT2').appendChild(t);
+    tl.fromTo(t, { opacity: 0, scaleY: 0 }, { opacity: 1, scaleY: 1, duration: 0.15, immediateRender: false }, bar(7.5) + i * 0.08);
+  });
+  gsap.set(['#drop', '#droplab'], { opacity: 0 });
+  tl.fromTo('#drop', { opacity: 0, scaleY: 0 }, { opacity: 1, scaleY: 1, duration: 0.3, ease: 'expo.out', immediateRender: false }, bar(8));
+  tl.to('#droplab', { opacity: 1, duration: 0.15 }, bar(8) + 0.1);
+  fx.burst(bar(8), { x: dx, y: 520, rays: 40, color: 'rgba(20,20,20,.55)', dur: 0.6 });
+  camera.move(bar(8), 0.5, { x: dx + 200, y: 540 }, { zoom: 1.25, ease: 'expo.out' });
+  camera.move(bar(8.5), 0.9, { x: dx + 260, y: 560 }, { zoom: 1.15, ease: 'sine.inOut' });
+  caption('#cdrop', dt1.mid + 0.2, bar(9) - 0.5);
+
+  /* ===== bar 9, stairs (left to right) into five styles ===== */
+  const st2 = fx.stairs(bar(9) - 0.5, { dir: -1, colors: ['#141414', '#ffffff', '#ff5a1f'] });
+  hide('#sT2', st2.mid); show('#sP3', st2.mid); cut(st2.mid, C0, 1);
+  caption('#c3', bar(9) + 0.2, bar(12) - 0.6);
+  // each style lands centre stage, then steps aside into the deck
+  const deck = [{ x: 40, y: 130, rz: -8, ry: 18 }, { x: 1000, y: 120, rz: 6, ry: -18 }, { x: 520, y: 300, rz: -2, ry: 0 }, { x: 80, y: 520, rz: 5, ry: 16 }, { x: 960, y: 520, rz: -6, ry: -16 }];
+  ['#k1', '#k2', '#k3', '#k4', '#k5'].forEach((k, i) => {
+    const at = bar(9) + 0.25 + i * 1.0, d = deck[i];
+    gsap.set(k, { left: 520, top: 292, zIndex: 10 + i });
+    tl.set(k, { opacity: 1 }, at);
+    lens.focus(at, 0.001, { on: k, r: 400, blur: i ? 8 : 0 });
+    if (!i) lens.focus(at, 0.6, { blur: 8 });
+    fx.tilt(k, at, 0.55, { ry: i % 2 ? -40 : 40, rx: 10, z: -500, scale: 1.1 }, { ry: 0, rx: 0, z: 120, scale: 1.12 });
+    sfx('whoosh', at - 0.1, { dur: 0.4 });
+    if (i < 4) tl.to(k, { x: d.x - 520, y: d.y - 292, rotationZ: d.rz, rotationY: d.ry, z: -120, scale: 0.78, duration: 0.45, ease: 'expo.inOut' }, at + 0.8);
+  });
+  tl.to('#k5', { x: deck[4].x - 520, y: deck[4].y - 292, rotationZ: deck[4].rz, rotationY: deck[4].ry, z: -120, scale: 0.78, duration: 0.45, ease: 'expo.inOut' }, bar(11.4));
+  camera.move(bar(9), 3 * BAR, { x: 960, y: 560 }, { zoom: 1.04, ease: 'sine.inOut' });
+  lens.focus(bar(11.4), 0.5, { r: 1400, blur: 0 });
+
+  /* ===== bar 12, burst into: works in any agent ===== */
+  const B4 = bar(12);
+  fx.burst(B4 - 0.05, { bg: '#ff5a1f', color: 'rgba(255,255,255,.9)' });
+  hide('#sP3', B4); cut(B4, C0, 1);
+  lens.focus(B4, 0.001, { blur: 0, on: '' });
+  caption('#c4', B4 + 0.1, bar(14) - 0.55, { enter: 'rise', exit: 'cut' });
+  ['#cl1', '#cl2', '#cl3'].forEach((c, i) => { fx.tiles(c, B4 + 0.7 + i * 0.4, { stagger: 0.035 }); tl.set(c, { visibility: 'hidden' }, bar(14) - 0.55); });
+
+  /* ===== bar 14, dots into the MCP config, then the storyboard check ===== */
+  const dt2 = fx.dots(bar(14) - 0.55, { color: '#141414' });
+  show('#sP5', dt2.mid);
+  const CR = rect('#cfg'), TE = rect('#termE');
+  cut(dt2.mid, { x: CR.cx + 260, y: 560 }, 1.0);
+  fx.tilt('#cfg', dt2.mid, 2 * BAR, { ry: -32, rx: 6, z: -200 }, { ry: -6, rx: 2, z: 0 });
+  fx.orbit('#cfg', bar(14) + 0.3, 2.6, { tilt: -8, pad: 1.12 });
+  lens.focus(dt2.mid, 0.001, { on: '#cfg', r: 600, blur: 0 });
+  lens.focus(bar(14) + 0.2, 1.0, { blur: 8 });
+  lens.focus(bar(15.5) - 0.1, 0.8, { on: '#termE', r: 640 });
+  [...document.querySelectorAll('#chips span')].forEach((s, i) => pop(s, bar(14) + 0.8 + i * 0.25, { soft: true }));
+  caption('#c5', bar(14) + 0.2, bar(15.5) - 0.2);
+  // the camera travels right to the check
+  camera.move(bar(15.5) - 0.1, 0.8, { x: TE.cx, y: TE.cy }, { zoom: 1.0, ease: 'expo.inOut' });
+  sfx('whoosh', bar(15.5) - 0.15, { dur: 0.7 });
+  fx.tilt('#termE', bar(15.5) - 0.1, 1.6, { ry: 28, rx: 6, z: -200 }, { ry: 4, rx: 1, z: 0 });
+  caption('#c6', bar(15.5) + 0.2, bar(17) - 0.6);
+  const te = terminal('#termE');
+  te.cmd(bar(15.5) + 0.2, 'trailerkit snap video.html --storyboard storyboard.json', { cps: 70 });
+  te.out(beat(2, bar(15.5)), [
+    '<span class="tk-warn">beat 3 (moment): caption "Type a few letters." ends in a full stop</span>',
+    '<span class="tk-warn">beat 4 (moment): no "camera" note</span>',
+    '<span class="tk-warn">beat 5 (proof): caption repeats the previous beat\'s</span>',
+  ], { stagger: 0.3, sound: true });
+  camera.move(beat(2, bar(15.5)), 0.6, { x: TE.x + 620, y: TE.y + 330 }, { zoom: 1.22, ease: 'expo.out' });
+
+  /* ===== bar 17, dots from the last warning to the end card ===== */
+  const dt3 = fx.dots(bar(17) - 0.55, { x: 760, y: 640, color: '#ff5a1f' });
+  hide('#sP5', dt3.mid); cut(dt3.mid, C0, 1);
+  lens.focus(dt3.mid, 0.001, { blur: 0, on: '' });
+  tl.set('#end', { visibility: 'visible' }, dt3.mid);
+  tl.to('#cubesA', { opacity: 1, duration: 0.4 }, dt3.mid);
+  tl.fromTo('#elogo', { scale: 0.3, rotate: 20, opacity: 0 }, { scale: 1, rotate: 0, opacity: 1, duration: 0.7, ease: 'back.out(1.8)', immediateRender: false }, bar(17));
+  fx.swing('#ename', bar(17) + 0.1, { ry: 50 });
+  fx.pill('#epill', bar(18));
+  tl.fromTo('#end', { scale: 1 }, { scale: 1.05, duration: END - bar(17), ease: 'sine.inOut', immediateRender: false }, bar(17));
+  sfx('chime', bar(17) + 0.1);
+});
+</script>
+</body>
+</html>

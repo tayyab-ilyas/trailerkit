@@ -6,6 +6,11 @@ Each version is released when a PR that bumps `version` in `package.json` is mer
 
 ## [Unreleased]
 
+### Added
+- Motion blur. `trailerkit render --motion-blur N` (MCP: `motion_blur`) captures N sub-frames for each frame, spread over a shutter centred on the frame's time (`--shutter`, default 0.5 of a frame), and blends them, so tilts, wipes and punch-ins blur like a camera's. Off by default; a render takes about N times as long. Pages need no change.
+- `fx.lens()`: depth of field for the studio blocks. It blurs the world outside a focus area and pulls focus with `lens.focus(at, dur, { on, r, blur })`, following an element through camera moves and 3D tilts; captions stay sharp. `shape: 'band'` gives a tilt-shift band.
+- `skill/styles.md`: `studio` product scenes pull focus with `fx.lens`, and the final render uses `--motion-blur 6`.
+
 ## [0.7.0] - 2026-12-13
 
 ### Changed

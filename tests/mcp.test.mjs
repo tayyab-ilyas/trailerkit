@@ -191,6 +191,21 @@ test('render runs as a job and reports the finished MP4', { skip: (!hasBrowser &
   assert.ok(unknown.isError);
 });
 
+test('render with motion blur blends sub-frames and keeps the length', { skip: (!hasBrowser && 'no Chrome/Edge/Chromium/Brave') || (!hasFfmpeg && 'no ffmpeg binary (installed with --ignore-scripts?)'), timeout: 120000 }, async () => {
+  const page = join(tmp, 'tiny.html');
+  writeFileSync(page, TINY);
+  const started = textOf(await client.callTool({ name: 'render', arguments: { page, out: 'out/tiny-blur.mp4', fps: 12, motion_blur: 3 } }));
+  const id = started.match(/render-\d+/)[0];
+  let status;
+  for (let i = 0; i < 4; i++) {
+    status = await client.callTool({ name: 'render_status', arguments: { job_id: id, wait_seconds: 30 } });
+    if (!/is (starting|running)/.test(textOf(status))) break;
+  }
+  assert.ok(!status.isError, textOf(status));
+  assert.match(textOf(status), /Rendered .*tiny-blur\.mp4/);
+  assert.match(textOf(status), /1\.0 s/);
+});
+
 test('the runtime reports the package version', () => {
   const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'));
   const m = readFileSync(join(ROOT, 'runtime', 'trailerkit.js'), 'utf8').match(/version: '([^']+)'/);

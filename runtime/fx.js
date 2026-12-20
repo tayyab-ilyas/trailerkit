@@ -229,7 +229,44 @@
       return bg;
     }
 
-    return { stairs, burst, dots, orbit, tilt, extrude, swing, cubes, tiles, typeline, pill, halftone };
+
+    /**
+     * Lens: depth of field over the world. Everything outside the focus area is blurred, the way a
+     * real lens keeps one plane sharp: a circle around a point (shape 'circle') or a band across the
+     * frame (shape 'band', tilt-shift style, turned by `angle`). It sits between the world and the
+     * hud, so captions stay sharp. Returns a controller; nothing is blurred until the first focus().
+     *   const lens = fx.lens();
+     *   lens.focus(at, dur, { on: '#field', r: 260, blur: 10 });  // follow an element (camera and tilt included)
+     *   lens.focus(at, dur, { x: 960, y: 540, r: 2000, blur: 0 }); // open up again
+     */
+    function lens({ shape = 'circle', feather = 1.9, angle = 0 } = {}) {
+      const box = el('div', 'tkfx-lens');
+      if (hud.parentNode === stage) stage.insertBefore(box, hud); else stage.appendChild(box);
+      const L = { blur: 0, x: W / 2, y: H / 2, r: Math.hypot(W, H), on: '' };
+      const centre = (sel) => {
+        const t = $(sel); if (!t) return null;
+        const s = stage.getBoundingClientRect(), r = t.getBoundingClientRect(), k = W / s.width;
+        return { x: (r.left + r.width / 2 - s.left) * k, y: (r.top + r.height / 2 - s.top) * k };
+      };
+      onFrame(() => {
+        if (L.blur < 0.05) { box.style.visibility = 'hidden'; return; }
+        const c = (L.on && centre(L.on)) || L, r = Math.max(1, L.r), f = r * feather;
+        const mask = shape === 'band'
+          ? `linear-gradient(${angle + 180}deg, #000 0, #000 ${c.y - f}px, transparent ${c.y - r}px, transparent ${c.y + r}px, #000 ${c.y + f}px, #000 100%)`
+          : `radial-gradient(circle at ${c.x.toFixed(1)}px ${c.y.toFixed(1)}px, transparent 0, transparent ${r.toFixed(1)}px, #000 ${f.toFixed(1)}px)`;
+        Object.assign(box.style, { visibility: 'visible', backdropFilter: `blur(${L.blur.toFixed(2)}px)`, webkitBackdropFilter: `blur(${L.blur.toFixed(2)}px)`, maskImage: mask, webkitMaskImage: mask });
+      });
+      return {
+        /** Pull focus: tween the blur, radius and focus point over `dur` seconds from `at`. */
+        focus(at, dur, { on, x, y, r, blur, ease = 'power2.inOut' } = {}) {
+          if (on !== undefined) tl.set(L, { on: on || '' }, at);
+          const to = {}; for (const [k, v] of Object.entries({ x, y, r, blur })) if (v != null) to[k] = v;
+          tl.to(L, { ...to, duration: Math.max(0.001, dur), ease }, at);
+        },
+      };
+    }
+
+    return { stairs, burst, dots, orbit, tilt, extrude, swing, cubes, tiles, typeline, pill, halftone, lens };
   }
 
   global.TrailerkitFX = { install, version: '0.1.0' };

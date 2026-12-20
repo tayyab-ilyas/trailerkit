@@ -63,7 +63,7 @@ reel.start(() => {
 });
 ```
 
-[examples/starter](examples/starter/index.html) is a complete 26-second video (the classic style) that uses every block; [docs/components.md](docs/components.md) is the API.
+[examples/starter](examples/starter/index.html) is a complete 26-second video (the classic style) that uses every block; [docs/components.md](docs/components.md) is the API. [examples/whats-new](examples/whats-new/index.html) is trailerkit's own 41-second what's-new video in the studio style, with depth of field (`fx.lens`) and motion blur.
 
 ## Render a page
 
@@ -85,6 +85,7 @@ Every video gets sound effects timed to the animation. For music you choose:
 trailerkit render page.html                                   # generated score, nothing to license
 trailerkit render page.html --music song.mp3 --music-start 12 # your own track (you need the rights)
 trailerkit render page.html --music none                      # effects only
+trailerkit render page.html --motion-blur 6                   # camera-like motion blur on fast moves (6x slower)
 ```
 
 Your track is level-matched, faded and ducked under the effects; the final mix lands at -14 LUFS for social platforms. Details in [docs/page-contract.md](docs/page-contract.md#music-and-effects).
