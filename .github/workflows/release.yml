@@ -5,8 +5,10 @@
 #    approves them with 2FA (npmjs.com, or `npm stage approve <id>`), so a bad merge or a
 #    stolen GitHub token can't ship a release on its own. Then tag v<version> and create the
 #    GitHub Release as a pre-release that says it's waiting for npm.
-# 2. Hourly (or by hand): once an approved version is live on npm, its pre-release becomes the
-#    full "Latest" release.
+# 2. Hourly (or by hand): once an approved version is live on npm, its pre-release becomes a
+#    full release, and "Latest" goes to the highest released version. GitHub often delays or
+#    skips scheduled runs, so after approving on npm you can run it now with
+#    `gh workflow run release.yml`.
 #
 # One-time setup on npmjs.com: @txyyxb/trailerkit → Settings → Trusted publishing → GitHub
 # Actions, repository tayyab-ilyas/trailerkit, workflow release.yml, allowed to stage publish.
@@ -116,13 +118,31 @@ jobs:
           REPO: ${{ github.repository }}
         run: |
           name="$(gh api "repos/$REPO/contents/package.json" --jq .content | base64 -d | node -e "console.log(JSON.parse(require('fs').readFileSync(0,'utf8')).name)")"
-          gh release list --repo "$REPO" --json tagName,isPrerelease --jq '.[] | select(.isPrerelease) | .tagName' | while read -r tag; do
+          gh release list --repo "$REPO" --limit 100 --json tagName,isPrerelease --jq '.[] | select(.isPrerelease) | .tagName' | while read -r tag; do
             v="${tag#v}"
             if npm view "$name@$v" version >/dev/null 2>&1; then
               gh release view "$tag" --repo "$REPO" --json body --jq .body | grep -vF "$WAITING" | sed '/./,$!d' > body.md
-              gh release edit "$tag" --repo "$REPO" --prerelease=false --latest --notes-file body.md
-              echo "$tag is live on npm; promoted to the latest release."
+              # not --latest here: with two releases promoted in one run, the last one edited
+              # (the older, as the list is newest first) would take "Latest"; it is set below
+              gh release edit "$tag" --repo "$REPO" --prerelease=false --latest=false --notes-file body.md
+              echo "$tag is live on npm; promoted to a full release."
             else
               echo "$tag is still waiting for approval on npm."
             fi
           done
+
+      - name: Mark the highest released version as Latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          highest="$(gh release list --repo "$REPO" --limit 100 --exclude-drafts --exclude-pre-releases --json tagName --jq '.[].tagName' | { grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' || true; } | sort -V | tail -n 1)"
+          current="$(gh release list --repo "$REPO" --limit 100 --json tagName,isLatest --jq '.[] | select(.isLatest) | .tagName')"
+          if [ -z "$highest" ]; then
+            echo "No full release yet."
+          elif [ "$highest" = "$current" ]; then
+            echo "$highest is already the latest release."
+          else
+            gh release edit "$highest" --repo "$REPO" --latest
+            echo "$highest is now the latest release (was ${current:-none})."
+          fi
