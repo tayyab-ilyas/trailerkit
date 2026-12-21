@@ -3,300 +3,296 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Patchpost launch video, pitch style (trailerkit)</title>
+<title>Queuebird launch video, pitch style (trailerkit)</title>
 <!--
-  The starter's fictional product, Patchpost, in the pitch style, directed as a before/after argument
-  (bang-motion concept 4). A split line is the only transition: each time it sweeps, the "after"
-  field wins the frame and becomes the ground for the next comparison.
-    fingerprint: before/after · 5 scenes · git-log wall / an afternoon vs 30 sec / 48 raw commits vs
-                 3+5 grouped / blank page vs draft / terminal → Published · opens inside the git-log
-                 wall · CTA typed and run, ends Published
-  Every number is sample data for the demo repo acme-app.
-  The lo-fi score drops as the first split sweeps in; the camera punches in on each number.
+  A made-up job queue, Queuebird, in the pitch style: an argument in contrasts. A tilted split line
+  with the Queuebird mark as its handle is the only transition: night (navy) against morning
+  (yellow), then forty lines against one.
+    fingerprint: before/after · 5 scenes · the 3 a.m. pager / failed vs retried / 41 lines vs 1 /
+                 the backends / npm i → the name · opens in the middle of a pager going off ·
+                 closes on the install run for real and morning flooding the frame
+  Palette: Queuebird's navy (#0b1b3a) and yolk yellow (#ffd23f), white for the code, red only for
+  failures. Type: IBM Plex Sans and Plex Mono. Every name and number is sample data.
   Render: node bin/trailerkit.mjs render examples/styles/pitch/index.html --out out/styles/pitch.mp4 --motion-blur 4
 -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../../../runtime/trailerkit.css">
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
 <script src="../../../runtime/trailerkit.js"></script>
 <style>
-.tk-stage{--tk-ink:#17181d;--tk-paper:#17181d;--tk-accent:#c6f36b;--tk-mark:rgba(198,243,107,.9);
-  --ink:#17181d;--lime:#c6f36b;--blue:#1e3a8a;--snow:#f4f4f1;
-  --tk-sans:"Inter",system-ui,sans-serif;--tk-display:"Space Grotesk",system-ui,sans-serif;--tk-mono:"JetBrains Mono",ui-monospace,monospace}
-.tk-stage .tk-caption{font-weight:600;letter-spacing:-.035em;color:var(--snow)}
+.tk-stage{--tk-ink:#0b1b3a;--tk-paper:#0b1b3a;--tk-accent:#ffd23f;--tk-mark:rgba(255,210,63,.9);
+  --navy:#0b1b3a;--yolk:#ffd23f;--red:#ff5d5d;--green:#22c55e;--snow:#fbfaf6;
+  --tk-sans:"IBM Plex Sans",system-ui,sans-serif;--tk-display:"IBM Plex Sans",system-ui,sans-serif;--tk-mono:"IBM Plex Mono",ui-monospace,monospace}
+.tk-stage .tk-caption{font-weight:700;letter-spacing:-.03em;font-size:76px}
+.on-navy{color:var(--snow)}.on-yolk{color:var(--navy)}
 
-/* ---------- fields: one per side of each split, stacked; each is clipped by its own line ---------- */
+/* fields: one per side of each split, each clipped by its own line */
 .field{position:absolute;left:-400px;top:-400px;width:2720px;height:1880px;overflow:hidden}
 .field > .in{position:absolute;left:400px;top:400px;width:1920px;height:1080px}
-.field .glow{position:absolute;left:0;top:0;border-radius:50%;pointer-events:none}
-#f0{background:linear-gradient(170deg,#1d1e25,#121317 70%)}
-#f1{background:linear-gradient(160deg,#d4fb84,#b9ec55 70%)}
-#f2{background:linear-gradient(165deg,#2446a3,#18307a 75%)}
-#f3{background:linear-gradient(175deg,#1b1c22,#101115 80%)}
-#f4{background:linear-gradient(160deg,#d4fb84,#b9ec55 70%)}
+.field .glow{position:absolute;left:0;top:0;width:1500px;height:1500px;border-radius:50%;pointer-events:none}
+#f0{background:radial-gradient(60% 70% at 20% 10%,#16305f,transparent 70%),linear-gradient(170deg,#0e2147,#081430 75%)}
+#f1{background:radial-gradient(70% 80% at 80% 0%,#fff0a8,transparent 65%),linear-gradient(160deg,#ffd948,#ffc61f 75%)}
+#f2{background:linear-gradient(170deg,#fffdf7,#f3efe4 80%)}
+#f3{background:radial-gradient(60% 70% at 80% 10%,#16305f,transparent 70%),linear-gradient(170deg,#0e2147,#081430 75%)}
+#f4{background:radial-gradient(70% 80% at 50% 0%,#fff0a8,transparent 65%),linear-gradient(160deg,#ffd948,#ffc61f 75%)}
 
-/* the split lines: a hairline with the Patchpost mark as its handle */
+/* the split lines: a white rule, tilted, with the bird as its handle */
 .split{position:absolute;left:0;top:0;width:0;height:0;z-index:30;pointer-events:none}
-.split .rule{position:absolute;background:var(--snow);box-shadow:0 0 0 1px rgba(23,24,29,.25)}
+.split .rule{position:absolute;background:var(--snow);box-shadow:0 0 30px rgba(0,0,0,.18)}
 .split.v .rule{left:-4px;top:-1400px;width:8px;height:2800px}
 .split.h .rule{top:-4px;left:-2400px;height:8px;width:4800px}
-.split .knob{position:absolute;left:-58px;top:-58px;width:116px;height:116px;border-radius:50%;background:var(--snow);
-  box-shadow:0 18px 50px rgba(0,0,0,.35);display:grid;place-items:center}
-.split .knob b{width:62px;height:62px;border-radius:18px;background:var(--ink);display:grid;place-items:center}
-.split .knob b i{width:26px;height:26px;border-radius:7px;background:var(--lime)}
+.split .knob{position:absolute;left:-60px;top:-60px;width:120px;height:120px;border-radius:50%;background:var(--snow);display:grid;place-items:center;box-shadow:0 18px 40px rgba(0,0,0,.25)}
+.split .knob svg{width:84px;height:84px}
 
-/* 0 · the git-log wall */
-#wall{position:absolute;left:60px;top:0;width:1900px;font:500 40px/74px var(--tk-mono);color:#4b4e59;white-space:nowrap}
-#wall span{color:#7a6a2e;margin-right:30px}
-#wall .hot{color:#a9acb7}#wall .hot span{color:#e7c75c}
-#c0{left:120px;top:800px}
+/* 0 · the 3 a.m. pager */
+#clock{position:absolute;left:120px;top:110px;font:600 34px var(--tk-mono);color:#8fa3c9}
+#bad{position:absolute;left:120px;top:150px;font:700 220px/1 var(--tk-sans);letter-spacing:-.05em;color:var(--snow);font-variant-numeric:tabular-nums}
+#bad small,#good small{display:block;font:600 34px var(--tk-sans);letter-spacing:0;margin-top:10px}
+#bad small{color:var(--red)}
+#alerts{position:absolute;left:120px;top:470px;width:740px}
+.al{display:flex;align-items:center;gap:18px;height:60px;padding:0 22px;margin-bottom:10px;border-radius:14px;background:rgba(255,93,93,.12);border:1.5px solid rgba(255,93,93,.45);font:500 24px var(--tk-mono);color:#ffd3d3;opacity:0}
+.al b{width:14px;height:14px;border-radius:50%;background:var(--red);flex:none}
+.al em{margin-left:auto;font-style:normal;color:#ff9c9c;font-size:20px}
 
-/* 1 · an afternoon vs 30 sec */
-#aft{position:absolute;left:110px;top:450px;font:600 116px/1 var(--tk-display);letter-spacing:-.045em;color:var(--snow);white-space:nowrap;visibility:hidden}
-#aft .strike{position:absolute;left:-12px;right:-12px;top:52%;height:14px;border-radius:7px;background:var(--lime);transform-origin:0 50%;transform:scaleX(0)}
-#sec{position:absolute;left:1090px;top:330px;font:600 330px/.86 var(--tk-display);letter-spacing:-.06em;color:var(--ink);white-space:nowrap;visibility:hidden;font-variant-numeric:tabular-nums}
-#sec .u{font-size:150px;letter-spacing:-.04em;margin-left:18px}
+/* 1 · the same jobs, retried */
+#good{position:absolute;left:1150px;top:150px;font:700 220px/1 var(--tk-sans);letter-spacing:-.05em;color:var(--navy);font-variant-numeric:tabular-nums;opacity:0}
+#good small{color:#6b5500}
+#rows{position:absolute;left:1150px;top:470px;width:660px;opacity:0}
+.jr{display:flex;align-items:center;gap:16px;height:60px;padding:0 22px;margin-bottom:10px;border-radius:14px;background:rgba(255,255,255,.55);font:500 24px var(--tk-mono);color:var(--navy)}
+.jr .st{margin-left:auto;font:700 18px var(--tk-sans);letter-spacing:.06em;text-transform:uppercase;padding:7px 14px;border-radius:999px;background:var(--red);color:#fff}
+.jr .st.retry{background:var(--navy);color:var(--yolk)}
+.jr .st.done{background:var(--green);color:#fff}
 
-/* 2 · 48 raw commits vs grouped */
-#raw{position:absolute;left:100px;top:250px;color:var(--ink);visibility:hidden}
-#raw .n{font:600 360px/.84 var(--tk-display);letter-spacing:-.06em;font-variant-numeric:tabular-nums;display:block}
-#raw .l{display:block;margin-top:26px;font:500 46px var(--tk-display);letter-spacing:-.02em;opacity:.7}
-.chip{position:absolute;padding:14px 24px;border-radius:14px;background:rgba(23,24,29,.92);color:#d9dbe2;font:500 30px var(--tk-mono);white-space:nowrap;visibility:hidden;
-  box-shadow:0 14px 30px rgba(23,24,29,.25)}
-.chip span{color:#e7c75c;margin-right:14px}
-.card{position:absolute;left:1100px;width:700px;border-radius:26px;background:#fff;color:#26272d;padding:30px 36px;font:30px/1.4 var(--tk-sans);visibility:hidden;
-  box-shadow:0 40px 90px rgba(8,16,48,.45)}
-.card h4{margin:0 0 16px;display:flex;align-items:center;gap:14px;font:700 26px var(--tk-sans);letter-spacing:.08em;text-transform:uppercase;color:#7a7b82}
-.card h4 b{font:700 26px var(--tk-sans);letter-spacing:0;color:#fff;background:var(--ink);border-radius:9px;padding:2px 12px}
-.card p{margin:0 0 12px;opacity:0}
-.tag{display:inline-block;font:600 20px var(--tk-sans);border-radius:7px;padding:3px 10px;margin-right:12px;vertical-align:4px}
-.tag.n{background:#e9f8cf;color:#3f6212}.tag.f{background:#e8eefc;color:#1e3a8a}
-#cardN{top:170px}#cardF{top:600px}
+/* 2 · forty-one lines against one */
+#before{position:absolute;left:120px;top:90px;width:1680px;height:420px;display:grid;grid-template-columns:1fr 1fr;gap:0 60px;font:500 17px/1.12 var(--tk-mono);color:rgba(11,27,58,.62);opacity:0;white-space:pre;overflow:hidden}
+#n41{position:absolute;right:120px;top:330px;font:700 150px/1 var(--tk-sans);letter-spacing:-.05em;color:var(--navy);opacity:0;font-variant-numeric:tabular-nums;text-align:right}
+#n41 small{display:block;font:600 30px var(--tk-sans);letter-spacing:0;color:#6b5500}
+#after{position:absolute;left:120px;top:660px;opacity:0}
+#after code{display:block;font:600 50px var(--tk-mono);color:var(--navy);letter-spacing:-.01em}
+#after code i{font-style:normal;color:#b45309}
+#after code s{text-decoration:none;color:#1d4ed8}
+#after .one{margin-top:22px;font:700 34px var(--tk-sans);color:#0f8a43}
+#c2{left:120px;top:900px}
 
-/* 3 · blank page vs draft (cards come in from depth) */
-.persp{position:absolute;inset:0;perspective:1600px}
-#blank{position:absolute;left:560px;top:70px;width:800px;height:400px;border-radius:22px;background:#fff;visibility:hidden;padding:44px 52px;
-  box-shadow:0 40px 90px rgba(8,16,48,.4);font:600 40px var(--tk-sans);color:#c4c4bf}
-#blank .cur{display:inline-block;width:4px;height:46px;background:#26272d;vertical-align:-8px;margin-left:4px}
-#blank .ln{height:22px;border-radius:11px;background:#f0efea;margin-top:34px}
-#draft{position:absolute;left:400px;top:600px;width:1120px;border-radius:22px;background:#fff;visibility:hidden;overflow:hidden;
-  box-shadow:0 40px 100px rgba(0,0,0,.5)}
-.pg{padding:36px 52px;font:22px/1.5 var(--tk-sans);color:#26272d}
-.pg .top-row{display:flex;align-items:center;gap:14px;font:600 26px var(--tk-sans)}
-.logo{width:38px;height:38px;border-radius:10px;background:var(--ink);display:grid;place-items:center}
-.logo i{width:16px;height:16px;border-radius:4px;background:var(--lime)}
-.pg .pill{margin-left:12px;font:500 18px var(--tk-sans);color:#6b6c73;background:#efeee9;border-radius:999px;padding:5px 14px}
-.pg .ttl{margin:26px 0 8px;height:76px;border:2px solid #17181d;border-radius:14px;display:flex;align-items:center;padding:0 22px;font:600 36px var(--tk-sans)}
-.pg .meta{color:#7a7b82;font-size:20px;margin-bottom:18px}.pg .meta b{color:#26272d}
-.pg .sum{font-size:27px;line-height:1.5}
+/* 3 · the backends */
+#chips{position:absolute;left:120px;top:330px;display:flex;gap:28px}
+.chip{display:flex;align-items:center;gap:18px;padding:28px 40px;border-radius:24px;background:#fff;border:2px solid #e8e2d2;font:700 56px var(--tk-sans);letter-spacing:-.03em;color:var(--navy);opacity:0;box-shadow:0 20px 50px rgba(11,27,58,.08)}
+.chip b{width:30px;height:30px;border-radius:9px}
+#c3{left:120px;top:640px}
 
-/* 4 · the terminal, then Published floods lime */
-#top{position:absolute;left:0;top:0;width:1920px;height:1080px;z-index:20}
-#term{left:330px;top:250px;width:1260px;height:560px;font-size:36px;border-radius:22px;box-shadow:0 50px 120px rgba(0,0,0,.5);visibility:hidden}
-#term .tk-term-body{justify-content:flex-start;padding:36px 44px}
-#pub{position:absolute;left:374px;top:690px;display:flex;align-items:center;gap:16px;padding:18px 30px;border-radius:999px;background:var(--lime);color:var(--ink);
-  font:700 34px var(--tk-sans);visibility:hidden;box-shadow:0 20px 50px rgba(0,0,0,.35)}
-#pub b{width:40px;height:40px;border-radius:50%;background:var(--ink);color:var(--lime);display:grid;place-items:center;font-size:22px}
-#mark{position:absolute;left:330px;top:112px;display:flex;align-items:center;gap:22px;font:600 64px/1 var(--tk-display);letter-spacing:-.04em;color:var(--ink);visibility:hidden}
-#mark .logo{width:72px;height:72px;border-radius:20px}#mark .logo i{width:30px;height:30px;border-radius:8px}
+/* 4 · the install, for real, then morning */
+#term{left:330px;top:250px;width:1260px;height:470px;font-size:36px}
+#endc{position:absolute;left:0;right:0;top:330px;text-align:center;opacity:0}
+#endc .r{display:flex;align-items:center;justify-content:center;gap:36px}
+#endc .r svg{width:150px;height:150px}
+#endc .nm{font:700 180px/1 var(--tk-sans);letter-spacing:-.05em;color:var(--navy)}
+#endc .cmd{margin-top:38px;font:600 50px var(--tk-mono);color:var(--navy)}
+#endc .who{margin-top:16px;font:500 34px var(--tk-sans);color:#6b5500}
+#c0{left:120px;top:930px}#c1{left:1150px;top:895px;width:700px;white-space:normal;line-height:1.02;font-size:58px}
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute"><defs><symbol id="bird" viewBox="0 0 100 100">
+  <circle cx="50" cy="50" r="46" fill="#0b1b3a"/>
+  <path d="M28 60 C28 40 42 30 58 32 C66 33 72 38 74 44 L84 46 L74 52 C72 64 62 72 48 72 L30 72 Z" fill="#ffd23f"/>
+  <circle cx="62" cy="44" r="4" fill="#0b1b3a"/><path d="M36 58 C44 52 54 54 60 60 C52 64 42 64 36 58 Z" fill="#e0b21c"/>
+</symbol></defs></svg>
 <div class="tk-stage">
   <div class="tk-world">
-
-    <!-- ink: the problem, and the manual side of the first comparison -->
     <div class="field" id="f0"><i class="glow" id="g0"></i><div class="in">
-      <div id="wall"></div>
-      <div id="aft"><span class="txt">An afternoon</span><i class="strike" id="strike"></i></div>
+      <div id="clock">3:07 a.m. · prod</div>
+      <div id="bad"><span id="nbad">0</span><small>failed jobs</small></div>
+      <div id="alerts"></div>
     </div></div>
-
-    <!-- lime: 30 sec, then the ground for the 48 raw commits -->
     <div class="field" id="f1"><i class="glow" id="g1"></i><div class="in">
-      <div id="sec"><span id="n30">0</span><span class="u">sec</span></div>
-      <div id="raw"><span class="n" id="n48">0</span><span class="l">raw commits</span></div>
-      <div id="chips"></div>
+      <div id="good"><span id="ngood">1,284</span><small>failed jobs</small></div>
+      <div id="rows"></div>
+      <div id="before"></div>
+      <div id="n41"><span id="n41n">0</span><small>lines of retry code</small></div>
     </div></div>
-
-    <!-- blue: the commits come out grouped, then the ground for the blank page -->
     <div class="field" id="f2"><i class="glow" id="g2"></i><div class="in">
-      <div class="card" id="cardN"><h4>New <b>3</b></h4>
-        <p data-k="0"><span class="tag n">sync</span>Offline mode with catch-up</p>
-        <p data-k="1"><span class="tag n">sync</span>Delta uploads, 2× faster</p>
-        <p data-k="2"><span class="tag n">ui</span>Keyboard shortcuts</p></div>
-      <div class="card" id="cardF"><h4>Fixed <b>5</b></h4>
-        <p data-k="3"><span class="tag f">sync</span>Duplicate files after a reconnect</p>
-        <p data-k="4"><span class="tag f">auth</span>Session expiring during uploads</p>
-        <p data-k="5"><span class="tag f">ui</span>3 more small fixes</p></div>
-      <div class="persp"><div id="blank">Release notes<i class="cur" id="bcur"></i><div class="ln" style="width:92%"></div><div class="ln" style="width:70%;opacity:.6"></div><div class="ln" style="width:81%;opacity:.35"></div></div></div>
+      <div id="after"><code></code><div class="one">✓ one line · backoff, jitter and a dead-letter queue</div></div>
+      <div id="chips"><div class="chip"><b style="background:#dc2626"></b>Redis</div><div class="chip"><b style="background:#2563eb"></b>Postgres</div><div class="chip"><b style="background:#0f766e"></b>SQLite</div></div>
     </div></div>
-
-    <!-- ink: the draft, then the terminal -->
     <div class="field" id="f3"><i class="glow" id="g3"></i><div class="in">
-      <div class="persp"><div id="draft"><div class="pg">
-        <div class="top-row"><span class="logo"><i></i></span>Patchpost<span class="pill">Draft</span></div>
-        <div class="ttl">Faster sync and offline mode</div>
-        <div class="meta"><b>v2.4.0</b> · 48 commits since v2.3.0 · 3 features, 5 fixes</div>
-        <div class="sum">This release makes sync <span class="tk-marker" id="mk">twice as fast</span> and keeps your work safe when you go offline. Conflicts now resolve on their own in most cases.</div>
-      </div></div></div>
+      <div class="tk-terminal" id="term" data-title="~/billing"><div class="tk-term-body"></div></div>
     </div></div>
-
-    <!-- lime: floods out of the Published pill -->
     <div class="field" id="f4"><i class="glow" id="g4"></i><div class="in">
-      <div id="mark"><span class="logo"><i></i></span><span class="txt">Patchpost</span></div>
+      <div id="endc"><div class="r"><svg><use href="#bird"/></svg><span class="nm">Queuebird</span></div>
+        <div class="cmd">npm i queuebird</div><div class="who">Job queues that retry themselves</div></div>
     </div></div>
-
-    <div id="top">
-      <div class="tk-terminal" id="term" data-title="~/acme-app"><div class="tk-term-body"></div></div>
-      <div id="pub"><b>✓</b>Published to the changelog</div>
-    </div>
-
-    <div class="split v" id="s1"><i class="rule"></i><div class="knob"><b><i></i></b></div></div>
-    <div class="split v" id="s2"><i class="rule"></i><div class="knob"><b><i></i></b></div></div>
-    <div class="split h" id="s3"><i class="rule"></i><div class="knob"><b><i></i></b></div></div>
+    <div class="split v" id="s1"><i class="rule"></i><div class="knob"><svg><use href="#bird"/></svg></div></div>
+    <div class="split h" id="s2"><i class="rule"></i><div class="knob"><svg><use href="#bird"/></svg></div></div>
+    <div class="split v" id="s3"><i class="rule"></i><div class="knob"><svg><use href="#bird"/></svg></div></div>
   </div>
-
   <div class="tk-hud">
-    <div class="tk-caption lg" id="c0"><span class="txt">48 commits to explain</span></div>
+    <div class="tk-caption on-navy" id="c0"><span class="txt">3 a.m., and the jobs are failing</span></div>
+    <div class="tk-caption on-yolk" id="c1"><span class="txt">Queuebird retries them while you sleep</span></div>
+    <div class="tk-caption on-yolk" id="c2"><span class="txt">Forty lines of retry code become one</span></div>
+    <div class="tk-caption on-yolk" id="c3"><span class="txt">Runs on the database you have</span></div>
   </div>
 </div>
 
 <script>
-// 100 bpm: a beat is 0.6 s, a bar 2.4 s. The splits move on bar lines.
-const W = 1920, H = 1080, END = 32.4;
+// 100 bpm: a beat is 0.6 s, a bar 2.4 s. The splits move on bar lines; the drop is the first split.
+const W = 1920, H = 1080, END = 34;
 const reel = Trailerkit.create({
   style: 'pitch',
   duration: END,
   breathe: 0.006,
-  score: { bpm: 100, key: 'F', drop: 4.8, sections: [{ at: 0, mood: 'tense' }, { at: 4.8, mood: 'lift' }, { at: 29.4, mood: 'resolve' }] },
-  music: { gain: 0.68 },
+  score: { bpm: 100, key: 'A', drop: 4.8, sections: [{ at: 0, mood: 'tense' }, { at: 4.8, mood: 'lift' }, { at: 29.4, mood: 'resolve' }] },
+  music: { gain: 0.65 },
 });
-const { tl, sfx, camera, caption, appear, count, marker, blink, terminal, onFrame, blurTween, bar, beat } = reel;
+const { tl, sfx, camera, caption, appear, count, terminal, onFrame, blurTween, bar, beat } = reel;
 reel.backdrop({ grain: 0.06 });
 const $ = (s) => document.querySelector(s);
+// a class that turns on at `at` (and off when scrubbed back before it)
+const cls = (el, at, name) => { const o = { p: 0 }; tl.fromTo(o, { p: 0 }, { p: 1, duration: 0.001, immediateRender: false, onUpdate() { el.classList.toggle(name, o.p >= 1); } }, at); };
 
-// ---- the wall: 48 plausible sample commits, four lit
-const msgs = ['fix reconnect dupes', 'wip offline queue', 'bump deps', 'delta upload chunks', 'fix session expiry on upload', 'shortcuts for panels',
-  'typo', 'refactor sync worker', 'offline: persist queue', 'ui: focus ring', 'fix flaky test', 'delta: hash blocks', 'review feedback', 'auth: refresh token',
-  'ci: cache deps', 'conflict auto-merge', 'docs: sync', 'fix race in uploader'];
-let h = 0x5a3c91;
-const hex = () => (h = (h * 1103515245 + 12345) & 0xffffff).toString(16).padStart(6, '0');
-for (let i = 0; i < 48; i++) $('#wall').insertAdjacentHTML('beforeend', `<div class="${[3, 9, 16, 22].includes(i) ? 'hot' : ''}"><span>${hex()}</span>${msgs[i % msgs.length]}</div>`);
+// the jobs: the same six, failing at night and retried in the morning
+const JOBS = [['send-invoice', 'ETIMEDOUT'], ['sync-stripe', '502 Bad Gateway'], ['resize-avatar', 'ECONNRESET'], ['send-invoice', 'ETIMEDOUT'],
+  ['email-digest', '429 Too Many'], ['export-csv', 'ECONNRESET']];
+JOBS.forEach(([j, e], i) => {
+  $('#alerts').insertAdjacentHTML('beforeend', `<div class="al"><b></b>${j}<em>${e}</em></div>`);
+  $('#rows').insertAdjacentHTML('beforeend', `<div class="jr">${j}<span class="st" id="st${i}">failed</span></div>`);
+});
+// the "before": a retry loop written by hand, 41 lines
+const CODE = `async function runWithRetry(job, attempt = 0) {
+  try {
+    await handlers[job.name](job.data);
+    await db.jobs.update(job.id, { status: 'done' });
+  } catch (err) {
+    const max = config.retries[job.name] ?? 5;
+    if (attempt >= max) {
+      await db.deadLetter.insert({ ...job, err: String(err) });
+      await pager.alert(\`\${job.name} gave up\`);
+      return;
+    }
+    const base = Math.min(2 ** attempt * 1000, 60_000);
+    const jitter = Math.floor(base * 0.2 * rand());
+    const wait = base + jitter;
+    log.warn({ job: job.id, attempt, wait }, 'retrying');
+    await db.jobs.update(job.id, {
+      status: 'retrying', attempt: attempt + 1,
+      runAt: new Date(now() + wait),
+    });
+    if (isRateLimit(err)) {
+      const after = Number(err.headers?.['retry-after']);
+      if (after) await sleep(after * 1000);
+    }
+    setTimeout(() => runWithRetry(job, attempt + 1), wait);
+  }
+}
+function isRateLimit(err) {
+  return err.status === 429 || err.code === 'E_RATE';
+}
+async function recoverStuck() {
+  const stuck = await db.jobs.find({
+    status: 'running', startedAt: { lt: ago('10m') },
+  });
+  for (const job of stuck) {
+    await db.jobs.update(job.id, { status: 'queued' });
+    runWithRetry(job, job.attempt ?? 0);
+  }
+}
+setInterval(recoverStuck, 60_000);
+// TODO: dedupe send-invoice so customers
+// stop getting two emails after a retry`;
+const lines = CODE.split('\n'), half = Math.ceil(lines.length / 2);
+$('#before').innerHTML = `<div>${lines.slice(0, half).join('\n')}</div><div>${lines.slice(half).join('\n')}</div>`;
 
-// ---- raw commit chips, a messy pile on the lime side; k = the grouped line each one becomes
-const RAW = [['wip offline queue', 0], ['delta: hash blocks', 1], ['shortcuts for panels', 2], ['fix reconnect dupes', 3],
-  ['fix session expiry', 4], ['typo', 5], ['bump deps', 5], ['ci: cache deps', 5]];
-const PILE = [[600, 160, -4], [650, 262, 3], [575, 366, -2], [668, 470, 4], [590, 576, -3], [700, 680, 2], [622, 784, -5], [716, 884, 3]];
-RAW.forEach(([m], i) => $('#chips').insertAdjacentHTML('beforeend', `<div class="chip" id="r${i}"><span>${hex()}</span>${m}</div>`));
-PILE.forEach(([x, y, r], i) => gsap.set('#r' + i, { left: x, top: y, rotate: r }));
-
-// ---- splits: each field is clipped to its side of a line; every value is a tween on the timeline
-const S = { a: { x: W + 160 }, b: { x: W + 160 }, c: { y: H + 160 }, d: { r: 0 } };
-const O = 400; // field overscan
-const f1 = $('#f1'), f2 = $('#f2'), f3 = $('#f3'), f4 = $('#f4'), s1 = $('#s1'), s2 = $('#s2'), s3 = $('#s3'), wall = $('#wall');
-const clipV = (el, x) => { el.style.clipPath = `polygon(${x + O}px 0, 100% 0, 100% 100%, ${x + O}px 100%)`; };
-const clipH = (el, y) => { el.style.clipPath = `polygon(0 ${y + O}px, 100% ${y + O}px, 100% 100%, 0 100%)`; };
+// splits: each field is clipped to its side of a line that leans by `lean` px over the frame's height
+const S = { a: { x: W + 260 }, b: { y: H + 260 }, c: { x: W + 260 }, d: { r: 0 } };
+const O = 400, LEAN = 150;
+const f1 = $('#f1'), f2 = $('#f2'), f3 = $('#f3'), f4 = $('#f4'), s1 = $('#s1'), s2 = $('#s2'), s3 = $('#s3');
+const clipV = (el, x) => { const t = x + O - LEAN / 2 - (O * LEAN) / H, b = x + O + LEAN / 2 + (O * LEAN) / H;
+  el.style.clipPath = `polygon(${t}px 0, 100% 0, 100% 100%, ${b}px 100%)`; };
+const clipH = (el, y) => { el.style.clipPath = `polygon(0 ${y + O + 40}px, 100% ${y + O - 40}px, 100% 100%, 0 100%)`; };
+const ANG = Math.atan2(LEAN, H) * 180 / Math.PI, ANGH = -Math.atan2(80, W + 2 * O) * 180 / Math.PI;
 const GL = ['#g0', '#g1', '#g2', '#g3', '#g4'].map((q) => $(q));
-const GLC = ['rgba(198,243,107,.10)', 'rgba(255,255,255,.55)', 'rgba(120,160,255,.35)', 'rgba(36,70,163,.45)', 'rgba(255,255,255,.55)'];
-GL.forEach((g, i) => Object.assign(g.style, { width: '1500px', height: '1500px', background: `radial-gradient(circle,${GLC[i]},transparent 62%)` }));
+const GLC = ['rgba(90,130,220,.22)', 'rgba(255,255,255,.5)', 'rgba(255,210,63,.18)', 'rgba(90,130,220,.22)', 'rgba(255,255,255,.5)'];
+GL.forEach((g, i) => { g.style.background = `radial-gradient(circle,${GLC[i]},transparent 62%)`; });
 onFrame((t) => {
-  clipV(f1, S.a.x); clipV(f2, S.b.x); clipH(f3, S.c.y);
-  f4.style.clipPath = `circle(${S.d.r}px at ${374 + O + 60}px ${690 + O + 40}px)`;
-  s1.style.transform = `translate(${S.a.x}px,${H / 2}px)`; s2.style.transform = `translate(${S.b.x}px,${H / 2 + 120}px)`; s3.style.transform = `translate(${W / 2 - 300}px,${S.c.y}px)`;
-  // slow light on every field: never flat, never still
-  GL.forEach((g, i) => { g.style.transform = `translate(${500 + Math.sin(t * 0.21 + i * 1.7) * 360}px,${140 + Math.cos(t * 0.17 + i) * 220}px)`; });
-  wall.style.transform = `translateY(${120 - t * 46}px)`;
+  clipV(f1, S.a.x); clipH(f2, S.b.y); clipV(f3, S.c.x);
+  f4.style.clipPath = `circle(${S.d.r}px at ${960 + O}px ${520 + O}px)`;
+  s1.style.transform = `translate(${S.a.x}px,${H / 2}px) rotate(${-ANG}deg)`;
+  s2.style.transform = `translate(${W / 2 + 380}px,${S.b.y}px) rotate(${ANGH}deg)`;
+  s3.style.transform = `translate(${S.c.x}px,${H / 2 + 140}px) rotate(${-ANG}deg)`;
+  GL.forEach((g, i) => { g.style.transform = `translate(${600 + Math.sin(t * 0.2 + i * 1.7) * 380}px,${200 + Math.cos(t * 0.16 + i) * 240}px)`; });
 });
 const sweep = (o, k, to, at, dur) => { tl.to(o, { [k]: to, duration: dur, ease: 'power3.inOut' }, at); sfx('whoosh', at, { dur: dur + 0.1 }); };
 
 reel.start(() => {
-  /* 0-4.8 opener, in the middle of the wall: close and soft, pulling back; one line from depth */
-  camera.set({ x: 560, y: 380 }, { zoom: 1.6 });
-  camera.move(0.1, 4.2, { x: W / 2, y: H / 2 }, { zoom: 1, ease: 'sine.inOut' });
-  blurTween('#wall', 0, 8, 0, 1.6, { ax: 0.2, ay: 1 });
-  tl.to('#wall', { opacity: 0.32, duration: 0.8, ease: 'power2.inOut' }, 0.9);
-  caption('#c0', 1.2, 4.3, { enter: 'rise', exit: 'up' });
+  /* 0-4.8 the pager at 3 a.m.: an alert a beat, the count climbing */
+  camera.set({ x: 620, y: 470 }, { zoom: 1.35 });
+  camera.move(0.1, 3.9, { x: W / 2, y: H / 2 }, { zoom: 1, ease: 'sine.inOut' });
+  document.querySelectorAll('.al').forEach((a, i) => appear(a, beat(1 + i), { y: -16, dur: 0.2, sound: 'pop' }));
+  count('#nbad', 0.4, 3.8, 0, 1284, { ease: 'power1.in' });
+  caption('#c0', 0.6, 4.75);
 
-  /* 4.8-10.8 the first split comes in from the right: an afternoon by hand, 30 sec with Patchpost */
-  sweep(S.a, 'x', 960, bar(2), 0.9);
-  tl.to('#wall', { opacity: 0.14, duration: 0.6 }, bar(2));
-  caption('#aft', bar(2) + 0.5, null, { enter: 'left' });
-  tl.fromTo('#strike', { scaleX: 0 }, { scaleX: 1, duration: 0.45, ease: 'power2.inOut', immediateRender: false }, bar(2) + beat(4));
-  sfx('marker', bar(2) + beat(4), { dur: 0.4 });
-  tl.set('#sec', { autoAlpha: 1 }, bar(2) + 0.7);
-  tl.fromTo('#sec', { yPercent: 40, opacity: 0 }, { yPercent: 0, opacity: 1, duration: 1, ease: 'power4.out', immediateRender: false }, bar(2) + 0.7);
-  blurTween('#sec', bar(2) + 0.7, 30, 0, 1, { ax: 0.1, ay: 1 });
-  count('#n30', bar(2) + 0.9, 1.6, 0, 30, { ease: 'power3.out' });
-  camera.punch(bar(3) + beat(1), '#sec', { zoom: 1.32, dur: 0.3 });
-  camera.move(bar(3) + beat(1) + 0.4, 2.4, '#sec', { zoom: 1.2, ease: 'sine.inOut' });
-
-  /* 10.8-18 the line sweeps left and lime wins; on lime, 48 raw commits pile up.
-     A second split enters: the commits pass through it and come out grouped on blue. */
-  const t2 = bar(4.5);
-  sweep(S.a, 'x', -160, t2, 0.8);
-  camera.move(t2, 0.8, { x: W / 2, y: H / 2 }, { zoom: 1 });
-  tl.to('#sec', { opacity: 0, yPercent: -30, duration: 0.45, ease: 'power2.in' }, t2 + 0.5);
-  blurTween('#sec', t2 + 0.5, 0, 30, 0.5, { ease: 'power2.in', ax: 0.1, ay: 1 });
-  tl.set('#raw', { autoAlpha: 1 }, t2 + 0.9);
-  tl.fromTo('#raw', { xPercent: 30, opacity: 0 }, { xPercent: 0, opacity: 1, duration: 0.9, ease: 'power4.out', immediateRender: false }, t2 + 0.9);
-  blurTween('#raw', t2 + 0.9, 40, 0, 0.9);
-  count('#n48', t2 + 1, 1.4, 0, 48);
-  camera.punch(t2 + 2.4, '#raw', { zoom: 1.28, dur: 0.3 });
-  camera.move(t2 + 2.75, 0.6, { x: W / 2, y: H / 2 }, { zoom: 1, ease: 'expo.inOut' });
-  RAW.forEach((_, i) => { const at = t2 + 1.2 + i * 0.11; tl.set('#r' + i, { autoAlpha: 1 }, at); tl.fromTo('#r' + i, { y: -40, scale: 0.9 }, { y: 0, scale: 1, duration: 0.35, ease: 'back.out(2)', immediateRender: false }, at); sfx('pop', at, { soft: true }); });
-  const t2b = t2 + 2.6;
-  sweep(S.b, 'x', 1000, t2b, 0.9);
-  appear('#cardN', t2b + 0.7, { y: 40, dur: 0.7 }); appear('#cardF', t2b + 0.85, { y: 40, dur: 0.7 });
-  // the special moment: each raw chip flies into the line and comes out the other side, sorted
-  RAW.forEach(([, k], i) => {
-    const at = t2b + 1.5 + i * 0.22, hit = at + 0.45;
-    tl.to('#r' + i, { left: 1030, rotate: 0, duration: 0.45, ease: 'power2.in' }, at);
-    tl.set('#r' + i, { autoAlpha: 0 }, hit + 0.05);
-    if (i <= 5) tl.fromTo(`.card p[data-k="${k}"]`, { opacity: 0, x: -60 }, { opacity: 1, x: 0, duration: 0.5, ease: 'power3.out', immediateRender: false }, hit);
-    sfx('click', hit);
+  /* 4.8 the drop: the first split leans in from the right. Behind it, morning: the same jobs retried */
+  const A = bar(2);
+  camera.move(A, 0.001, { x: W / 2, y: H / 2 }, { zoom: 1 });
+  sweep(S.a, 'x', 1010, A, 0.9);
+  appear('#good', A + 0.5, { dur: 0.2, sound: false });
+  appear('#rows', A + 0.6, { dur: 0.2, sound: false });
+  JOBS.forEach((_, i) => {
+    const st = $('#st' + i), r = A + 1.2 + i * beat(0.5), d = A + beat(4) + i * beat(0.5);
+    cls(st, r, 'retry'); reel.text(st, r, 'retrying');
+    cls(st, d, 'done'); reel.text(st, d, 'done');
+    sfx('click', d, { soft: true });
   });
-  camera.move(t2b + 3.4, 0.8, { x: 1400, y: 560 }, { zoom: 1.16 });
+  count('#ngood', A + beat(4), beat(4), 1284, 0, { ease: 'power2.in' });
+  caption('#c1', A + 0.9, bar(4.5) - 0.05);
 
-  /* 18-25.2 blue wins; on blue a blank page turns in. A horizontal split rises: below it, the draft. */
-  const t3 = bar(7.5);
-  sweep(S.b, 'x', -160, t3, 0.8);
-  camera.move(t3, 0.8, { x: W / 2, y: H / 2 }, { zoom: 1 });
-  tl.to(['#cardN', '#cardF'], { autoAlpha: 0, y: -40, duration: 0.45, ease: 'power2.in' }, t3 + 0.45);
-  tl.set('#blank', { autoAlpha: 1 }, t3 + 0.8);
-  tl.fromTo('#blank', { rotateY: -38, z: -300, opacity: 0 }, { rotateY: 0, z: 0, opacity: 1, duration: 1.1, ease: 'power4.out', immediateRender: false }, t3 + 0.8);
-  blink('#bcur', t3 + 1.5, bar(10.5));
-  sweep(S.c, 'y', 540, t3 + 2.2, 0.9);
-  tl.set('#draft', { autoAlpha: 1 }, t3 + 2.9);
-  tl.fromTo('#draft', { rotateY: 38, z: -300, opacity: 0 }, { rotateY: 0, z: 0, opacity: 1, duration: 1.1, ease: 'power4.out', immediateRender: false }, t3 + 2.9);
-  marker('#mk', t3 + 5.0, { dur: 0.45 });
-  camera.move(t3 + 3.9, 0.8, { x: 960, y: 750 }, { zoom: 1.35 });
+  /* 10.8 morning wins. On it, the retry loop someone wrote by hand: 41 lines */
+  const B = bar(4.5);
+  camera.move(B, 0.001, { x: W / 2, y: H / 2 }, { zoom: 1 });
+  sweep(S.a, 'x', -560, B, 0.8);
+  tl.to(['#good', '#rows'], { opacity: 0, y: -40, duration: 0.3, ease: 'power2.in' }, B + 0.4);
+  appear('#before', B + 0.8, { dur: 0.2, sound: false });
+  blurTween('#before', B + 0.8, 18, 0, 0.6, { ax: 0.1, ay: 1 });
+  appear('#n41', B + 1.0, { dur: 0.2, sound: false });
+  count('#n41n', B + 1.0, 1.2, 0, 41, { ease: 'power3.out' });
+  camera.punch(B + 2.2, '#n41', { zoom: 1.3, dur: 0.3 });
 
-  /* 25.2-35 the draft wins; the command is typed and run in that world, and Published floods lime */
-  const t4 = bar(10.5);
-  sweep(S.c, 'y', -160, t4, 0.8);
-  tl.to('#draft', { autoAlpha: 0, y: -120, duration: 0.5, ease: 'power2.in' }, t4 + 0.3);
-  appear('#term', t4 + 0.45, { y: 60, scale: 0.96, dur: 0.9, ease: 'power4.out', sound: 'whoosh' });
-  camera.move(t4 + 0.6, 0.8, { x: 760, y: 420 }, { zoom: 1.45 });
+  /* 14.4 a second split rises from below: under it, one line does the same */
+  const C = bar(6);
+  camera.move(C, 0.001, { x: W / 2, y: H / 2 }, { zoom: 1 });
+  sweep(S.b, 'y', 560, C, 0.9);
+  appear('#after', C + 0.6, { dur: 0.2, sound: false });
+  reel.type('#after code', "queue.add('send-invoice', data, { retry: 'smart' })", C + 0.7, { cps: 26 });
+  caption('#c2', C + 0.9, bar(8.5) - 0.05);
+  camera.move(C + 3.1, 0.7, { x: 880, y: 760 }, { zoom: 1.15, ease: 'power3.inOut' });
+  camera.move(bar(8.5) - 0.4, 0.001, { x: W / 2, y: H / 2 }, { zoom: 1 });
+
+  /* 20.4 the one line wins; the backends land a beat apart */
+  const D = bar(8.5);
+  sweep(S.b, 'y', -560, D, 0.8);
+  tl.to('#after', { opacity: 0, duration: 0.25 }, D + 0.3);
+  document.querySelectorAll('.chip').forEach((c, i) => appear(c, D + 1.0 + beat(i), { y: 30, dur: 0.2, sound: 'pop' }));
+  caption('#c3', D + 1.0, bar(11) - 0.05);
+
+  /* 26.4 night comes back across with a terminal: the install is run for real */
+  const E = bar(11);
+  sweep(S.c, 'x', -560, E, 1.0);
+  appear('#term', E + 0.5, { y: 40, dur: 0.2, sound: false });
   const sh = terminal('#term');
-  const typed = sh.cmd(t4 + 1.0, 'npx patchpost', { cps: 22 });
-  sh.out(typed + 0.4, [
-    '<span class="tk-dim">Reading commits since v2.3.0…</span>',
-    '<span class="tk-ok">✓</span> 48 commits → 3 features, 5 fixes',
-    '<span class="tk-ok">✓</span> Draft reviewed',
-  ], { stagger: beat(1), sound: true });
-  const pubAt = bar(12.25);
-  camera.move(pubAt - 0.3, 0.9, { x: W / 2, y: H / 2 }, { zoom: 1 });
-  tl.set('#pub', { autoAlpha: 1 }, pubAt);
-  tl.fromTo('#pub', { scale: 0.6 }, { scale: 1, duration: 0.45, ease: 'back.out(2.2)', immediateRender: false }, pubAt);
-  sfx('rise', pubAt);
-  tl.to(S.d, { r: 2600, duration: 1.1, ease: 'power3.in' }, pubAt + 0.35);
-  sfx('swell', pubAt + 0.35, { dur: 1.1 });
-  caption('#mark', pubAt + 1.6, null, { enter: 'rise' });
-  tl.fromTo('#mark .logo', { scale: 0.4, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.6, ease: 'back.out(2)', immediateRender: false }, pubAt + 1.5);
-  sfx('chime', pubAt + 1.5);
-  camera.move(pubAt + 1.4, END - pubAt - 1.4, { x: W / 2, y: H / 2 - 20 }, { zoom: 1.04, ease: 'sine.inOut' });
+  const typed = sh.cmd(E + 0.8, 'npm i queuebird', { cps: 20 });
+  sh.out(typed + 0.3, ['<span class="tk-dim">added 1 package in 1.8s</span>', '<span class="tk-ok">✓</span> queuebird ready · retries on'], { stagger: beat(1), sound: true });
+  camera.move(E + 0.9, 0.8, '#term', { zoom: 1.22, ease: 'power3.inOut' });
+
+  /* 29.4 morning floods out from the terminal: the name */
+  const F = bar(12.25);
+  camera.move(F - 0.1, 0.001, { x: W / 2, y: H / 2 }, { zoom: 1 });
+  tl.to(S.d, { r: 2600, duration: 1.0, ease: 'power3.in' }, F);
+  sfx('swell', F, { dur: 1.0 });
+  tl.fromTo('#endc', { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 0.7, ease: 'power4.out', immediateRender: false }, F + 0.9);
+  tl.fromTo('#endc .r svg', { scale: 0.4, rotate: -30 }, { scale: 1, rotate: 0, duration: 0.6, ease: 'back.out(2)', immediateRender: false }, F + 0.9);
+  sfx('chime', F + 0.9);
+  camera.move(F + 1.0, END - F - 1.0, { x: W / 2, y: H / 2 - 20 }, { zoom: 1.04, ease: 'sine.inOut' });
 });
 </script>
 </body>

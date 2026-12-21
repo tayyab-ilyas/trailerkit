@@ -1,116 +1,105 @@
 {
   "style": "hype",
   "product": {
-    "name": "Patchpost",
-    "promise": "Release notes from your commits",
-    "audience": "Maintainers who ship often and hate writing changelogs",
+    "name": "Zapcut",
+    "promise": "Shrinks videos without losing a pixel",
+    "audience": "People who ship screen recordings and launch videos",
     "surface": "cli",
     "evidence": [
-      "Fictional product, the same one as examples/starter, used to compare the styles"
+      "Fictional product made for this style sample; every number is sample data"
     ]
   },
   "brand": {
-    "ink": "#17181d",
-    "paper": "#050506",
-    "accent": "#c6f36b",
-    "display": "Anton (kinetic words only)",
-    "ui": "Inter",
-    "mono": "JetBrains Mono",
-    "logo": "rounded square with a square inside, in lime and black"
+    "ink": "#f7f5ff",
+    "paper": "#07070a",
+    "accent": "#ff2e88",
+    "second": "#2ee6ff",
+    "display": "Big Shoulders Display",
+    "ui": "Space Mono",
+    "mono": "Space Mono",
+    "logo": "magenta rounded square with a black lightning bolt"
   },
   "format": {
     "width": 1920,
     "height": 1080,
-    "duration": 19
+    "duration": 20
   },
   "music": {
     "mode": "generate",
-    "bpm": 124,
-    "key": "A",
-    "style": "trap in A minor: a 2-bar build with half a beat of silence before the drop on bar 2; resolve on bar 8 under the dead stop (one bar = 1.94 s)",
-    "drop": 3.87,
-    "scale": "minor"
+    "bpm": 132,
+    "key": "E",
+    "scale": "minor",
+    "genre": "trap",
+    "drop": 3.64,
+    "style": "trap in E minor: two bars of build with half a beat of silence, the drop on bar 2, resolve on bar 9 under the name (one bar = 1.82 s)"
   },
+  "concept": "crush: one number is crushed on the beat. 1.2 GB counts down to 96 MB while its clip is squeezed a notch per kick; every scene change is a screen effect on a bar line",
   "beats": [
     {
       "at": 0,
-      "end": 3.87,
+      "end": 3.64,
       "role": "hook",
       "mood": "build",
-      "caption": [
-        "48",
-        "commits",
-        "zero",
-        "release",
-        "notes"
-      ],
-      "shows": "sound first: the ground alone for one beat, then one word per beat through a new door (left, top, bottom, right, depth), size and place each time, two cut off by the frame; the square stamped on beat 4; half a beat of nothing before the drop"
+      "caption": "Your renders are huge",
+      "shows": "four words slammed in one per beat, white, cyan, outline, magenta; HUGE grows and glitches; half a beat of black"
     },
     {
-      "at": 3.87,
-      "end": 5.81,
+      "at": 3.64,
+      "end": 5.45,
       "role": "moment",
       "mood": "drive",
-      "caption": "Patchpost",
-      "shows": "flash; the square fills the frame; PATCHPOST from deep; a tilted crop of npx patchpost typed A shake on the drop; a zoom-through into the terminal crop.",
-      "camera": "locked frame per cut; the terminal crop tilted about 8°, typed large across the frame"
+      "shows": "the drop: a white flash and a hard shake; npx zapcut launch.mov typed in one breath",
+      "camera": "close on the terminal, a slow push"
     },
     {
-      "at": 5.81,
-      "end": 7.74,
-      "role": "moment",
-      "mood": "drive",
-      "shows": "the square stamped top left, match-cut to the same square in the app's top bar; a tilted crop of the title typed A whip into the title crop.",
-      "camera": "match cut on the square; tilted punch-in crop on the title field"
-    },
-    {
-      "at": 7.74,
-      "end": 9.68,
+      "at": 5.45,
+      "end": 9.09,
       "role": "proof",
       "mood": "drive",
-      "caption": "2×",
-      "shows": "flash; the square; 2× from below; a 3.3× crop as the lime marker lands on 'twice as fast' A glitch on the flash, a shake under 2x, a whip up into the marker crop.",
-      "camera": "cut to 2× from below, then a 3.3× crop on the marker"
+      "shows": "zoom through into the counter: 1.2 GB steps down to 96 MB one beat at a time while the clip is squeezed and the progress bar fills; the clip springs back",
+      "camera": "two punch-ins on the number"
     },
     {
-      "at": 9.68,
-      "end": 11.61,
+      "at": 9.09,
+      "end": 10.91,
       "role": "moment",
       "mood": "drive",
-      "caption": "One click",
-      "shows": "the square match-cut to the Publish button; the cursor clicks on the beat; ONE CLICK in outline from the left Slices on the bar line into ONE CLICK.",
-      "camera": "match cut from the square to the Publish button, close; holds for the click"
+      "caption": "12× smaller",
+      "shows": "whip to 12× SMALLER, then SAME PIXELS in outline",
+      "camera": "locked; a shake on the second phrase"
     },
     {
-      "at": 11.61,
-      "end": 13.55,
+      "at": 10.91,
+      "end": 12.73,
+      "role": "proof",
+      "mood": "drive",
+      "shows": "slices into before and after: the same clip, 1.2 GB struck through, 96 MB in cyan",
+      "camera": "punch in on the after clip"
+    },
+    {
+      "at": 12.73,
+      "end": 14.55,
       "role": "moment",
       "mood": "drive",
-      "caption": "Shipped",
-      "shows": "flash; the square match-cut to the toast's lime check; SHIPPED cut out of black with the page through its letters A shake on the flash; SHIPPED lands with an RGB split.",
-      "camera": "match cut to the toast check, filling the frame"
+      "shows": "whip up to four checks, one per beat: 4K kept, HDR kept, audio untouched, 38 s on a laptop",
+      "camera": "locked"
     },
     {
-      "at": 13.55,
-      "end": 15.48,
+      "at": 14.55,
+      "end": 16.36,
       "role": "moment",
       "mood": "drive",
-      "caption": [
-        "from",
-        "your",
-        "commits"
-      ],
-      "shows": "the square grows through the lens and the promise comes out of it, through three doors A glitch on the last word.",
-      "camera": "push through the square into the promise"
+      "caption": "One command",
+      "shows": "ONE COMMAND slammed in with a glitch and a flash",
+      "camera": "locked"
     },
     {
-      "at": 15.48,
-      "end": 19,
+      "at": 16.36,
+      "end": 20,
       "role": "end",
       "mood": "resolve",
-      "caption": "Patchpost",
-      "shows": "dead stop: every motion (glow, grain) freezes on one image, the square and PATCHPOST huge with npx patchpost as its one label; hard cut to black"
+      "caption": "Zapcut",
+      "shows": "the name slams in with the logo spinning in, npx zapcut launch.mov a beat later, a light leak"
     }
-  ],
-  "concept": "rhythmic collage + pure type (bang-motion 11 + 2): 18 fragments of 0.48-0.73 s cut on the beat; the Patchpost square stamped on every downbeat, three times match-cut into the same shape in the UI"
+  ]
 }
