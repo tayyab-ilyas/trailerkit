@@ -339,7 +339,7 @@ p { margin: 0; text-wrap: pretty; }
     <div class="wrap">
       <div class="head">
         <h2 id="styles-h">Five styles, one app</h2>
-        <p>Patchpost, a made-up changelog app, cut five ways. Name a style when you ask your agent, or set <code>"style"</code> in storyboard.json.</p>
+        <p>Five made-up products, one per style, each in its own colours. Name a style when you ask your agent, or set <code>"style"</code> in storyboard.json.</p>
       </div>
       <div class="styles">
         <ul class="style-list" aria-label="Styles">
@@ -350,7 +350,7 @@ p { margin: 0; text-wrap: pretty; }
           <li><button class="style-btn" type="button" aria-pressed="false" data-style="studio"><span class="style-btn__n">05</span><span class="style-btn__name">Studio</span><span class="style-btn__line">A motion designer's promo: a flight through tilted 3D UI.</span><span class="style-btn__meta">garage score &middot; 25&ndash;50 s</span></button></li>
         </ul>
         <div class="player">
-          <video id="style-video" controls playsinline preload="none" poster="media/styles/classic.jpg" aria-label="Patchpost in the classic style">
+          <video id="style-video" controls playsinline preload="none" poster="media/styles/classic.jpg" aria-label="Formwell, a made-up form builder, in the classic style">
             <source src="media/styles/classic.mp4" type="video/mp4">
           </video>
           <div class="player__ask"><span>you &rarr; <b id="style-ask">make a launch video in the classic style</b></span></div>
@@ -662,13 +662,14 @@ p { margin: 0; text-wrap: pretty; }
 
   // ---------- styles ----------
   const sv = $('#style-video'), ask = $('#style-ask');
+  const SAMPLE = { classic: 'Formwell, a made-up form builder,', keynote: 'Palettro, a made-up colour app,', pitch: 'Queuebird, a made-up job queue,', hype: 'Zapcut, a made-up video shrinker,', studio: 'Kitebase, a made-up feature-flag service,' };
   document.querySelectorAll('.style-btn').forEach((b) => b.addEventListener('click', () => {
     const s = b.dataset.style;
     if (b.getAttribute('aria-pressed') === 'true') { if (sv.paused) sv.play().catch(() => {}); return; }
     document.querySelectorAll('.style-btn').forEach((o) => o.setAttribute('aria-pressed', String(o === b)));
     sv.poster = `media/styles/${s}.jpg`;
     sv.src = `media/styles/${s}.mp4`;
-    sv.setAttribute('aria-label', `Patchpost in the ${s} style`);
+    sv.setAttribute('aria-label', `${SAMPLE[s]} in the ${s} style`);
     ask.textContent = `make a launch video in the ${s} style`;
     sv.play().catch(() => {});
     if (window.goatcounter && goatcounter.count) goatcounter.count({ path: 'style-' + s, event: true });
