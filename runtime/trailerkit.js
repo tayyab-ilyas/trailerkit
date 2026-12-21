@@ -497,6 +497,126 @@
       return rx;
     }
 
+    // ---------------- voiceover ----------------
+    // the fastest a line of 6+ words may be spoken (shorter phrases are naturally quick), in words per second from its first sound to its
+    // last, by style (natural TTS runs 3.2-4.2 inside a line)
+    const VO_RATE = { classic: 4.3, keynote: 3.6, pitch: 4.5, hype: 4.8, studio: 4.3 };
+    let VOICE = null; // { src, gain, duck, speaking } once voice() has a map with lines
+    /**
+     * A voiceover from a voice map (`trailerkit voice storyboard.json` writes voicemap.js:
+     * window.TRAILERKIT_VOICEMAP): each line and word with its time in the video. Everything here is
+     * read from the map, so it scrubs and renders frame by frame. The renderer mixes map.src under
+     * the music (which it ducks); the preview plays it too.
+     */
+    function voice(map, { gain = 1, duck = 0.35 } = {}) {
+      if (!map || !Array.isArray(map.lines)) throw new Error('trailerkit: voice() needs a voice map (trailerkit voice storyboard.json)');
+      const lines = map.lines.map((l, i) => ({ ...l, i: l.i ?? i, words: l.words ?? [] }));
+      const words = lines.flatMap((l, i) => l.words.map((w) => ({ ...w, line: i })));
+      const total = map.duration > 0 ? map.duration : DURATION;
+      const norm = (s) => String(s).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
+      const f2 = (x) => (+x).toFixed(2), q = (w) => `\u201c${w}\u201d`;
+      /** A line index from a number or a beat role. */
+      const index = (k) => {
+        if (typeof k === 'string') { const i = lines.findIndex((l) => l.role === k); if (i < 0) throw new Error(`trailerkit: no voice line with role "${k}"`); return i; }
+        if (!Number.isInteger(k) || !lines[k]) throw new Error(`trailerkit: no voice line ${k} (the map has ${lines.length})`);
+        return k;
+      };
+      const speaking = (t) => lines.findIndex((l) => t >= l.at - 0.05 && t <= l.end + 0.05);
+      const pause = (k) => { const i = index(k), at = lines[i].end, end = lines[i + 1]?.at ?? total; return { at, end, mid: (at + end) / 2 }; };
+      const vo = {
+        map, lines, words,
+        /** Line k, or the first line of a beat role ('hook', 'reveal', ...). */
+        line: (k) => lines[index(k)],
+        /** The nth word matching `text` (case and punctuation ignored), optionally in line k: `{ w, at, end, line }`. */
+        word(text, { line, nth = 0 } = {}) {
+          const want = norm(text), li = line == null ? null : index(line);
+          const hit = words.filter((w) => norm(w.w) === want && (li == null || w.line === li))[nth];
+          if (!hit) throw new Error(`trailerkit: no word "${text}"${li == null ? '' : ` in voice line ${li}`}${nth ? ` (occurrence ${nth})` : ''} in the voice map`);
+          return { w: hit.w, at: hit.at, end: hit.end, line: hit.line };
+        },
+        /** The silence after line k, `{ at, end, mid }`: cut here. */
+        pause,
+        /** The line being spoken at t, or -1. */
+        speaking,
+        /**
+         * Subtitles on the hud. mode 'words' marks each word as it is spoken (the current one in
+         * --tk-vo-accent); 'line' shows the whole line. Only lines between `from` and `to` are shown.
+         */
+        captions({ mode = 'words', from = 0, to = Infinity, position = 'bottom', className = '' } = {}) {
+          if (mode !== 'words' && mode !== 'line') throw new Error(`trailerkit: unknown captions mode "${mode}" (use words, line)`);
+          if (!lines.length) return vo;
+          const box = el('div', `tk-vo tk-vo-${position === 'top' ? 'top' : 'bottom'} tk-vo-${mode} ${className}`.trim(), hud);
+          const rows = lines.map((l) => {
+            const row = el('div', 'tk-vo-line', box), toks = String(l.text ?? '').trim().split(/\s+/);
+            // show the script's own words (with punctuation) when they line up with the timed words
+            const spans = l.words.map((w, j) => { const s = el('span', 'w', row); s.textContent = toks.length === l.words.length ? toks[j] : w.w; if (j < l.words.length - 1) row.appendChild(document.createTextNode(' ')); return s; });
+            if (!l.words.length) row.textContent = l.text ?? '';
+            return { row, spans, cls: spans.map(() => 'w') };
+          });
+          // line k shows from just before its first word until a little after its last, or the next line
+          const win = lines.map((l, i) => { const a = Math.max(from, l.at - 0.15), b = Math.min(to, l.end + 0.35, lines[i + 1] ? lines[i + 1].at - 0.15 : Infinity); return [a, b]; });
+          let shown = -1;
+          onFrame((t) => {
+            const k = win.findIndex(([a, b]) => t >= a && t < b);
+            if (k !== shown) { if (shown >= 0) rows[shown].row.style.display = 'none'; if (k >= 0) rows[k].row.style.display = 'block'; shown = k; }
+            if (k < 0) { box.style.opacity = '0'; return; }
+            // fade out only into silence: a line followed straight away by the next is just replaced
+            const [a, b] = win[k], joined = win[k + 1] && win[k + 1][0] - b < 0.01;
+            const fin = Math.min(1, (t - a) / 0.2), fout = joined ? 1 : Math.min(1, (b - t) / 0.12);
+            const p = 1 - Math.pow(1 - Math.max(0, Math.min(fin, fout)), 3); // ease out
+            box.style.opacity = p.toFixed(3);
+            box.style.transform = `translate(-50%,${((1 - Math.min(1, fin)) * (position === 'top' ? -1 : 1) * 16).toFixed(2)}px)`;
+            if (mode !== 'words') return;
+            const r = rows[k];
+            lines[k].words.forEach((w, j) => {
+              const c = t >= w.at && t < w.end ? 'w now' : t >= w.at ? 'w on' : 'w';
+              if (r.cls[j] !== c) { r.spans[j].className = c; r.cls[j] = c; }
+            });
+          });
+          return vo;
+        },
+        /** Timing problems between the voice and the video, as plain sentences: `{ notes }`. */
+        report() {
+          const notes = [], n = lines.length;
+          const near = (t) => { // the pause nearest to t, as a hint
+            let best = null, d = Infinity;
+            for (let i = 0; i < n; i++) { const p = pause(i), x = t < p.at ? p.at - t : t > p.end ? t - p.end : 0; if (p.end > p.at && x < d) { d = x; best = i; } }
+            if (best == null) return '';
+            const p = pause(best); return ` (vo.pause(${best}) is ${f2(p.at)}\u2013${f2(p.end)} s)`;
+          };
+          for (const c of n ? hardCuts() : []) {
+            const w = words.find((x) => c > x.at + 0.02 && c < x.end - 0.02);
+            if (w) notes.push(`cut at ${f2(c)} s lands inside ${q(w.w)} (line ${w.line}); move it to a pause${near(c)}`);
+          }
+          for (let i = 0; i + 1 < n; i++) {
+            if (lines[i].end > lines[i + 1].at + 0.01) notes.push(`line ${i} (ends ${f2(lines[i].end)} s) runs into line ${i + 1} (starts ${f2(lines[i + 1].at)} s); shorten line ${i} or start line ${i + 1} later`);
+          }
+          const drop = score?.drop;
+          if (drop != null) { const i = lines.findIndex((l) => drop >= l.at && drop <= l.end); if (i >= 0) notes.push(`the drop at ${f2(drop)} s lands while line ${i} is spoken; put it in a pause${near(drop)}`); }
+          const cap = VO_RATE[STYLE];
+          if (cap) lines.forEach((l, i) => {
+            const len = l.end - l.at, wps = len > 0 ? l.words.length / len : 0;
+            // judged as printed (one decimal), so a note never reads "4.3 words/s (at most 4.3)"
+            if (l.words.length >= 6 && +wps.toFixed(1) > cap) notes.push(`line ${i} is spoken at ${wps.toFixed(1)} words/s (${STYLE}: at most ${cap}); cut words or slow the voice`);
+          });
+          return { notes };
+        },
+      };
+      if (!lines.length) return vo; // nothing to play, mix or check
+      VOICE = { src: map.src, gain, duck, speaking };
+      api.voice = { src: map.src, gain, duck };
+      api.voiceMap = map;
+      api.voiceReport = () => vo.report();
+      // preview: duck the music while a line is spoken, the generated score or the user's own track
+      // (renders duck it in the mix)
+      if (!RENDER) onFrame((t) => {
+        const f = speaking(t) >= 0 ? duck : 1;
+        if (musicGain && actx && f !== musicGain.f) { musicGain.g.gain.setTargetAtTime(musicGain.gain * f, actx.currentTime, 0.04); musicGain.f = f; }
+        if (track && MUSIC.mode === 'track') track.volume = Math.min(1, 0.5 * MUSIC.gain * f);
+      });
+      return vo;
+    }
+
     /**
      * The timeline's hard cuts: instant changes (a set, or a move shorter than a frame) to an element
      * covering a fifth of the frame or more: scene swaps, slams, blackouts, camera cuts. Motion blur
@@ -562,16 +682,20 @@
       });
     }
 
-    let actx = null, srcs = [], track = null, ui = null;
-    function audioStop() { for (const s of srcs) { try { s.stop(); } catch (e) {} } srcs = []; if (track) track.pause(); }
+    let actx = null, srcs = [], track = null, ui = null, musicGain = null, vtrack = null;
+    function audioStop() { for (const s of srcs) { try { s.stop(); } catch (e) {} } srcs = []; musicGain = null; if (track) track.pause(); if (vtrack) vtrack.pause(); }
     function audioStart() {
       if (!actx || actx.state !== 'running') return; audioStop(); const at = Math.min(tl.time(), DURATION - 0.01);
-      for (const [buf, gain] of [[sfxBuf, 1], [MUSIC.mode === 'generate' ? musicBuf : null, MUSIC.gain]]) {
+      for (const [buf, gain, music] of [[sfxBuf, 1, false], [MUSIC.mode === 'generate' ? musicBuf : null, MUSIC.gain, true]]) {
         if (!buf) continue; const s = actx.createBufferSource(), g = actx.createGain();
-        s.buffer = buf; g.gain.value = gain; s.connect(g); g.connect(actx.destination); s.start(0, at); srcs.push(s);
+        // under a voiceover the music starts ducked if a line is being spoken
+        const f = music && VOICE && VOICE.speaking(at) >= 0 ? VOICE.duck : 1;
+        s.buffer = buf; g.gain.value = gain * f; s.connect(g); g.connect(actx.destination); s.start(0, at); srcs.push(s);
+        if (music) musicGain = { g, gain, f };
       }
       // preview only: the level is approximate; renders level-match the track properly
       if (MUSIC.mode === 'track' && MUSIC.src) { track ??= new Audio(MUSIC.src); track.volume = Math.min(1, 0.5 * MUSIC.gain); track.currentTime = MUSIC.start + at; track.play().catch(() => {}); }
+      if (VOICE && VOICE.src) { vtrack ??= new Audio(VOICE.src); vtrack.volume = Math.min(1, VOICE.gain); vtrack.currentTime = at; vtrack.play().catch(() => {}); }
     }
     const play = (from) => { if (from != null) tl.time(from); tl.play(); audioStart(); if (ui) ui.btn.textContent = 'Pause'; };
     const pause = () => { tl.pause(); audioStop(); if (ui) ui.btn.textContent = 'Play'; };
@@ -602,7 +726,7 @@
       W, H, DURATION, tl, stage, world, hud, rng, sfx, onFrame, rect, pt, start, beat, bar, clip, style: STYLE,
       camera, cursor, caption, title, kinetic, splitChars, blurTween,
       type, text, blink, pop, appear, vanish, press, marker, stream, count, draw, terminal,
-      wipe, flash, backdrop, react,
+      wipe, flash, backdrop, react, voice,
     };
   }
 

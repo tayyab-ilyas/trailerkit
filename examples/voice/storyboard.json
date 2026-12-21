@@ -1,0 +1,22 @@
+{
+  "style": "classic",
+  "product": {
+    "name": "Formwell",
+    "promise": "Forms from one sentence",
+    "audience": "Anyone who needs a quick RSVP, signup or survey",
+    "surface": "web",
+    "evidence": ["A made-up product: the classic style sample, with a voiceover"]
+  },
+  "brand": { "ink": "#2b1b17", "paper": "#fff8f3", "accent": "#ff6b57", "display": "Bricolage Grotesque", "ui": "Inter", "logo": "a coral rounded square with a form mark" },
+  "format": { "width": 1920, "height": 1080, "duration": 27 },
+  "music": { "mode": "generate", "bpm": 104, "key": "G", "genre": "pop", "drop": 4.615 },
+  "voice": { "provider": "elevenlabs", "voice": "Eric" },
+  "beats": [
+    { "at": 0, "end": 4.62, "role": "hook", "mood": "build", "vo": "Describe the form you need.", "shows": "close on the empty prompt; the sentence is typed as it's said; Build is clicked" },
+    { "at": 4.62, "end": 9.5, "role": "moment", "mood": "drive", "vo": "Formwell builds it while you watch.", "shows": "the drop lands in the pause; zoom through into the canvas; the title, fields and button pop in while the line is said", "camera": "zoom through to 1.38 on the canvas, drift" },
+    { "at": 9.5, "end": 14.5, "role": "moment", "mood": "drive", "vo": ["Make it yours.", "Pick your colours."], "shows": "whip to the theme panel; swatches clicked as 'colours' is said", "camera": "1.45 on the theme panel" },
+    { "at": 14.5, "end": 17.5, "role": "proof", "mood": "drive", "vo": "Then share one link.", "shows": "Share clicked on the word 'share', punch-in, toast", "camera": "punch 1.3 on Share" },
+    { "at": 17.5, "end": 22, "role": "proof", "mood": "drive", "vo": "And watch the answers roll in.", "shows": "whip up to the answers: count climbs from 'answers', cards land", "camera": "1.2 on the answers" },
+    { "at": 22, "end": 27, "role": "end", "mood": "resolve", "vo": "Formwell. Forms from one sentence.", "shows": "wipe to the end card; the logo lands in the pause, then the name is said" }
+  ]
+}

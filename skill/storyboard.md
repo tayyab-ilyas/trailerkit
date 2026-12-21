@@ -44,5 +44,7 @@ The storyboard is the plan for the video. Write it before building, show it to t
 | `beats[].role` | yes | `hook`, `problem`, `moment`, `proof`, `end`. |
 | `beats[].mood` | yes | Score mood: `tense`, `lift`, `build`, `drive`, `air`, `resolve`, `none`. Consecutive beats with the same mood become one score section. |
 | `beats[].caption` | no | A string or a list of strings shown in order. No full stop at the end, and no beat repeats the previous beat's caption. |
+| `beats[].vo` | no | The voiceover: a sentence, or a list of sentences said one after another inside the beat. Spoken, short, and not the caption read aloud; see [voice.md](voice.md). The check flags a line that won't fit its beat. |
+| `voice` | with `vo` | `{ "provider": "elevenlabs", "voice": "Eric" }`: the provider (`elevenlabs` or `kokoro`), the voice's name or id, and optionally `model` and `settings` (`speed`, `stability`, `style`). `trailerkit voice` reads it. |
 | `beats[].shows` | yes | What is on screen and what happens, in plain words. |
 | `beats[].camera` | for `moment` and `proof` | Where the camera goes: close in on the click that matters (1.4–2.2×), then back. The check asks for it on every `moment` and `proof` beat. |

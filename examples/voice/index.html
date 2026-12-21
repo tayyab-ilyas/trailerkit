@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Formwell launch video with a voiceover (trailerkit, classic style)</title>
+<!--
+  The classic Formwell sample, cut to a voiceover. The voice was generated first (trailerkit voice
+  storyboard.json), and every time in this page comes from its voice map: the typing starts with the
+  first word, the drop hits in the pause after the hook, the swatch is clicked as "colours" is said,
+  Share is clicked on "share", the answers start counting on "answers", and the logo lands in the
+  pause before the name is spoken. Spoken subtitles light each word as it is said. The renderer
+  mixes voice.wav and ducks the score under every line.
+  Change a line in storyboard.json and run trailerkit voice again: the page re-times itself.
+  Preview: open this file in a browser (?debug=1 for a scrub bar).
+  Render:  node bin/trailerkit.mjs render examples/voice/index.html --out out/voice.mp4 --motion-blur 4
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../runtime/trailerkit.css">
+<link rel="stylesheet" href="../../runtime/fx.css">
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+<script src="../../runtime/trailerkit.js"></script>
+<script src="../../runtime/fx.js"></script>
+<script src="voicemap.js"></script>
+<style>
+.tk-stage{--tk-ink:#2b1b17;--tk-paper:#ffe9dd;--tk-accent:#ff6b57;--tk-mark:rgba(255,107,87,.35);
+  --tk-glow-1:#fff4ec;--tk-glow-2:rgba(255,107,87,.28);--tk-pocket:rgba(255,246,240,.94);
+  --tk-sans:"DM Sans",system-ui,sans-serif;--tk-display:"Bricolage Grotesque",system-ui,sans-serif;
+  background:radial-gradient(70% 80% at 100% 0%,#fff6ef 0%,transparent 60%),radial-gradient(70% 90% at 0% 100%,#ffb79f 0%,transparent 60%),
+    linear-gradient(150deg,#ffeadf 0%,#ffd3c2 60%,#ffc2ad 100%)}
+.tk-caption{font-weight:800;letter-spacing:-.035em}
+/* soft shapes that drift behind the window */
+.shape{position:absolute;border-radius:50%;pointer-events:none}
+#s1{left:-160px;top:620px;width:620px;height:620px;background:#ff8f7a;opacity:.35;filter:blur(10px)}
+#s2{left:1480px;top:-180px;width:560px;height:560px;background:#bfe8d6;opacity:.6;filter:blur(8px)}
+#s3{left:1610px;top:760px;width:260px;height:260px;background:#ffd98a;opacity:.7}
+
+/* the app */
+#site{left:200px;top:130px;width:1520px;height:830px;box-shadow:0 60px 140px rgba(120,40,20,.28),0 14px 30px rgba(120,40,20,.12)}
+.app{display:flex;height:782px;font:20px/1.45 var(--tk-sans);color:#2b1b17;--f:#ff6b57}
+.side{width:250px;flex:none;background:#fff7f2;border-right:1px solid #f3e1d8;padding:26px 20px}
+.brand{display:flex;align-items:center;gap:12px;font:700 24px var(--tk-sans);margin-bottom:26px}
+.logo{width:38px;height:38px;border-radius:11px;background:#ff6b57;display:grid;place-items:center;flex:none}
+.logo svg{width:60%;height:60%}
+.nav{font:500 18px var(--tk-sans);color:#8a6f66;padding:10px 12px;border-radius:10px;margin-bottom:4px}
+.nav.on{background:#ffe3da;color:#2b1b17;font-weight:700}
+.main{flex:1;padding:28px 38px;position:relative}
+.prompt{display:flex;gap:14px;align-items:center;margin-bottom:24px}
+#pin{flex:1;height:68px;border:2px solid #2b1b17;border-radius:16px;display:flex;align-items:center;padding:0 22px;font:500 26px var(--tk-sans);background:#fff}
+#pin .ph{color:#c2aaa1}
+.caret{display:inline-block;width:3px;height:32px;background:#2b1b17;margin-left:2px;opacity:0}
+#build{background:#2b1b17;color:#fff;font:700 22px var(--tk-sans);padding:20px 30px;border-radius:16px;white-space:nowrap}
+.work{display:flex;gap:28px}
+#canvas{width:760px;height:600px;border-radius:22px;background:#fff;border:1px solid #f0dcd2;overflow:hidden;position:relative}
+#canvas .strip{height:12px;background:var(--f)}
+#canvas .in{padding:24px 34px}
+#ftitle{font:700 32px var(--tk-sans);margin-bottom:4px;min-height:44px}
+#fsub{color:#8a6f66;font-size:18px;margin-bottom:16px;min-height:26px}
+.fld{margin-bottom:14px;opacity:0}
+.fld label{display:block;font:600 17px var(--tk-sans);margin-bottom:6px}
+.fld .box{height:46px;border:1.5px solid #ead6cc;border-radius:12px}
+.fld .opts{display:flex;gap:10px}
+.fld .opts span{padding:9px 18px;border-radius:999px;border:1.5px solid #ead6cc;font:500 16px var(--tk-sans)}
+.fld .opts span.sel{background:var(--f);border-color:var(--f);color:#fff}
+#submit{display:inline-block;background:var(--f);color:#fff;font:700 20px var(--tk-sans);padding:13px 30px;border-radius:12px;opacity:0}
+.panel{width:330px;flex:none}
+.panel h5{font:700 15px var(--tk-sans);letter-spacing:.1em;text-transform:uppercase;color:#a0877d;margin:4px 0 14px}
+.sws{display:flex;gap:14px;margin-bottom:30px}
+.sws i{width:58px;height:58px;border-radius:16px;border:3px solid #fff;box-shadow:0 0 0 1.5px #ead6cc}
+.sws i.on{box-shadow:0 0 0 3px #2b1b17}
+#share{display:block;text-align:center;background:#ff6b57;color:#fff;font:700 22px var(--tk-sans);padding:18px;border-radius:16px;margin-bottom:22px}
+.stat{border:1px solid #f0dcd2;border-radius:16px;padding:16px 20px;background:#fff;font-size:17px;color:#8a6f66}
+.stat b{display:block;font:700 30px var(--tk-sans);color:#2b1b17}
+/* answers */
+#resp{position:absolute;left:38px;right:38px;top:120px;bottom:28px;opacity:0;display:flex;gap:28px}
+#resp .l{width:520px;flex:none}
+#rn{font:800 190px/1 var(--tk-display);letter-spacing:-.05em;color:#2b1b17;font-variant-numeric:tabular-nums}
+#rn small{display:block;font:600 22px var(--tk-sans);letter-spacing:0;color:#8a6f66;margin-top:6px}
+.bars{margin-top:34px}
+.bar{display:flex;align-items:center;gap:14px;margin-bottom:14px;font:600 18px var(--tk-sans)}
+.bar span{width:60px}
+.bar i{display:block;height:30px;border-radius:9px;background:#ff6b57;width:0}
+.bar i.n{background:#ffcfc4}
+.bar em{font-style:normal;color:#8a6f66}
+#cards{flex:1;display:flex;flex-direction:column;gap:14px}
+.card{display:flex;align-items:center;gap:16px;background:#fff;border:1px solid #f0dcd2;border-radius:16px;padding:14px 18px;opacity:0}
+.av{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;font:700 18px var(--tk-sans);color:#fff;flex:none}
+.card b{font:700 20px var(--tk-sans)}
+.card p{margin:0;font-size:16px;color:#8a6f66}
+.card .t{margin-left:auto;font-size:15px;color:#b49a90}
+#toast{position:absolute;left:700px;top:690px;padding:16px 24px;border-radius:16px;background:#2b1b17;color:#fff;font:500 20px var(--tk-sans);display:flex;gap:12px;align-items:center;opacity:0;z-index:20;box-shadow:0 24px 60px rgba(0,0,0,.25)}
+#toast b{width:26px;height:26px;border-radius:50%;background:#ff6b57;display:grid;place-items:center;font-size:15px}
+
+#c1{left:110px;top:850px;font-size:100px}
+#c2{left:1150px;top:640px;font-size:96px}
+#c3{left:110px;top:70px;font-size:96px}
+#c4{left:110px;top:880px;font-size:96px}
+/* the end card */
+#endc{position:absolute;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px;visibility:hidden}
+#endc .r{display:flex;align-items:center;gap:40px}
+#endc .logo{width:170px;height:170px;border-radius:46px}
+#ename{font:800 200px/1 var(--tk-display);letter-spacing:-.05em;color:#2b1b17}
+#esub{font:600 42px var(--tk-sans);color:#7a5a50}
+#esub b{color:#ff6b57}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute"><defs><symbol id="fw" viewBox="0 0 24 24">
+  <rect x="5" y="5" width="14" height="3" rx="1.5" fill="#fff"/><rect x="5" y="10.5" width="9" height="3" rx="1.5" fill="#fff"/><rect x="5" y="16" width="11" height="3" rx="1.5" fill="#fff"/><circle cx="18.5" cy="17.5" r="2" fill="#2b1b17"/>
+</symbol></defs></svg>
+<div class="tk-stage">
+  <i class="shape" id="s1"></i><i class="shape" id="s2"></i><i class="shape" id="s3"></i>
+  <div class="tk-world">
+    <div class="tk-browser" id="site" data-url="formwell.example/new">
+      <div class="app" id="app">
+        <div class="side">
+          <div class="brand"><span class="logo"><svg><use href="#fw"/></svg></span>Formwell</div>
+          <div class="nav on">New form</div><div class="nav">Team offsite</div><div class="nav">Bug reports</div><div class="nav">Newsletter</div><div class="nav">Beta waitlist</div>
+        </div>
+        <div class="main">
+          <div class="prompt"><div id="pin"><span id="ptxt"></span><i class="caret" id="pcar"></i><span class="ph" id="pph">Describe your form…</span></div><span id="build">Build form</span></div>
+          <div class="work" id="work">
+            <div id="canvas"><div class="strip"></div><div class="in">
+              <div id="ftitle"></div><div id="fsub"></div>
+              <div class="fld"><label>Your name</label><div class="box"></div></div>
+              <div class="fld"><label>Email</label><div class="box"></div></div>
+              <div class="fld"><label>Bringing a guest?</label><div class="opts"><span class="sel">Yes, +1</span><span>Just me</span></div></div>
+              <div class="fld"><label>Dietary needs</label><div class="opts"><span>None</span><span class="sel">Vegetarian</span><span>Vegan</span><span>Gluten-free</span></div></div>
+              <span id="submit">Count me in</span>
+            </div></div>
+            <div class="panel">
+              <h5>Theme</h5>
+              <div class="sws"><i id="sw0" class="on" style="background:#ff6b57"></i><i id="sw1" style="background:#2fb58a"></i><i id="sw2" style="background:#2f6bdb"></i><i id="sw3" style="background:#2b1b17"></i></div>
+              <h5>Share</h5>
+              <span id="share">Share link</span>
+              <div class="stat"><b id="ans">0</b>answers so far</div>
+            </div>
+          </div>
+          <div id="resp">
+            <div class="l"><div id="rn"><span id="rnum">0</span><small>people are coming</small></div>
+              <div class="bars">
+                <div class="bar"><span>+1</span><i id="b1"></i><em id="b1t">0%</em></div>
+                <div class="bar"><span>Solo</span><i class="n" id="b2"></i><em id="b2t">0%</em></div>
+              </div></div>
+            <div id="cards"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div id="toast"><b>✓</b>Link copied · formwell.example/f/launch-party</div>
+  </div>
+
+  <div class="tk-hud">
+    <div id="endc"><div class="r"><span class="logo"><svg><use href="#fw"/></svg></span><span id="ename">Formwell</span></div>
+      <div id="esub">Forms from one sentence · <b>formwell.example</b></div></div>
+  </div>
+</div>
+
+<script>
+// The voice sets the timing. vo.line(k), vo.word('…') and vo.pause(k) are read from voicemap.js,
+// so a regenerated voice moves every moment with it. The score keeps 104 bpm, with its drop in the
+// pause after the hook.
+const BPM = 104, B = 60 / BPM, BAR = 4 * B;
+const VO = window.TRAILERKIT_VOICEMAP, END = VO.duration;
+const D = 2 * BAR;                                    // the drop: bar 2, in the hook's pause
+const L = (k) => VO.lines[k], W = (w, line) => VO.lines[line].words.find((x) => x.w.toLowerCase() === w);
+const E = L(6).at - 0.55;                             // the end card lands just before the name is said
+const reel = Trailerkit.create({
+  style: 'classic',
+  duration: END,
+  score: { bpm: BPM, key: 'G', drop: D, sections: [{ at: 0, mood: 'build' }, { at: D, mood: 'drive' }, { at: E, mood: 'resolve' }] },
+});
+const { tl, sfx, camera, cursor, type, blink, pop, press, count, onFrame, blurTween } = reel;
+const vo = reel.voice(VO);
+reel.backdrop();
+const fx = TrailerkitFX.install(reel);
+const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)];
+// a class that turns on at `at` (and off again when scrubbed back before it)
+const cls = (sel, at, name, on = true) => { const e = $(sel), o = { p: 0 }; tl.fromTo(o, { p: 0 }, { p: 1, duration: 0.001, immediateRender: false, onUpdate() { e.classList.toggle(name, o.p >= 1 ? on : !on); } }, at); };
+
+// the shapes drift; the form's accent is a CSS variable the theme swatches change
+onFrame((t) => {
+  $('#s1').style.transform = `translate(${Math.sin(t * 0.3) * 40}px,${Math.cos(t * 0.25) * 30}px)`;
+  $('#s2').style.transform = `translate(${Math.cos(t * 0.22) * 36}px,${Math.sin(t * 0.31) * 26}px)`;
+  $('#s3').style.transform = `translate(${Math.sin(t * 0.4) * 24}px,${Math.cos(t * 0.35) * 30}px) scale(${1 + 0.06 * Math.sin(t * 1.2)})`;
+});
+const ACC = { c: '#ff6b57' };
+onFrame(() => $('#app').style.setProperty('--f', ACC.c));
+
+// the answers: one card per beat
+const PEOPLE = [['Maya Ortiz', '+1 · vegetarian', '#ff6b57'], ['Jonas Berg', 'solo · none', '#2fb58a'], ['Priya Nair', '+1 · vegan', '#2f6bdb'],
+  ['Leo Martin', '+1 · none', '#e0a72e'], ['Ana Souza', 'solo · gluten-free', '#2b1b17'], ['Sam Okafor', '+1 · vegetarian', '#d9486a']];
+PEOPLE.forEach(([n, d, c], i) => $('#cards').insertAdjacentHTML('beforeend',
+  `<div class="card"><span class="av" style="background:${c}">${n.split(' ').map((w) => w[0]).join('')}</span><div><b>${n}</b><p>${d}</p></div><span class="t">${i + 1}m ago</span></div>`));
+
+reel.start(() => {
+  /* "Describe the form you need.": the sentence is typed while it's said; Build is clicked a beat before the drop */
+  camera.set({ x: 1060, y: 250 }, { zoom: 1.4 });
+  camera.move(0.2, D - 0.6, { x: 1070, y: 250 }, { zoom: 1.48, ease: 'sine.inOut' });
+  cursor.place(0, { x: 900, y: 420 });
+  cursor.show(0.05);
+  cursor.move(0.05, 0.25, '#pin', { dx: -300 });
+  cursor.click(L(0).at - 0.05, '#pin', { dx: -300 });
+  tl.set('#pcar', { opacity: 1 }, L(0).at);
+  const typed = type('#ptxt', "RSVP for Friday's launch party", L(0).at + 0.1, { cps: 20, hide: '#pph' });
+  blink('#pcar', typed, D - B);
+  cursor.move(typed + 0.1, 0.6, '#build');
+
+  /* the drop lands in the pause: zoom through into the canvas */
+  cursor.click(D - B, '#build');
+  press('#build', D - B, { sound: false });
+  fx.zoom(null, { mid: D, x: 1200, y: 240, depth: 3, expose: 0.3 });
+  fx.shake(D, { dur: 0.4, amount: 9, rotate: 0.4 });
+  cursor.hide(D - 0.1);
+  camera.move(D, 0.001, '#canvas', { zoom: 1.38, dy: -60 });
+  camera.move(D + 0.02, L(2).at - D - 0.5, '#canvas', { zoom: 1.3, dy: 40, ease: 'sine.inOut' });
+
+  /* "Formwell builds it while you watch.": the form assembles across the line */
+  type('#ftitle', 'Friday launch party', D + 0.05, { cps: 40 });
+  type('#fsub', 'Tell us if you can make it by Thursday.', D + 0.4, { cps: 60 });
+  const ws = L(1).words, flds = $$('.fld');
+  flds.forEach((f, i) => {
+    const at = ws[Math.min(ws.length - 1, 1 + i)].at;       // a field on each word after "Formwell"
+    tl.fromTo(f, { opacity: 0, y: 24, scale: 0.97 }, { opacity: 1, y: 0, scale: 1, duration: 0.45, ease: 'back.out(1.7)', immediateRender: false }, at); sfx('pop', at, { soft: true });
+  });
+  const sub = W('watch', 1).at;
+  tl.fromTo('#submit', { opacity: 0, scale: 0.6 }, { opacity: 1, scale: 1, duration: 0.45, ease: 'back.out(2)', immediateRender: false }, sub);
+  sfx('pop', sub);
+
+  /* "Make it yours. Pick your colours.": whip to the theme in the pause; a swatch on "colours", two more after */
+  const T = vo.pause(1).end - 0.35;
+  fx.whip(null, { mid: T, dir: 'left' });
+  camera.move(T, 0.001, { x: 1180, y: 440 }, { zoom: 1.45 });
+  camera.move(T + 0.01, L(4).at - T - 0.8, { x: 1160, y: 450 }, { zoom: 1.52, ease: 'sine.inOut' });
+  cursor.place(T, { x: 1560, y: 600 });
+  cursor.show(T + 0.05);
+  const C = W('colours', 3).at;
+  [['#sw1', '#2fb58a'], ['#sw2', '#2f6bdb'], ['#sw0', '#ff6b57']].forEach(([sw, c], i) => {
+    const at = C + i * 2 * B;
+    cursor.move(at - 0.4, 0.35, sw);
+    cursor.click(at, sw);
+    tl.to(ACC, { c, duration: 0.3, ease: 'power2.out' }, at + 0.05);
+    $$('.sws i').forEach((q) => cls('#' + q.id, at + 0.05, 'on', q.id === sw.slice(1)));
+  });
+
+  /* "Then share one link.": Share is clicked on "share", with a punch-in; the link is copied */
+  const S = W('share', 4).at;
+  cursor.move(S - 0.6, 0.5, '#share');
+  cursor.click(S, '#share');
+  press('#share', S, { sound: false });
+  camera.punch(S, '#share', { zoom: 1.3, dur: 0.3 });
+  fx.shake(S + 0.02, { dur: 0.3, amount: 6, rotate: 0.3 });
+  pop('#toast', S + 0.15);
+  sfx('rise', S + 0.1);
+  cursor.hide(S + 0.7);
+
+  /* "And watch the answers roll in.": whip up in the pause; the count starts on "answers", a card per beat */
+  const R = vo.pause(4).end - 0.35, A = W('answers', 5).at;
+  fx.whip(null, { mid: R, dir: 'up' });
+  tl.set('#work', { opacity: 0 }, R); tl.set('#resp', { opacity: 1 }, R); tl.set('#toast', { opacity: 0 }, R);
+  camera.move(R, 0.001, { x: 960, y: 600 }, { zoom: 1.18 });
+  camera.move(R + 0.01, E - R - 0.4, { x: 960, y: 590 }, { zoom: 1.24, ease: 'sine.inOut' });
+  count('#rnum', A, 3.2, 0, 42, { ease: 'power1.out' });
+  $$('.card').forEach((c, i) => { tl.fromTo(c, { opacity: 0, x: 80 }, { opacity: 1, x: 0, duration: 0.4, ease: 'expo.out', immediateRender: false }, A + i * B); sfx('pop', A + i * B, { soft: true }); });
+  tl.to('#b1', { width: 280, duration: 3, ease: 'power2.out' }, A);
+  tl.to('#b2', { width: 160, duration: 3, ease: 'power2.out' }, A);
+  count('#b1t', A, 3, 0, 64, { format: (v) => Math.round(v) + '%' });
+  count('#b2t', A, 3, 0, 36, { format: (v) => Math.round(v) + '%' });
+
+  /* "Formwell. Forms from one sentence.": the accent sweeps across; the logo lands, then the name is said */
+  reel.wipe(E - 0.3, { color: '#fff0e6' });
+  $('.tk-hud').appendChild($('#endc'));   // above the wipe
+  tl.set('#endc', { visibility: 'visible' }, E + 0.2);
+  tl.fromTo('#endc .logo', { scale: 0.3, rotate: -30 }, { scale: 1, rotate: 0, duration: 0.6, ease: 'back.out(2)', immediateRender: false }, E + 0.2);
+  tl.fromTo('#ename', { opacity: 0, x: 60 }, { opacity: 1, x: 0, duration: 0.7, ease: 'power4.out', immediateRender: false }, E + 0.3);
+  blurTween('#ename', E + 0.3, 24, 0, 0.7, { ax: 1, ay: 0.05 });
+  const F = W('forms', 6).at;
+  tl.set('#esub', { opacity: 0 }, 0);      // the tagline waits for its own word
+  tl.fromTo('#esub', { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.8, ease: 'power4.out', immediateRender: false }, F - 0.15);
+  fx.leak(E + 0.5, { dur: 2.4, from: 'right', colors: ['#ff6b57', '#ffd98a', '#fff4ec'], opacity: 0.5 });
+  sfx('chime', E + 0.25);
+
+  // spoken subtitles until the end card, which says it on screen itself
+  vo.captions({ mode: 'words', to: E - 0.3 });
+});
+</script>
+</body>
+</html>

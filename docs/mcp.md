@@ -38,7 +38,7 @@ On Windows, some clients need `"command": "cmd", "args": ["/c", "npx", "-y", "@t
 }
 ```
 
-Add `"env": { "BROWSER_PATH": "/path/to/chrome" }` to any of these if the browser isn't found automatically.
+Add `"env": { "BROWSER_PATH": "/path/to/chrome" }` to any of these if the browser isn't found automatically. For a voiceover with ElevenLabs, add your key there too: `"env": { "ELEVENLABS_API_KEY": "…" }`. The server only reads it from its environment.
 
 ## Use it
 
@@ -51,18 +51,19 @@ Paths are absolute or relative to the server's working directory. Claude Code an
 | Tool | What it does |
 | --- | --- |
 | `init` | Installs the skill (`.claude/skills/trailerkit/`) and runtime (`trailerkit/runtime/`) into a project. Leaves files you changed alone unless `force` is true. |
-| `guide` | Returns the instructions. `workflow` is the full process (with the CLI steps mapped to these tools); `style`, `styles` (the five style presets), `storyboard`, `review`, `music` (cutting a video to the user's own song), `components`, `page-contract`, `template` and `example` are its references. |
+| `guide` | Returns the instructions. `workflow` is the full process (with the CLI steps mapped to these tools); `style`, `styles` (the five style presets), `storyboard`, `review`, `music` (cutting a video to the user's own song), `voice` (a voiceover the video is cut to), `components`, `page-contract`, `template` and `example` are its references. |
 | `check_storyboard` | Checks a `storyboard.json`: gaps between beats, unknown roles, moods, style or music genre; the video, beat and caption lengths the style allows; banned words, full stops and repeated captions; `moment` and `proof` beats without a camera note; a short end card. |
 | `snap` | Renders stills of the video page at every storyboard beat and/or given times, and **returns the contact sheet as an image** for the agent to review. Reports page errors. Sends progress. |
 | `analyze_music` | Analyses a reference track on this machine (`file`, and optionally `duration`, `start`, `style`, `genre`, and `bpm` to override the detected tempo): tempo, beat grid, key and major or minor, energy, sections and drop. Returns a `score` object for `Trailerkit.create`, the storyboard `music` block and the strong-beat times to cut on. The score follows the song's structure only; none of its audio or melody is used. For a video cut to the user's own track, pass `map` (e.g. `trailerkit/beatmap.js`): it writes the song's beat map (beats on the actual hits, bar lines, phrases, drops, every kick, snare and hat, and band levels per frame, in video time) for the page to load with `reel.react(window.TRAILERKIT_BEATMAP)`, and returns a summary to choreograph on and the rights reminder for the user. |
-| `render` | Starts rendering the page to MP4 in the background (about 5 s per second of video) and returns a job id. Music: `generate` (default), `none`, or a path to the user's own track, with `music_start` and `music_gain`. `music_ref` (a path to a reference track) re-shapes the page's generated score to that song's structure instead, reading the song from `music_start`; none of its audio is used. It can't be combined with music `none` or a track. `sync` (with `music` set to a file) fits the video to that track: the page's beats onto the song's and its drop onto one of the song's drops. Whenever the user's own track is used, the result reminds the agent to tell the user they need the rights to it. `motion_blur` (2–16 sub-frames, with `shutter`) blends sub-frames for camera-like motion blur, at that many times the render time. One render at a time. |
+| `generate_voice` | Speaks every beat's `vo` line in the storyboard (`storyboard`; `provider` `elevenlabs` or `kokoro`, `voice`, `model`, `speed`) and writes `voice.wav`, `voicemap.js` (every line and word with its times, for `reel.voice` in the page) and `voice.srt` next to it. Lines are cached, so only changed lines are generated again. Returns the timings, the pauses to cut in, and checks: a line past its beat, one spoken too fast, the drop mid-line. `list: true` lists the voices. |
+| `render` | Starts rendering the page to MP4 in the background (about 5 s per second of video) and returns a job id. Music: `generate` (default), `none`, or a path to the user's own track, with `music_start` and `music_gain`. `music_ref` (a path to a reference track) re-shapes the page's generated score to that song's structure instead, reading the song from `music_start`; none of its audio is used. It can't be combined with music `none` or a track. `sync` (with `music` set to a file) fits the video to that track: the page's beats onto the song's and its drop onto one of the song's drops. Whenever the user's own track is used, the result reminds the agent to tell the user they need the rights to it. `motion_blur` (2–16 sub-frames, with `shutter`) blends sub-frames for camera-like motion blur, at that many times the render time. A page with a voiceover is mixed with it (the music ducks under each line) and gets subtitles next to the MP4; `voice` (`none` or another track) and `voice_gain` override it. One render at a time. |
 | `render_status` | Progress of a render job, or the finished MP4 with its duration, frame size, loudness and file size. `wait_seconds` (up to 55) waits for it to finish, sending progress. |
 
 Renders are jobs rather than one long call because they take minutes and many clients time out requests after about a minute.
 
 ## Resources and prompt
 
-- Every instruction document is also a resource: `trailerkit://docs/SKILL.md`, `style.md`, `styles.md`, `storyboard.md`, `review.md`, `components.md`, `page-contract.md`, `template.html`, `example.html`.
+- Every instruction document is also a resource: `trailerkit://docs/SKILL.md`, `style.md`, `styles.md`, `storyboard.md`, `review.md`, `music.md`, `voice.md`, `components.md`, `page-contract.md`, `template.html`, `example.html`.
 - `launch_video` (arguments `project_dir` and, optionally, `style`) is a prompt that walks the agent through the whole workflow.
 
 ## Develop

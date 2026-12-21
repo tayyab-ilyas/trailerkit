@@ -114,6 +114,20 @@ The analysis runs on your machine and reads the song's structure: tempo and beat
 
 A page talks to the renderer through `window.trailerkit`; see [docs/page-contract.md](docs/page-contract.md).
 
+## Voiceover
+
+A video can have a voice, and the video is cut to it. Give the storyboard's beats a `vo` line, then:
+
+```sh
+export ELEVENLABS_API_KEY=...                      # from elevenlabs.io; read only from the environment
+trailerkit voice trailerkit/storyboard.json --voice Eric
+trailerkit voice --list                            # the voices on your account
+```
+
+It speaks every line with ElevenLabs and writes three files: `voice.wav`, the whole voiceover already placed in video time; `voicemap.js`, the start and end of every line and every word; and `voice.srt`. The page loads the map with `reel.voice(map)` and takes its timing from it: scene changes fall in the pauses, a click lands on the word that names it (`vo.word('share').at`), and `vo.captions({ mode: 'words' })` lights each word as it's said. Change a line and run it again: only that line (and its neighbours) is generated again, and the page re-times itself. The renderer mixes the voice at a steady speech level, ducks the music under every line, lets it back up in the pauses, and writes subtitles next to the MP4.
+
+Each style reads differently (hype faster and pushed, keynote calm and low). The checks catch a line too long for its beat before anything is generated, and after it, a line spoken too fast, a cut in the middle of a word, or the drop landing mid-sentence. [examples/voice](examples/voice/index.html) is the classic Formwell sample cut to a voiceover. Without an ElevenLabs account, `--provider kokoro` uses a free local voice after `npm install kokoro-js` (about 400 MB; slower than real time on a CPU, and its word timings are estimated).
+
 ## Roadmap
 
 1. Renderer CLI (cross-platform, contact sheets for review). ✅
@@ -126,6 +140,7 @@ A page talks to the renderer through `window.trailerkit`; see [docs/page-contrac
 4. Prove it on projects other than the first example. ✅ fzf, Uptime Kuma and Dark Reader (in [examples/](examples/)), and trailerkit's own promo ([examples/trailerkit](examples/trailerkit)).
 5. Publish to npm. ✅ [`@txyyxb/trailerkit`](https://www.npmjs.com/package/@txyyxb/trailerkit), released from GitHub Releases.
 6. Bundle GSAP and fonts so renders work offline.
+7. Voiceover: generated speech the video is cut to ([#52](https://github.com/tayyab-ilyas/trailerkit/issues/52)). ✅ ElevenLabs and a local voice, the voice map, ducking, spoken subtitles and checks. Next: fitting the generated score to the voice, then your own recording, aligned to its script.
 
 ## Releases
 

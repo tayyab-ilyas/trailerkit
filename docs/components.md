@@ -272,6 +272,48 @@ How close it gets, measured on trailerkit's own generated scores in all five gen
 `window.trailerkit.syncReport()` lists how many of the timeline's moments start on a beat or a hit,
 and those that don't.
 
+## Voiceover
+
+`trailerkit voice trailerkit/storyboard.json` speaks every beat's `vo` line with ElevenLabs (the
+key comes from `ELEVENLABS_API_KEY`; `--voice Eric` picks the voice, `--provider kokoro` a local
+one). Each line is cached, so only changed lines are generated again. It writes three files next to the storyboard: `voice.wav`,
+the whole voiceover already placed in video time; `voicemap.js`, the time of every line and word;
+and `voice.srt`, subtitles. Load the map like a beat map and hand it to `reel.voice()`:
+
+```html
+<script src="voicemap.js"></script>
+<script>
+const reel = Trailerkit.create({ duration: 30 });
+const vo = reel.voice(window.TRAILERKIT_VOICEMAP);
+reel.start(() => {
+  const p = vo.pause(0);                      // the silence after the first line
+  reel.tl.set('#scene2', { autoAlpha: 1 }, p.mid);      // change scenes there, never mid-sentence
+  reel.camera.punch(vo.word('export').at, '#export');   // the punch lands on the word
+  vo.captions({ mode: 'words' });
+});
+</script>
+```
+
+The renderer mixes `voice.wav` under the music, ducks the music while a line is spoken, and writes
+the subtitles next to the MP4. The preview plays the voice too, with the music ducked.
+Everything is read from the map, so it scrubs and renders frame by frame.
+
+| Call | What it does |
+| --- | --- |
+| `reel.voice(map, {gain, duck})` | Registers the voice for the render. `gain` (1) sets its level; `duck` (0.35) is how far the music drops under it in the preview (the render ducks it about 8 dB). A map with no lines changes nothing. |
+| `vo.lines`, `vo.words` | The lines `{ i, beat, role, text, at, end, words }`, and every word `{ w, at, end, line }` in one list. `at` is the first sound, `end` the last. |
+| `vo.line(k)` | Line k, or the first line of a beat role: `vo.line('reveal')`. |
+| `vo.word(text, {line, nth})` | The first (or nth) word that matches, case and punctuation ignored, optionally in line k: `{ w, at, end, line }`. Throws if there is none. Land a punch, a click or a reveal on its `at`. |
+| `vo.pause(k)` | The silence after line k, `{ at, end, mid }`; the last one runs to the end of the video. Cut here. |
+| `vo.speaking(t)` | The line spoken at t, or -1. |
+| `vo.captions({mode, from, to, position, className})` | Subtitles on the hud, a line at a time. `mode: 'words'` lights each word as it is spoken: spoken words full, the current one in `--tk-vo-accent` (default `#ff5a1f`), the rest dimmed. `'line'` shows the whole line. `position: 'top'` moves them up. |
+| `vo.report()` | Timing problems, as `{ notes }`: a hard cut inside a word, a line that runs into the next, the score's drop while a line is spoken, and a line of 6 or more words spoken faster than the style allows (words per second from its first sound to its last: classic 4.3, keynote 3.6, pitch 4.5, hype 4.8, studio 4.3). Line numbers are the indices `vo.line(k)` takes. |
+
+`snap` and `render` print the report (`window.trailerkit.voiceReport()`). Fix every note: a cut inside a
+word sounds like a mistake, and a drop under a line buries both. Captions are white on a soft dark
+scrim, so they read on light and dark scenes; style them with `.tk-vo` (`.tk-vo .w`, `.w.on`,
+`.w.now`) and set `--tk-vo-accent` on `.tk-stage`.
+
 ## Credits
 
 The text-motion helpers are adapted from the [Bang Motion](https://github.com/bangtutorial/bang-motion) skill starter (MIT). See [NOTICE](../NOTICE).
