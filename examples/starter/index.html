@@ -12,21 +12,25 @@
                  Publish button / the address · opens on the result, close and soft, which rewinds ·
                  closes on the address typed, erased from the left, and the name typed in its place
   Blocks used: backdrop, captions, camera, browser frame, cursor, typing, caret, marker, counter,
-  press, pop, blur, onFrame, and the generated score.
+  press, pop, blur, onFrame, the generated score with a drop, and screen effects (runtime/fx.js):
+  a zoom-through on the drop, whips between shots on the beat, a light leak on the end card.
   Preview: open this file in a browser (?debug=1 for a scrub bar).
-  Render:  node bin/trailerkit.mjs render examples/starter/index.html --out out/starter.mp4
+  Render:  node bin/trailerkit.mjs render examples/starter/index.html --out out/starter.mp4 --motion-blur 4
 -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../../runtime/trailerkit.css">
+<link rel="stylesheet" href="../../runtime/fx.css">
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
 <script src="../../runtime/trailerkit.js"></script>
+<script src="../../runtime/fx.js"></script>
 <style>
 .tk-stage{--tk-ink:#17181d;--tk-paper:#f5f3ec;--tk-accent:#c6f36b;--tk-mark:rgba(198,243,107,.85);
   --tk-glow-1:#fffdf5;--tk-glow-2:rgba(198,243,107,.26);--tk-pocket:rgba(250,249,244,.94);
   --tk-sans:"Inter",system-ui,sans-serif;--tk-display:"Fraunces",Georgia,serif;--tk-mono:"JetBrains Mono",ui-monospace,monospace;
-  background:linear-gradient(165deg,#f8f6f0 0%,#f1eee5 55%,#ebe8de 100%)}
+  background:radial-gradient(90% 80% at 85% 0%,#fbfdf2 0%,transparent 60%),radial-gradient(80% 90% at 0% 100%,#b9df5f 0%,transparent 62%),
+    linear-gradient(160deg,#eef6d6 0%,#dcef9f 55%,#cfe682 100%)}
 .tk-caption{font-weight:500;letter-spacing:-.025em;font-variation-settings:"opsz" 120}
 
 /* paper: fibre texture and one soft window light that drifts across the whole film */
@@ -36,7 +40,7 @@
   background:linear-gradient(90deg,transparent,rgba(255,252,238,.85) 45%,rgba(255,252,238,.85) 55%,transparent);filter:blur(60px)}
 
 /* the app: one window for the whole film */
-#site{left:200px;top:150px;width:1520px;height:800px;box-shadow:0 50px 120px rgba(40,36,20,.16),0 0 0 1px rgba(23,24,29,.06)}
+#site{left:200px;top:150px;width:1520px;height:800px;box-shadow:0 60px 140px rgba(40,60,0,.32),0 12px 30px rgba(40,60,0,.14),0 0 0 1px rgba(23,24,29,.08)}
 .app{display:flex;height:752px;font:20px/1.5 var(--tk-sans);color:#26272d}
 .side{width:400px;flex:none;background:#faf9f5;border-right:1px solid #e9e7e0;display:flex;flex-direction:column}
 .side h5{margin:0;padding:24px 28px 14px;font:600 15px var(--tk-sans);letter-spacing:.08em;text-transform:uppercase;color:#8a8a86}
@@ -123,15 +127,16 @@
 </div>
 
 <script>
-// 96 bpm: a beat is 0.625 s, a bar 2.5 s.
-const END = 26;
+// 104 bpm: a beat is 0.577 s, a bar 2.31 s. The drop lands on bar 2, as the commits pour in.
+const END = 24.6, BPM = 104, BAR = 240 / BPM, bars = (n) => n * BAR, beats = (n) => (n * 60) / BPM;
 const reel = Trailerkit.create({
   style: 'classic',
   duration: END,
-  score: { bpm: 96, key: 'F', sections: [{ at: 0, mood: 'air' }, { at: 4.4, mood: 'lift' }, { at: 20, mood: 'resolve' }] },
+  score: { bpm: BPM, key: 'F', drop: bars(2), sections: [{ at: 0, mood: 'build' }, { at: bars(2), mood: 'drive' }, { at: bars(8.5), mood: 'resolve' }] },
 });
 const { tl, sfx, camera, cursor, caption, type, blink, pop, press, marker, onFrame, blurTween, beat } = reel;
 reel.backdrop();
+const fx = TrailerkitFX.install(reel);
 const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)];
 
 // ---- the commit list: 48 sample commits (deterministic hashes); six of them become the grouped lines
@@ -197,7 +202,9 @@ reel.start(() => {
   blurTween('#rows', R + 0.6, 10, 0, 0.4, { ax: 0.05, ay: 1 });
 
   /* 4.6-9.0 commits in: the list fills and scrolls; six commits light up and land as grouped lines */
-  const C = 4.6, EACH = 0.085;
+  const C = bars(2), EACH = 0.085;
+  fx.zoom(null, { mid: C, x: 700, y: 520, depth: 3, expose: 0.3 });
+  fx.shake(C, { dur: 0.45, amount: 10, rotate: 0.5 });
   tl.fromTo('.row', { opacity: 0, x: -24 }, { opacity: 1, x: 0, duration: 0.3, ease: 'power3.out', stagger: EACH, immediateRender: false }, C);
   tl.to('#rows', { y: SCROLL, duration: (48 - VISIBLE) * EACH, ease: 'none' }, C + VISIBLE * EACH);
   tl.fromTo(cnt, { v: 0 }, { v: 48, duration: 48 * EACH, ease: 'none', immediateRender: false, onUpdate() { ncEl.textContent = Math.round(cnt.v); } }, C);
@@ -207,15 +214,17 @@ reel.start(() => {
     tl.fromTo(items[k], { opacity: 0, x: -40, y: 0 }, { opacity: 1, x: 0, duration: 0.55, ease: 'power3.out', immediateRender: false }, at + 0.1);
     sfx('pop', at + 0.1, { soft: true });
   });
-  camera.move(C - 0.2, 0.8, { x: 580, y: 500 }, { zoom: 1.6 });
-  camera.move(C + 0.6, 1.4, { x: 600, y: 520 }, { zoom: 1.66, ease: 'sine.inOut' });
+  camera.move(C, 0.001, { x: 580, y: 500 }, { zoom: 1.6 });
+  camera.move(C + 0.05, 2.0, { x: 600, y: 520 }, { zoom: 1.72, ease: 'sine.inOut' });
   camera.move(C + 2.6, 0.8, { x: 1020, y: 560 }, { zoom: 1.3 });
   camera.move(C + 3.4, 0.8, { x: 1040, y: 570 }, { zoom: 1.36, ease: 'sine.inOut' });
   caption('#c2', C + 0.5, C + 2.45, { enter: 'up', exit: 'down', pocket: false });
 
   /* 9.0-12.6 close in on the title field before the click, type it, pull back */
-  const T = 9.4;
-  camera.move(T - 0.55, 0.8, '#field', { zoom: 1.8, dy: 40 });
+  const T = bars(4) + 0.2;
+  fx.whip(null, { mid: bars(4), dir: 'left' });
+  camera.move(bars(4), 0.001, '#field', { zoom: 1.9, dy: 40 });
+  camera.move(bars(4) + 0.01, 3.0, '#field', { zoom: 2.05, dy: 40, ease: 'sine.inOut' });
   cursor.place(0, { x: 1500, y: 880 });
   cursor.show(T - 0.6);
   cursor.move(T - 0.6, 0.7, '#field', { dx: -300 });
@@ -228,20 +237,23 @@ reel.start(() => {
   caption('#c3', T + 0.3, 12.3, { enter: 'left', exit: 'left' });
 
   /* 12.6-15.6 the summary writes itself; medium shot on it, slow push */
-  const S = 12.4;
-  camera.move(S, 0.9, '#sum', { zoom: 1.3, dy: 50 });
-  camera.move(S + 0.9, 2.2, '#sum', { zoom: 1.38, dy: 50, ease: 'sine.inOut' });
+  const S = beats(22);
+  fx.whip(null, { mid: S, dir: 'up' });
+  camera.move(S, 0.001, '#sum', { zoom: 1.5, dy: 50 });
+  camera.move(S + 0.01, 3.0, '#sum', { zoom: 1.62, dy: 50, ease: 'sine.inOut' });
   tl.fromTo(sumWords, { opacity: 0 }, { opacity: 1, duration: 0.12, stagger: 1.5 / sumWords.length, ease: 'none', immediateRender: false }, S + 0.3);
   marker('#mk', S + 2.0);
 
   /* 15.6-19.4 close in on Publish before the click, then pull back to the result */
-  const P = 16.3;
-  camera.move(P - 0.8, 0.8, '#publish', { zoom: 2.0, dx: -200, dy: 40 });
+  const P = bars(7);
+  camera.move(P - 0.8, 0.7, '#publish', { zoom: 2.2, dx: -200, dy: 40, ease: 'expo.inOut' });
   cursor.move(P - 0.75, 0.6, '#publish');
   cursor.click(P, '#publish');
   press('#publish', P, { sound: false });
   tl.set('#pubA', { display: 'none' }, P + 0.12); tl.set('#pubB', { display: 'inline' }, P + 0.12);
   tl.set('#pDraft', { display: 'none' }, P + 0.12); tl.set('#pLive', { display: 'inline' }, P + 0.12);
+  camera.punch(P, '#publish', { zoom: 2.5, dx: -200, dy: 40, dur: 0.3 });
+  fx.shake(P + 0.02, { dur: 0.35, amount: 7, rotate: 0.3 });
   pop('#toast', P + 0.35);
   sfx('rise', P + 0.3);
   camera.move(P + 0.5, 0.9, { x: 960, y: 560 }, { zoom: 1, ease: 'power2.inOut' });
@@ -249,29 +261,30 @@ reel.start(() => {
   caption('#c4', P + 1.0, 19.3, { enter: 'words', exit: 'up' });
 
   /* 19.4-26 the window steps back; the address is typed, erased from the left, the name typed in its place */
-  const A = 19.5;
+  const A = bars(8.5) - 0.1;
   tl.to(['#site', '#toast'], { opacity: 0, y: 70, scale: 0.94, duration: 0.5, ease: 'power2.in' }, A);
   blurTween('#site', A, 0, 18, 0.5, { ease: 'power2.in', ax: 0.1, ay: 1 });
   sfx('whoosh', A, { dur: 0.6 });
   const ADDR = 'patchpost.example/acme-app/changelog', NAME = 'Patchpost';
   tl.set('#addr', { autoAlpha: 1 }, A + 0.4);
   tl.set('#acaret', { opacity: 1 }, A + 0.4);
-  typeFn('#addrT', A + 0.5, 1.1, (i) => ADDR.slice(0, i), ADDR.length);
-  blink('#acaret', A + 1.75, A + 2.5);
-  typeFn('#addrT', A + 2.55, 0.7, (i) => ADDR.slice(i), ADDR.length, false);
-  sfx('fly', A + 2.55, { dur: 0.7 });
-  tl.to('#addr', { left: 650, duration: 0.45, ease: 'power3.inOut' }, A + 3.15);
+  typeFn('#addrT', A + 0.45, 0.75, (i) => ADDR.slice(0, i), ADDR.length);
+  blink('#acaret', A + 1.25, A + 1.6);
+  typeFn('#addrT', A + 1.65, 0.45, (i) => ADDR.slice(i), ADDR.length, false);
+  sfx('fly', A + 1.65, { dur: 0.45 });
+  tl.to('#addr', { left: 650, duration: 0.4, ease: 'power3.inOut' }, A + 2.1);
   const nameEl = $('#addr'), sw = { p: 0 };
-  tl.fromTo(sw, { p: 0 }, { p: 1, duration: 0.001, immediateRender: false, onUpdate() { nameEl.classList.toggle('name', sw.p >= 1); } }, A + 3.55);
-  typeFn('#addrT', A + 3.6, 0.6, (i) => NAME.slice(0, i), NAME.length);
-  blink('#acaret', A + 4.2, A + 5.2);
-  tl.set('#acaret', { opacity: 0 }, A + 5.25);
-  tl.set('#endlogo', { autoAlpha: 1 }, A + 4.25);
-  tl.fromTo('#endlogo', { scale: 0.5, rotate: -10 }, { scale: 1, rotate: 0, duration: 0.6, ease: 'back.out(2)', immediateRender: false }, A + 4.25);
-  sfx('chime', A + 4.25);
-  tl.set('#endsm', { autoAlpha: 1 }, A + 4.8);
-  tl.fromTo('#endsm', { opacity: 0, yPercent: 60 }, { opacity: 1, yPercent: 0, duration: 0.9, ease: 'power4.out', immediateRender: false }, A + 4.8);
-  blurTween('#endsm', A + 4.8, 20, 0, 0.9, { ax: 0.1, ay: 1 });
+  tl.fromTo(sw, { p: 0 }, { p: 1, duration: 0.001, immediateRender: false, onUpdate() { nameEl.classList.toggle('name', sw.p >= 1); } }, A + 2.5);
+  typeFn('#addrT', A + 2.52, 0.45, (i) => NAME.slice(0, i), NAME.length);
+  blink('#acaret', A + 3.0, A + 3.8);
+  tl.set('#acaret', { opacity: 0 }, A + 3.85);
+  tl.set('#endlogo', { autoAlpha: 1 }, A + 3.0);
+  tl.fromTo('#endlogo', { scale: 0.5, rotate: -10 }, { scale: 1, rotate: 0, duration: 0.6, ease: 'back.out(2)', immediateRender: false }, A + 3.0);
+  sfx('chime', A + 3.0);
+  fx.leak(A + 2.95, { dur: 2.2, from: 'right', colors: ['#c6f36b', '#fff4c2', '#9ee35a'], opacity: 0.55 });
+  tl.set('#endsm', { autoAlpha: 1 }, A + 3.5);
+  tl.fromTo('#endsm', { opacity: 0, yPercent: 60 }, { opacity: 1, yPercent: 0, duration: 0.9, ease: 'power4.out', immediateRender: false }, A + 3.5);
+  blurTween('#endsm', A + 3.5, 20, 0, 0.9, { ax: 0.1, ay: 1 });
   camera.move(A + 0.6, END - A - 0.6, { x: 960, y: 540 }, { zoom: 1.03, ease: 'sine.inOut' });
 });
 </script>

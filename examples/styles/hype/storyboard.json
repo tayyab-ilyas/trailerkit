@@ -27,7 +27,9 @@
     "mode": "generate",
     "bpm": 124,
     "key": "A",
-    "style": "2-bar build with half a beat of silence before the drop on bar 2; resolve on bar 8 under the dead stop (one bar = 1.94 s)"
+    "style": "trap in A minor: a 2-bar build with half a beat of silence before the drop on bar 2; resolve on bar 8 under the dead stop (one bar = 1.94 s)",
+    "drop": 3.87,
+    "scale": "minor"
   },
   "beats": [
     {
@@ -50,7 +52,7 @@
       "role": "moment",
       "mood": "drive",
       "caption": "Patchpost",
-      "shows": "flash; the square fills the frame; PATCHPOST from deep; a tilted crop of npx patchpost typed",
+      "shows": "flash; the square fills the frame; PATCHPOST from deep; a tilted crop of npx patchpost typed A shake on the drop; a zoom-through into the terminal crop.",
       "camera": "locked frame per cut; the terminal crop tilted about 8°, typed large across the frame"
     },
     {
@@ -58,7 +60,7 @@
       "end": 7.74,
       "role": "moment",
       "mood": "drive",
-      "shows": "the square stamped top left, match-cut to the same square in the app's top bar; a tilted crop of the title typed",
+      "shows": "the square stamped top left, match-cut to the same square in the app's top bar; a tilted crop of the title typed A whip into the title crop.",
       "camera": "match cut on the square; tilted punch-in crop on the title field"
     },
     {
@@ -67,7 +69,7 @@
       "role": "proof",
       "mood": "drive",
       "caption": "2×",
-      "shows": "flash; the square; 2× from below; a 3.3× crop as the lime marker lands on 'twice as fast'",
+      "shows": "flash; the square; 2× from below; a 3.3× crop as the lime marker lands on 'twice as fast' A glitch on the flash, a shake under 2x, a whip up into the marker crop.",
       "camera": "cut to 2× from below, then a 3.3× crop on the marker"
     },
     {
@@ -76,7 +78,7 @@
       "role": "moment",
       "mood": "drive",
       "caption": "One click",
-      "shows": "the square match-cut to the Publish button; the cursor clicks on the beat; ONE CLICK in outline from the left",
+      "shows": "the square match-cut to the Publish button; the cursor clicks on the beat; ONE CLICK in outline from the left Slices on the bar line into ONE CLICK.",
       "camera": "match cut from the square to the Publish button, close; holds for the click"
     },
     {
@@ -85,7 +87,7 @@
       "role": "moment",
       "mood": "drive",
       "caption": "Shipped",
-      "shows": "flash; the square match-cut to the toast's lime check; SHIPPED cut out of black with the page through its letters",
+      "shows": "flash; the square match-cut to the toast's lime check; SHIPPED cut out of black with the page through its letters A shake on the flash; SHIPPED lands with an RGB split.",
       "camera": "match cut to the toast check, filling the frame"
     },
     {
@@ -98,7 +100,7 @@
         "your",
         "commits"
       ],
-      "shows": "the square grows through the lens and the promise comes out of it, through three doors",
+      "shows": "the square grows through the lens and the promise comes out of it, through three doors A glitch on the last word.",
       "camera": "push through the square into the promise"
     },
     {

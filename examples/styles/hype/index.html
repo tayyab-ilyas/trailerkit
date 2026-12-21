@@ -12,13 +12,18 @@
   the same shape in the real UI (the logo, the Publish button, the toast's check).
   Opens sound first (the beat, then the picture a beat later); closes with a dead stop: every
   motion freezes on one line, then cut.
+  Screen effects (runtime/fx.js) punctuate the trap score: a shake on the drop, a whip, a zoom-through
+  and slices on bar lines between the UI crops, glitches on the slams. Three flashes in 19 s.
+  Render with motion blur, so the whips and slams streak like a camera's.
   Preview: open this file in a browser (?debug=1 for a scrub bar).
-  Render:  node bin/trailerkit.mjs render examples/styles/hype/index.html --out out/styles/hype.mp4
+  Render:  node bin/trailerkit.mjs render examples/styles/hype/index.html --out out/styles/hype.mp4 --motion-blur 6
 -->
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../../../runtime/trailerkit.css">
+<link rel="stylesheet" href="../../../runtime/fx.css">
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
 <script src="../../../runtime/trailerkit.js"></script>
+<script src="../../../runtime/fx.js"></script>
 <style>
 .tk-stage{--tk-accent:#c6f36b;--tk-mark:#c6f36b;
   --tk-sans:"Inter",system-ui,sans-serif;--tk-display:"Anton","Inter",sans-serif;--tk-mono:"JetBrains Mono",ui-monospace,monospace}
@@ -114,11 +119,10 @@
     </div></div>
 
     <div class="mw" id="mwShip"><span>Shipped</span></div>
+    <div id="stamps" style="position:absolute;inset:0;z-index:55;pointer-events:none"></div>
   </div>
 
-  <div class="tk-hud" id="words"></div>
-  <div id="stamps" style="position:absolute;inset:0;z-index:55;pointer-events:none"></div>
-  <div id="final"><span class="stamp"><i></i></span><em>Patchpost</em><b>npx patchpost</b></div>
+  <div class="tk-hud" id="words"><div id="final"><span class="stamp"><i></i></span><em>Patchpost</em><b>npx patchpost</b></div></div>
   <div id="flash"></div>
   <div id="cutblack"></div>
 </div>
@@ -128,8 +132,9 @@ const BPM = 124, END = 19.0;
 const reel = Trailerkit.create({
   style: 'hype',
   duration: END,
-  score: { bpm: BPM, key: 'A', sections: [{ at: 0, mood: 'build' }, { at: 2 * 240 / BPM, mood: 'drive' }, { at: 8 * 240 / BPM, mood: 'resolve' }] },
+  score: { bpm: BPM, key: 'A', scale: 'minor', drop: 2 * 240 / BPM, sections: [{ at: 0, mood: 'build' }, { at: 2 * 240 / BPM, mood: 'drive' }, { at: 8 * 240 / BPM, mood: 'resolve' }] },
 });
+const fx = TrailerkitFX.install(reel);
 const { tl, sfx, type, marker, terminal, blurTween, onFrame, beat } = reel;
 reel.backdrop(); // live grain
 const B = 60 / BPM, b = (n) => beat(n); // a beat is 0.48 s, a bar 1.94 s
@@ -226,24 +231,30 @@ reel.start(() => {
 
   /* bar 2, the drop: the square fills the frame, then the name from deep */
   flashAt(b(8));
+  fx.shake(b(8), { dur: 0.6, amount: 30, rotate: 1.6 });
   stamp(b(8), b(9), { x: 960, y: 540, size: 860, rot: -6 });
   frag(b(9), b(10.5), 'patchpost', 'depth', { cx: 960, cy: 560, w: 1840, h: 900 });
-  punch(b(10.5), b(12), '#term', { x: 150, y: 420 }, { zoom: 3.4, rz: -5 });
+  fx.zoom(null, { mid: b(10.5), x: 960, y: 560, depth: 3.4, expose: 0.35 });
+  punch(b(10.5), b(12), '#term', { x: 150, y: 420 }, { zoom: 3.4, rz: -5, sound: false });
   sh.cmd(b(10.5) - 0.22, 'npx patchpost', { cps: 32 });
 
   /* bar 3: square → the same square in the app's top bar (match cut); the title typed */
   const s3 = stamp(b(12), b(13), { x: 600, y: 520, size: 720, rot: 0 });
   matchCut(b(13), b(14.5), '#site', '#pglogo', s3);
-  punch(b(14.5), b(16), '#site', P.field, { zoom: 2.6, rz: 4, slide: -160 });
+  fx.whip(null, { mid: b(14.5), dir: 'left' });
+  punch(b(14.5), b(16), '#site', P.field, { zoom: 2.6, rz: 4, slide: -160, blur: false, sound: false });
   tl.set('#field', { borderColor: '#17181d' }, b(14.5));
   tl.set('#caret', { opacity: 1 }, b(14.5));
   type('#ttl', 'Faster sync and offline mode', b(14.5) + 0.05, { cps: 42, hide: '#ph' });
 
   /* bar 4: flash; 2× from below; the highlight lands */
   flashAt(b(16));
+  fx.glitch(b(16), { dur: 0.3, rgb: 22, seed: 7 });
   stamp(b(16), b(17), { x: 1460, y: 800, size: 820, rot: 12 });                            // cropped by the bottom
   frag(b(17), b(18.5), '2×', 'bottom', { cx: 600, cy: 540, w: 1000, h: 1000, cls: 'acc' });
-  punch(b(18.5), b(20), '#site', P.mk, { zoom: 3.3, rz: -5 });
+  fx.shake(b(17), { dur: 0.4, amount: 16, seed: 5 });
+  fx.whip(null, { mid: b(18.5), dir: 'up' });
+  punch(b(18.5), b(20), '#site', P.mk, { zoom: 3.3, rz: -5, blur: false, sound: false });
   marker('#mk', b(18.5) + 0.14, { dur: 0.26 });
 
   /* bar 5: square → the Publish button (match cut); clicked on the beat */
@@ -259,10 +270,12 @@ reel.start(() => {
   tl.set('#pubA', { display: 'none' }, click + 0.08);
   tl.set('#pubB', { display: 'inline' }, click + 0.08);
   tl.set('#cur', { opacity: 0 }, b(22.5));
+  fx.slices(null, { mid: b(22.5), dur: 0.5, color: '#050506' });
   frag(b(22.5), b(24), 'one click', 'left', { cx: 1180, cy: 820, w: 1500, h: 420, cls: 'out acc' });
 
   /* bar 6: flash; square → the toast's lime check (match cut); SHIPPED through the page */
   flashAt(b(24));
+  fx.shake(b(24), { dur: 0.45, amount: 22, seed: 9 });
   const s6 = stamp(b(24), b(25), { x: 720, y: 640, size: 800, rot: 0 });
   tl.set('#toast', { opacity: 1 }, b(24));
   matchCut(b(25), b(26.5), '#site', '#check', s6, { part: 0.44 });
@@ -271,6 +284,7 @@ reel.start(() => {
   tl.set('#mwShip', { visibility: 'hidden' }, b(28));
   const ms = gsap.getProperty(msEl, 'scale');
   tl.fromTo(msEl, { scale: ms * 1.35 }, { scale: ms, duration: 0.24, ease: 'power4.out', immediateRender: false }, b(26.5));
+  fx.glitch(b(26.5), { dur: 0.32, rgb: 26, slices: 0, jitter: 0, seed: 2 });
 
   /* bar 7: the promise, three doors */
   // the square carries into the next shot: it grows through the lens and 'from' comes out of it
@@ -280,6 +294,7 @@ reel.start(() => {
   frag(b(29), b(30), 'from', 'top', { cx: 560, cy: 330, w: 900, h: 520, cls: 'out' });
   frag(b(30), b(31), 'your', 'right', { cx: 1360, cy: 700, w: 1100, h: 700 });
   frag(b(31), b(32), 'commits', 'depth', { cx: 960, cy: 540, w: 1840, h: 940, cls: 'acc' });
+  fx.glitch(b(31), { dur: 0.28, rgb: 18, seed: 11 });
 
   /* bar 8, the closer: everything stops at once on one line, then cut */
   cutTo(FREEZE, null);

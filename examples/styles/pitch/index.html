@@ -12,7 +12,8 @@
                  3+5 grouped / blank page vs draft / terminal → Published · opens inside the git-log
                  wall · CTA typed and run, ends Published
   Every number is sample data for the demo repo acme-app.
-  Render: node bin/trailerkit.mjs render examples/styles/pitch/index.html --out out/styles/pitch.mp4
+  The lo-fi score drops as the first split sweeps in; the camera punches in on each number.
+  Render: node bin/trailerkit.mjs render examples/styles/pitch/index.html --out out/styles/pitch.mp4 --motion-blur 4
 -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -164,13 +165,13 @@
 
 <script>
 // 100 bpm: a beat is 0.6 s, a bar 2.4 s. The splits move on bar lines.
-const W = 1920, H = 1080, END = 35;
+const W = 1920, H = 1080, END = 32.4;
 const reel = Trailerkit.create({
   style: 'pitch',
   duration: END,
   breathe: 0.006,
-  score: { bpm: 100, key: 'F', sections: [{ at: 0, mood: 'tense' }, { at: 4.8, mood: 'lift' }, { at: 29.4, mood: 'resolve' }] },
-  music: { gain: 0.6 },
+  score: { bpm: 100, key: 'F', drop: 4.8, sections: [{ at: 0, mood: 'tense' }, { at: 4.8, mood: 'lift' }, { at: 29.4, mood: 'resolve' }] },
+  music: { gain: 0.68 },
 });
 const { tl, sfx, camera, caption, appear, count, marker, blink, terminal, onFrame, blurTween, bar, beat } = reel;
 reel.backdrop({ grain: 0.06 });
@@ -228,7 +229,8 @@ reel.start(() => {
   tl.fromTo('#sec', { yPercent: 40, opacity: 0 }, { yPercent: 0, opacity: 1, duration: 1, ease: 'power4.out', immediateRender: false }, bar(2) + 0.7);
   blurTween('#sec', bar(2) + 0.7, 30, 0, 1, { ax: 0.1, ay: 1 });
   count('#n30', bar(2) + 0.9, 1.6, 0, 30, { ease: 'power3.out' });
-  camera.move(bar(2) + 2.6, 3.2, { x: 960, y: 560 }, { zoom: 1.05, ease: 'sine.inOut' });
+  camera.punch(bar(3) + beat(1), '#sec', { zoom: 1.32, dur: 0.3 });
+  camera.move(bar(3) + beat(1) + 0.4, 2.4, '#sec', { zoom: 1.2, ease: 'sine.inOut' });
 
   /* 10.8-18 the line sweeps left and lime wins; on lime, 48 raw commits pile up.
      A second split enters: the commits pass through it and come out grouped on blue. */
@@ -241,6 +243,8 @@ reel.start(() => {
   tl.fromTo('#raw', { xPercent: 30, opacity: 0 }, { xPercent: 0, opacity: 1, duration: 0.9, ease: 'power4.out', immediateRender: false }, t2 + 0.9);
   blurTween('#raw', t2 + 0.9, 40, 0, 0.9);
   count('#n48', t2 + 1, 1.4, 0, 48);
+  camera.punch(t2 + 2.4, '#raw', { zoom: 1.28, dur: 0.3 });
+  camera.move(t2 + 2.75, 0.6, { x: W / 2, y: H / 2 }, { zoom: 1, ease: 'expo.inOut' });
   RAW.forEach((_, i) => { const at = t2 + 1.2 + i * 0.11; tl.set('#r' + i, { autoAlpha: 1 }, at); tl.fromTo('#r' + i, { y: -40, scale: 0.9 }, { y: 0, scale: 1, duration: 0.35, ease: 'back.out(2)', immediateRender: false }, at); sfx('pop', at, { soft: true }); });
   const t2b = t2 + 2.6;
   sweep(S.b, 'x', 1000, t2b, 0.9);
@@ -273,10 +277,10 @@ reel.start(() => {
   const t4 = bar(10.5);
   sweep(S.c, 'y', -160, t4, 0.8);
   tl.to('#draft', { autoAlpha: 0, y: -120, duration: 0.5, ease: 'power2.in' }, t4 + 0.3);
-  appear('#term', t4 + 0.8, { y: 60, scale: 0.96, dur: 0.9, ease: 'power4.out', sound: 'whoosh' });
+  appear('#term', t4 + 0.45, { y: 60, scale: 0.96, dur: 0.9, ease: 'power4.out', sound: 'whoosh' });
   camera.move(t4 + 0.6, 0.8, { x: 760, y: 420 }, { zoom: 1.45 });
   const sh = terminal('#term');
-  const typed = sh.cmd(t4 + 1.5, 'npx patchpost', { cps: 14 });
+  const typed = sh.cmd(t4 + 1.0, 'npx patchpost', { cps: 22 });
   sh.out(typed + 0.4, [
     '<span class="tk-dim">Reading commits since v2.3.0…</span>',
     '<span class="tk-ok">✓</span> 48 commits → 3 features, 5 fixes',

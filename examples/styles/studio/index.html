@@ -10,10 +10,12 @@
   dark rounded square holding a lime square, and that lime square is the floor of the world. The
   app's own pieces (the title field, the summary, the NEW and FIXED lists, the Publish button)
   stand on it as platforms at different heights, and the cursor flies ahead as the guide.
-  Opens symbol first: the lime square spins alone and its container grows behind it; the camera
-  dives into it. Closes with the camera pulling back: the world was the logo all along.
+  Opens on a typed hook over the halftone sky; on the drop the name slams in, extruded, among cubes
+  and speedlines; a zoom-through dives into the logo's lime square, where the app's pieces rise.
+  Whips, stairs and the fly-through between the lists move the story on bar lines, a lens keeps
+  one piece sharp at a time, and the closer pulls back: the world was the logo all along.
   Preview: open this file in a browser (?debug=1 for a scrub bar).
-  Render:  node bin/trailerkit.mjs render examples/styles/studio/index.html --out out/styles/studio.mp4
+  Render:  node bin/trailerkit.mjs render examples/styles/studio/index.html --out out/styles/studio.mp4 --motion-blur 6
 -->
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../../../runtime/trailerkit.css">
@@ -28,6 +30,15 @@
 /* captions: sentence case, 600, dark ink over the lime floor and the white UI */
 .tk-style-studio .tk-caption{font-weight:600;letter-spacing:-.025em;color:var(--tk-ink)}
 .tk-caption.light{color:#fff;text-shadow:0 4px 24px rgba(0,0,30,.35)}
+.tk-caption.chip .txt{background:#0d0e12;color:#fff;padding:.1em .42em .16em;border-radius:.32em;box-shadow:0 18px 40px rgba(0,0,0,.28)}
+#hook{left:0;right:0;top:440px;text-align:center;font-size:104px!important;font-weight:800;letter-spacing:-.04em;color:#fff;visibility:hidden}
+#title{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:56px;opacity:0;perspective:1400px}
+#title .row{display:flex;align-items:center;gap:50px}
+#tlogo{width:230px;height:230px;border-radius:62px;box-shadow:0 0 0 8px #fff,0 30px 60px rgba(0,0,40,.4)}
+#tlogo i{width:100px;height:100px;border-radius:26px}
+#tname{font:900 250px/1 var(--tk-sans);letter-spacing:-.065em;color:#fff;visibility:hidden}
+#tpill{visibility:hidden;font:700 50px var(--tk-sans);letter-spacing:-.02em;color:#0d0e12;background:var(--tk-accent);padding:16px 44px;border-radius:999px}
+#cubesA{position:absolute;inset:0;pointer-events:none;opacity:0}
 
 /* the 3D world: #cam is the camera rig, at the centre of the frame */
 #space{position:absolute;inset:0;perspective:1400px;perspective-origin:960px 540px;overflow:hidden}
@@ -67,16 +78,17 @@
 #gshadow{width:90px;height:44px}
 
 #cubes{position:absolute;inset:0;pointer-events:none;opacity:0}
-#c-a{left:120px;top:880px}
-#c-b{left:700px;top:860px;font-size:104px}
-#c-c{left:430px;top:86px}
-#c-d{left:110px;top:70px}
-#endname{left:900px;top:430px;font-size:150px;font-weight:600}
+#c-a{left:110px;top:860px}
+#c-b{left:840px;top:110px}
+#c-c{left:110px;top:90px}
+#c-d{left:1020px;top:860px}
+#endname{left:900px;top:430px;font-size:150px;font-weight:800;letter-spacing:-.05em}
 #endsm{position:absolute;left:912px;top:640px;visibility:hidden;font:700 40px var(--tk-mono);color:#0d0e12;background:var(--tk-accent);padding:12px 30px;border-radius:999px}
 </style>
 </head>
 <body>
 <div class="tk-stage">
+  <div class="tk-world">
   <div id="space"><div id="cam">
     <div id="container"></div>
     <div id="floor">
@@ -100,30 +112,36 @@
       <svg id="guide" viewBox="0 0 26 30"><path d="M3 2 L3 24 L9 18.5 L13 27.5 L17 25.8 L13 17 L21 17 Z" fill="#111" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg>
     </div>
   </div></div>
+  </div>
   <div id="cubes"></div>
-  <div class="tk-world"></div>
   <div class="tk-hud">
-    <div class="tk-caption lg light" id="c-a"><span class="txt">It starts from your commits</span></div>
-    <div class="tk-caption xl" id="c-b"><span class="txt">Says what changed</span></div>
-    <div class="tk-caption md light" id="c-c" style="font-size:76px"><span class="txt">Sorted into features and fixes</span></div>
-    <div class="tk-caption lg light" id="c-d"><span class="txt">One click to ship</span></div>
+    <div class="tk-caption white" id="hook"><span class="txt"></span></div>
+    <div id="title"><div id="cubesA"></div><div class="row"><span class="logo" id="tlogo"><i></i></span><div id="tname">Patchpost</div></div><div id="tpill">Release notes from your commits</div></div>
+    <div class="tk-caption lg chip" id="c-a"><span class="txt">It reads your commits</span></div>
+    <div class="tk-caption lg chip" id="c-b"><span class="txt">Says what changed</span></div>
+    <div class="tk-caption lg chip" id="c-c"><span class="txt">Features and fixes, sorted</span></div>
+    <div class="tk-caption lg chip" id="c-d"><span class="txt">One click to ship</span></div>
     <div class="tk-caption light" id="endname"><span class="txt">Patchpost</span></div>
     <div id="endsm">npx patchpost</div>
   </div>
 </div>
 
 <script>
-const END = 34;
+// 120 bpm: a beat is 0.5 s, a bar 2 s. The drop is bar 2; every scene change is on a bar line.
+const BAR = 2, bar = (n) => n * BAR, END = 27, D = bar(2);
 const reel = Trailerkit.create({
   style: 'studio',
   duration: END,
-  score: { bpm: 120, key: 'A', sections: [{ at: 0, mood: 'build' }, { at: 4, mood: 'drive' }, { at: 28, mood: 'resolve' }] },
+  score: { bpm: 120, key: 'A', drop: D, sections: [{ at: 0, mood: 'build' }, { at: D, mood: 'drive' }, { at: bar(11), mood: 'resolve' }] },
 });
 const fx = TrailerkitFX.install(reel);
 const { tl, sfx, caption, type, marker, stream, onFrame } = reel;
 reel.backdrop();          // grain
 fx.halftone();            // the blue sky behind the logo
 fx.cubes('#cubes', { seed: 5, n: 10 });
+fx.cubes('#cubesA', { seed: 9, n: 12 });
+fx.extrude('#tname', { depth: 18, side: '#0f2a9e' });
+const lens = fx.lens();
 const $ = (s) => document.querySelector(s);
 
 /* ---- the world: platforms on the floor, in floor coordinates (0,0 = the floor's centre) ---- */
@@ -133,9 +151,7 @@ const PL = {
   f1: { x: 400, y: -110, z: 50 },  f2: { x: 440, y: -240, z: 120 }, f3: { x: 480, y: -370, z: 190 },
   p5: { x: -280, y: -640, z: 140 }, toast: { x: 330, y: -700, z: 260 },
 };
-// place each platform by its centre; GSAP owns x/y/z so rising and sinking are plain tweens
 for (const [id, p] of Object.entries(PL)) { const e = $('#' + id); gsap.set(e, { x: 1000 + p.x - e.offsetWidth / 2, y: 1000 + p.y - e.offsetHeight / 2, z: 0 }); }
-// a point inside a platform (an element in it), in world coordinates, at the platform's height
 function at3(id, sel) {
   const p = PL[id], host = $('#' + id), e = sel ? $(sel) : host;
   let x = 0, y = 0; for (let n = e; n && n !== host; n = n.offsetParent) { x += n.offsetLeft; y += n.offsetTop; }
@@ -144,12 +160,13 @@ function at3(id, sel) {
 
 /* ---- camera: looks at (x, y, h) from `dist`, pitched toward the horizon, turned by yaw ---- */
 const LOGO = { x: 0, y: 0, h: 0, pitch: 0, yaw: 0, dist: -17700 };
-const CAM = { ...LOGO, x: 0 };
+const CAM = { ...LOGO };
 onFrame((t) => {
-  const breathe = Math.sin(t * 0.5) * 18, sway = Math.sin(t * 0.37) * 0.8;
+  const breathe = Math.sin(t * 0.5) * 14, sway = Math.sin(t * 0.37) * 0.6;
   $('#cam').style.transform = `translateZ(${CAM.dist + breathe}px) rotateX(${CAM.pitch}deg) rotateZ(${CAM.yaw + sway}deg) translate3d(${-CAM.x}px,${-CAM.y}px,${-CAM.h}px)`;
 });
 const fly = (when, dur, to, ease = 'power2.inOut') => tl.to(CAM, { ...to, duration: dur, ease }, when);
+const cut = (when, to) => tl.set(CAM, to, when);
 
 /* ---- the guide: the cursor flies above the floor; its shadow follows on the floor ---- */
 const G = { x: 0, y: 900, z: 260 };
@@ -157,83 +174,108 @@ onFrame(() => {
   gsap.set('#guide', { x: 1000 + G.x - 6, y: 1000 + G.y - 6, z: G.z });
   gsap.set('#gshadow', { x: 1000 + G.x - 20, y: 1000 + G.y + 30, z: 1 });
 });
-const guide = (when, dur, to, ease = 'power3.inOut') => tl.to(G, { ...to, duration: dur, ease }, when);
+const guide = (when, dur, to, ease = 'expo.inOut') => tl.to(G, { ...to, duration: dur, ease }, when);
 function click(when, target) {
   tl.fromTo('#guide', { scale: 1 }, { scale: 0.84, duration: 0.09, yoyo: true, repeat: 1, immediateRender: false, transformOrigin: '10% 10%' }, when);
   tl.fromTo(target, { scale: 1 }, { scale: 0.92, duration: 0.09, yoyo: true, repeat: 1, immediateRender: false }, when);
   sfx('click', when);
 }
-const rise = (ids, when, { dur = 0.9, stagger = 0.12 } = {}) => ids.forEach((id, i) =>
-  tl.fromTo('#' + id, { z: 0, opacity: 0 }, { z: PL[id].z, opacity: 1, duration: dur, ease: 'power4.out', immediateRender: false }, when + i * stagger));
-const sink = (ids, when, { dur = 1.4, stagger = 0.06 } = {}) => ids.forEach((id, i) =>
+const rise = (ids, when, { dur = 0.8, stagger = 0.08 } = {}) => ids.forEach((id, i) =>
+  tl.fromTo('#' + id, { z: -200, opacity: 0 }, { z: PL[id].z, opacity: 1, duration: dur, ease: 'back.out(1.6)', immediateRender: false }, when + i * stagger));
+const sink = (ids, when, { dur = 1.0, stagger = 0.05 } = {}) => ids.forEach((id, i) =>
   tl.fromTo('#' + id, { z: PL[id].z, opacity: 1 }, { z: 0, opacity: 0, duration: dur, ease: 'power2.in', immediateRender: false }, when + i * stagger));
 
 reel.start(() => {
   const field = at3('p1', '#field'), mk = at3('p2', '#mk'), pub = at3('p5', '#publish');
+  tl.set('#space', { opacity: 0 }, 0);
 
-  /* 0-2.6 s, symbol first: the lime square spins alone, then its container grows behind it */
-  gsap.set('#container', { scale: 0 });
-  tl.set('#cubes', { opacity: 1 }, 0);
-  tl.fromTo('#floor', { rotationZ: -270, scale: 0.25 }, { rotationZ: 0, scale: 1, duration: 1.7, ease: 'power4.out', immediateRender: false }, 0.1);
-  sfx('whoosh', 0.05, { dur: 0.9 });
-  tl.fromTo('#container', { scale: 0 }, { scale: 1, duration: 1.1, ease: 'power4.out', immediateRender: false }, 1.2);
-  sfx('pop', 1.25);
-  tl.to('#cubes', { opacity: 0, duration: 0.5 }, 2.6);
+  /* bars 0-2, the build: a typed hook over the sky */
+  fx.typeline('#hook', 'Who writes your release notes?', 0.7, D - 0.25, { cps: 20, lead: 0.5 });
 
-  /* 2.6-4.6 s, the dive: the camera falls into the lime square and the app's pieces rise to meet it */
-  fly(2.6, 2.1, { x: field.x + 40, y: field.y + 150, h: 40, pitch: 50, yaw: -8, dist: 260 }, 'power3.inOut');
-  sfx('swell', 2.6, { dur: 1.8 });
-  rise(['p1', 'p2', 'n1', 'n2', 'n3', 'f1', 'f2', 'f3', 'p5'], 3.7, { stagger: 0.09 });
-  tl.set('#gshadow', { opacity: 1 }, 4.2);
-  tl.set('#guide', { opacity: 1 }, 4.2);
+  /* bar 2, the drop: speedlines, the logo stamps in, the name swings in among cubes */
+  fx.burst(D, { color: 'rgba(255,255,255,.95)' });
+  fx.shake(D, { dur: 0.5, amount: 18, rotate: 0.8 });
+  tl.set('#title', { opacity: 1 }, D);
+  tl.to('#cubesA', { opacity: 1, duration: 0.3 }, D);
+  tl.fromTo('#tlogo', { scale: 0.2, rotate: -200, opacity: 0 }, { scale: 1, rotate: 0, opacity: 1, duration: 0.8, ease: 'back.out(1.6)', immediateRender: false }, D);
+  fx.swing('#tname', D + 0.1);
+  fx.pill('#tpill', bar(3));
+  tl.fromTo('#title', { scale: 1 }, { scale: 1.07, duration: 2 * BAR, ease: 'sine.inOut', immediateRender: false }, D);
 
-  /* place 1, the title field: the guide lands, the title is typed */
-  guide(4.3, 1.1, { x: field.x - 260, y: field.y + 10, z: 120 });
-  click(5.5, '#field');
-  tl.set('#field', { borderColor: '#17181d' }, 5.55);
-  tl.set('#caret', { opacity: 1 }, 5.55);
-  type('#ttl', 'Faster sync and offline mode', 5.7, { cps: 20, hide: '#ph' });
-  fly(4.7, 3.6, { x: field.x + 120, y: field.y + 110, yaw: -3, dist: 340 }, 'sine.inOut');
-  caption('#c-a', 5.0, 8.3, { enter: 'up', exit: 'down' });
+  /* bar 4: zoom through the logo's lime square into the world; the app's pieces rise to meet us */
+  const Z = bar(4);
+  fx.zoom(null, { mid: Z, x: 960 - 360, y: 470, depth: 3.6 });
+  tl.set('#title', { opacity: 0 }, Z);
+  tl.set('#space', { opacity: 1 }, Z);
+  cut(Z, { x: field.x + 60, y: field.y + 700, h: 0, pitch: 18, yaw: -14, dist: -900 });
+  fly(Z, 1.3, { x: field.x + 70, y: field.y + 150, h: 40, pitch: 36, yaw: -6, dist: 420 }, 'expo.out');
+  rise(['p1', 'p2', 'n1', 'n2', 'n3', 'f1', 'f2', 'f3', 'p5'], Z + 0.05);
+  tl.set(['#gshadow', '#guide'], { opacity: 1 }, Z + 0.4);
+  lens.focus(Z + 0.6, 0.6, { on: '#field', r: 330, blur: 9 });
 
-  /* the guide flies ahead to the summary; the camera follows it */
-  guide(8.3, 1.3, { x: mk.x - 120, y: mk.y + 40, z: 200 });
-  fly(8.4, 1.6, { x: mk.x - 60, y: mk.y + 140, h: 110, pitch: 44, yaw: 10, dist: 380 });
-  stream('#sum', 10.0, 1.4);
-  marker('#mk', 11.8, { dur: 0.5 });
-  fly(10.0, 3.4, { x: mk.x + 40, y: mk.y + 120, yaw: 14, dist: 470 }, 'sine.inOut');
-  caption('#c-b', 10.2, 13.3, { enter: 'left', exit: 'left' });
+  /* the title field: the guide lands, the title is typed */
+  guide(Z + 0.3, 0.8, { x: field.x - 260, y: field.y + 10, z: 120 });
+  click(Z + 1.2, '#field');
+  tl.set('#field', { borderColor: '#17181d' }, Z + 1.25);
+  tl.set('#caret', { opacity: 1 }, Z + 1.25);
+  type('#ttl', 'Faster sync and offline mode', Z + 1.35, { cps: 30, hide: '#ph' });
+  fly(Z + 1.3, 1.7, { x: field.x + 150, y: field.y + 120, pitch: 30, yaw: 0, dist: 640 }, 'sine.inOut');
+  caption('#c-a', Z + 0.5, bar(5.5) - 0.1, { enter: 'up', exit: 'cut' });
 
-  /* fly-through: low between the NEW and FIXED lists, the cards passing at their own heights */
-  guide(13.3, 2.2, { x: 0, y: -330, z: 300 });
-  fly(13.4, 2.4, { x: 0, y: -40, h: 90, pitch: 62, yaw: 0, dist: 120 }, 'power2.inOut');
-  // the lists light up as the camera passes
-  ['n1', 'f1', 'n2', 'f2', 'n3', 'f3'].forEach((id, i) => tl.fromTo(`#${id} .tag`, { scale: 1 }, { scale: 1.25, duration: 0.18, yoyo: true, repeat: 1, ease: 'power2.out', immediateRender: false }, 15.9 + i * 0.32));
-  fly(15.8, 4.4, { y: -230, h: 160, pitch: 46, yaw: -10, dist: 40 }, 'sine.inOut');
-  caption('#c-c', 16.2, 19.9, { enter: 'right', exit: 'up' });
+  /* bar 5.5: whip to the summary; it writes itself, the highlight lands */
+  const S = bar(5.5);
+  fx.whip(null, { mid: S, dir: 'left' });
+  cut(S, { x: mk.x - 120, y: mk.y + 120, h: 110, pitch: 30, yaw: 8, dist: 460 });
+  fly(S, BAR * 1.5, { x: mk.x + 60, y: mk.y + 100, pitch: 26, yaw: 12, dist: 680 }, 'sine.inOut');
+  tl.set('#guide', { opacity: 0 }, S); tl.set('#gshadow', { opacity: 0 }, S);
+  lens.focus(S, 0.001, { on: '#p2', r: 470, blur: 9 });
+  stream('#sum', S + 0.15, 1.1);
+  marker('#mk', S + 1.4, { dur: 0.45 });
+  caption('#c-b', S + 0.3, bar(7) - 0.1, { enter: 'right', exit: 'cut' });
 
-  /* place 4, Publish: the guide lands and clicks on the bar; the toast rises as a new platform */
-  guide(20.0, 1.6, { x: pub.x + 50, y: pub.y + 30, z: 220 });
-  fly(20.1, 1.8, { x: pub.x + 120, y: pub.y + 230, h: 140, pitch: 48, yaw: 6, dist: 380 });
-  click(24.0, '#publish');
-  tl.set('#pubA', { display: 'none' }, 24.08);
-  tl.set('#pubB', { display: 'inline' }, 24.08);
-  rise(['toast'], 24.3, { dur: 1.0 });
-  sfx('rise', 24.4, { up: true });
-  fly(24.3, 2.4, { x: PL.toast.x - 160, y: PL.toast.y + 60, h: 260, pitch: 40, yaw: 10, dist: 200 }, 'power3.inOut');
-  caption('#c-d', 21.6, 26.4, { enter: 'words', exit: 'up' });
-  tl.to('#guide', { opacity: 0, duration: 0.4 }, 26.4);
-  tl.to('#gshadow', { opacity: 0, duration: 0.4 }, 26.4);
+  /* bar 7, the special moment: stairs, then a fast flight low between the NEW and FIXED lists */
+  const st = fx.stairs(null, { mid: bar(7) });
+  lens.focus(st.mid, 0.001, { blur: 0 });
+  cut(st.mid, { x: 0, y: 240, h: 90, pitch: 64, yaw: 0, dist: 60 });
+  fly(st.mid, BAR * 2, { x: 0, y: -260, h: 170, pitch: 50, yaw: -8, dist: 90 }, 'power1.inOut');
+  ['n1', 'f1', 'n2', 'f2', 'n3', 'f3'].forEach((id, i) => {
+    const t = st.mid + 0.5 + i * 0.5;
+    tl.fromTo(`#${id} .tag`, { scale: 1 }, { scale: 1.35, duration: 0.15, yoyo: true, repeat: 1, ease: 'power2.out', immediateRender: false }, t);
+    sfx('pop', t, { soft: true });
+  });
+  caption('#c-c', st.mid + 0.3, bar(9) - 0.1, { enter: 'left', exit: 'cut' });
 
-  /* the closer: the camera pulls back; the pieces sink into the floor; the world was the logo */
-  sink(['toast', 'p5', 'f3', 'n3', 'f2', 'n2', 'f1', 'n1', 'p2', 'p1'], 27.2);
-  fly(27.0, 4.2, { ...LOGO, x: 3600 }, 'power3.inOut');
-  sfx('whoosh', 27.1, { dur: 1.6 });
-  tl.to('#cubes', { opacity: 1, duration: 0.8 }, 30.4);
-  caption('#endname', 31.0, null, { enter: 'left' });
-  fx.pill('#endsm', 31.8);
-  fly(31.2, END - 31.2, { dist: -16900 }, 'sine.out');
-  sfx('chime', 31.0);
+  /* bar 9: whip up to Publish; the guide clicks on the beat; the toast rises as a new platform */
+  const P = bar(9);
+  fx.whip(null, { mid: P, dir: 'up' });
+  cut(P, { x: pub.x + 120, y: pub.y + 220, h: 140, pitch: 34, yaw: 6, dist: 420 });
+  tl.set(G, { x: pub.x + 380, y: pub.y + 260, z: 260 }, P);
+  tl.set(['#gshadow', '#guide'], { opacity: 1 }, P);
+  guide(P + 0.05, 0.8, { x: pub.x + 50, y: pub.y + 30, z: 220 });
+  lens.focus(P, 0.001, { on: '#publish', r: 260, blur: 10 });
+  click(bar(9.5), '#publish');
+  tl.set('#pubA', { display: 'none' }, bar(9.5) + 0.08);
+  tl.set('#pubB', { display: 'inline' }, bar(9.5) + 0.08);
+  fx.burst(bar(9.5) + 0.05, { x: 960, y: 540, rays: 36, color: 'rgba(13,14,18,.5)', dur: 0.5 });
+  rise(['toast'], bar(9.5) + 0.2, { dur: 0.8 });
+  sfx('rise', bar(9.5) + 0.2, { up: true });
+  fly(bar(9.5) + 0.2, 1.3, { x: PL.toast.x - 120, y: PL.toast.y + 120, h: 260, pitch: 32, yaw: 10, dist: 330 }, 'expo.inOut');
+  lens.focus(bar(9.5) + 0.3, 1.0, { on: '#toast', r: 520, blur: 9 });
+  caption('#c-d', P + 0.3, bar(10.5) - 0.1, { enter: 'words', exit: 'cut' });
+
+  /* bar 10.5, the closer: the camera pulls back, the pieces sink; the world was the logo */
+  const C = bar(10.5);
+  lens.focus(C, 0.4, { blur: 0 });
+  tl.to(['#guide', '#gshadow'], { opacity: 0, duration: 0.3 }, C);
+  sink(['toast', 'p5', 'f3', 'n3', 'f2', 'n2', 'f1', 'n1', 'p2', 'p1'], C);
+  fly(C, 2.6, { ...LOGO, x: 3600 }, 'expo.inOut');
+  sfx('whoosh', C, { dur: 1.4 });
+  tl.to('#cubes', { opacity: 1, duration: 0.6 }, C + 2.0);
+  caption('#endname', C + 2.4, null, { enter: 'left' });
+  fx.pill('#endsm', C + 2.9);
+  fly(C + 2.6, END - C - 2.6, { dist: -16900 }, 'sine.out');
+  fx.leak(C + 2.4, { dur: 2.2, from: 'left', colors: ['#c6f36b', '#9be7ff', '#ffffff'], opacity: 0.45 });
+  sfx('chime', C + 2.4);
 });
 </script>
 </body>
