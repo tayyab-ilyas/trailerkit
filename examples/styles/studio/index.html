@@ -3,237 +3,275 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Patchpost launch video, studio style (trailerkit)</title>
+<title>Kitebase launch video, studio style (trailerkit)</title>
 <!--
-  The fictional Patchpost from examples/starter, directed in the studio style (skill/styles.md) as a
-  journey inside the UI (bang-motion concept 5). One 3D world, one camera: Patchpost's logo is a
-  dark rounded square holding a lime square, and that lime square is the floor of the world. The
-  app's own pieces (the title field, the summary, the NEW and FIXED lists, the Publish button)
-  stand on it as platforms at different heights, and the cursor flies ahead as the guide.
-  Opens symbol first: the lime square spins alone and its container grows behind it; the camera
-  dives into it. Closes with the camera pulling back: the world was the logo all along.
-  Preview: open this file in a browser (?debug=1 for a scrub bar).
-  Render:  node bin/trailerkit.mjs render examples/styles/studio/index.html --out out/styles/studio.mp4
+  A made-up feature-flag service, Kitebase, directed in the studio style (skill/styles.md): type
+  scenes on a teal halftone field alternate with the real UI tilted in 3D, and every scene change
+  is a designed transition on a bar line (stairs, dots, burst, whip).
+    fingerprint: product tour between claims · 7 scenes · typed hook / title drop / the flags list
+                 (flip one on) / the rollout (5% to everyone) / "Something broke?" / the kill switch /
+                 the name · opens on a typed question · closes on dots from the kill switch into the
+                 name among cubes
+  Palette: Kitebase's tangerine (#ff7a2f) and deep teal (#0b3d3a), with cream for the UI. Display:
+  Archivo 900; the UI keeps Manrope and Fira Code. Every number is sample data.
+  Render: node bin/trailerkit.mjs render examples/styles/studio/index.html --out out/styles/studio.mp4 --motion-blur 6
 -->
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@700;800;900&family=Manrope:wght@500;600;700;800&family=Fira+Code:wght@500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../../../runtime/trailerkit.css">
 <link rel="stylesheet" href="../../../runtime/fx.css">
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
 <script src="../../../runtime/trailerkit.js"></script>
 <script src="../../../runtime/fx.js"></script>
 <style>
-.tk-stage{--tk-accent:#c6f36b;--tk-second:#1f45e0;--tk-glow:#9be7ff;--tk-ink:#0d0e12;
-  --tk-sans:"Inter",system-ui,sans-serif;--tk-display:"Inter",system-ui,sans-serif;--tk-mono:"JetBrains Mono",ui-monospace,monospace}
-.tk-bg{display:none}               /* the sky is fx.halftone(); the runtime adds only grain */
-/* captions: sentence case, 600, dark ink over the lime floor and the white UI */
-.tk-style-studio .tk-caption{font-weight:600;letter-spacing:-.025em;color:var(--tk-ink)}
-.tk-caption.light{color:#fff;text-shadow:0 4px 24px rgba(0,0,30,.35)}
+.tk-stage{--tk-accent:#ff7a2f;--tk-second:#0b3d3a;--tk-glow:#ffb37a;--tk-ink:#10201e;--tk-paper:#06211f;
+  --tk-sans:"Manrope",system-ui,sans-serif;--tk-display:"Archivo",system-ui,sans-serif;--tk-mono:"Fira Code",ui-monospace,monospace}
+.tk-bg{display:none}
+.tk-style-studio .tk-caption{font-family:var(--tk-display);font-weight:800;letter-spacing:-.03em}
+.scene{position:absolute;inset:0;opacity:0}
+.scene .tkfx-halftone{position:absolute;inset:0}
 
-/* the 3D world: #cam is the camera rig, at the centre of the frame */
-#space{position:absolute;inset:0;perspective:1400px;perspective-origin:960px 540px;overflow:hidden}
-#cam{position:absolute;left:960px;top:540px;width:0;height:0;transform-style:preserve-3d}
-/* the logo: a dark rounded square (the container) holding the lime square (the floor) */
-#container{position:absolute;left:-2250px;top:-2250px;width:4500px;height:4500px;border-radius:22%;background:#17181d;
-  transform:translateZ(-3px);box-shadow:0 0 0 18px rgba(255,255,255,.9)}
-#floor{position:absolute;left:-1000px;top:-1000px;width:2000px;height:2000px;border-radius:25%;transform-style:preserve-3d;
-  background:radial-gradient(circle,rgba(60,90,10,.16) 3px,transparent 3.6px) 0 0/40px 40px,
-    radial-gradient(90% 90% at 50% 50%,#d4fb80 0%,#c6f36b 55%,#b4e35a 100%)}
-/* platforms: real Patchpost UI pieces, standing on the floor */
-.plat{position:absolute;left:0;top:0;background:#fff;border-radius:22px;opacity:0;
-  box-shadow:0 40px 60px rgba(40,70,0,.28),0 0 0 1px rgba(20,22,30,.06);font:22px/1.5 var(--tk-sans);color:#26272d}
-.shadow{position:absolute;left:0;top:0;border-radius:50%;background:radial-gradient(closest-side,rgba(30,50,0,.35),transparent);opacity:0}
+/* type scenes */
+#hook{left:0;right:0;top:450px;text-align:center;font-size:118px!important;font-weight:900;color:#fff8ef;visibility:hidden}
+#title{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:60px;perspective:1400px}
+#title .row{display:flex;align-items:center;gap:52px}
+.kite{width:220px;height:220px;flex:none}
+#tname{font:900 260px/1 var(--tk-display);letter-spacing:-.06em;color:#fff8ef;visibility:hidden}
+#tpill{visibility:hidden;font:800 52px var(--tk-display);letter-spacing:-.02em;color:#10201e;background:var(--tk-accent);padding:16px 46px;border-radius:999px}
+#broke{position:absolute;left:0;right:0;top:390px;text-align:center;font:900 230px/1 var(--tk-display);letter-spacing:-.05em;color:#fff8ef;visibility:hidden}
+.cubes{position:absolute;inset:0;pointer-events:none}
 
-#p1{width:900px;height:250px;padding:30px 40px}
-#p1 .top{display:flex;align-items:center;gap:14px;font:600 24px var(--tk-sans)}
-.logo{width:36px;height:36px;border-radius:10px;background:#17181d;display:grid;place-items:center}
-.logo i{width:16px;height:16px;border-radius:4px;background:var(--tk-accent)}
-.pill{margin-left:6px;font:500 16px var(--tk-sans);color:#6b6c73;background:#efeee9;border-radius:999px;padding:5px 14px}
-.field{margin-top:26px;height:76px;border:2px solid #d9d8d2;border-radius:14px;display:flex;align-items:center;padding:0 22px;font:600 34px var(--tk-sans)}
-.field .ph{color:#b4b3ad;font-weight:500}
-.caret{display:inline-block;width:3px;height:38px;background:#17181d;margin-left:2px;opacity:0}
-#p2{width:860px;height:220px;padding:34px 40px;font-size:27px;line-height:1.55}
-#p2 .meta{color:#7a7b82;font-size:19px;margin-bottom:12px}
-#p2 .meta b{color:#26272d}
-.item{width:640px;height:92px;padding:0 30px;display:flex;align-items:center;font-size:24px;border-radius:18px}
-.item h4{font:700 15px var(--tk-sans);letter-spacing:.08em;text-transform:uppercase;color:#7a7b82;margin:0 18px 0 0}
-.tag{display:inline-block;font:600 16px var(--tk-sans);border-radius:6px;padding:3px 9px;margin-right:12px}
-.tag.n{background:#e9f8cf;color:#3f6212}.tag.f{background:#e8eefc;color:#1e3a8a}
-#p5{width:560px;height:200px;display:grid;place-items:center}
-#publish{background:#17181d;color:#fff;border-radius:18px;padding:24px 54px;font:600 36px var(--tk-sans)}
-#toast{width:900px;white-space:nowrap;height:110px;padding:0 34px;display:flex;align-items:center;gap:18px;background:#17181d;color:#fff;font:500 25px var(--tk-sans)}
-#toast b{width:34px;height:34px;border-radius:50%;background:var(--tk-accent);color:#17181d;display:grid;place-items:center;font-size:20px;flex:none}
-/* the guide: Patchpost's cursor, flying above the floor, with its shadow on the floor */
-#guide{position:absolute;left:0;top:0;width:84px;height:98px;opacity:0;filter:drop-shadow(0 6px 8px rgba(0,0,0,.3))}
-#gshadow{width:90px;height:44px}
+/* the product: Kitebase's dashboard, in its own cream and ink */
+.win{position:absolute;background:#fffaf3;color:#10201e;font:22px/1.4 var(--tk-sans);border-radius:22px}
+#w1{left:300px;top:170px;width:1320px;height:740px}
+#w2{left:330px;top:190px;width:1260px;height:700px}
+#w3{left:300px;top:170px;width:1320px;height:740px}
+.pad{padding:34px 46px;position:relative;height:100%;box-sizing:border-box}
+.hd{display:flex;align-items:center;gap:16px;font:800 30px var(--tk-sans);margin-bottom:24px}
+.env{font:700 17px var(--tk-sans);color:#0b3d3a;background:#d9efe9;border-radius:999px;padding:6px 16px}
+.env.prod::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:#16a34a;margin-right:8px;vertical-align:1px}
+.mini{width:40px;height:40px;flex:none}
+.frow{display:grid;grid-template-columns:1fr 160px 120px;align-items:center;gap:20px;height:96px;padding:0 26px;border-radius:16px;border:1.5px solid #efe4d6;margin-bottom:12px;background:#fff}
+.frow b{display:block;font:600 24px var(--tk-mono);color:#10201e}
+.frow span{font-size:19px;color:#6d7a77}
+.frow .pc{font:700 22px var(--tk-mono);color:#6d7a77;text-align:right}
+.sw{justify-self:end;width:86px;height:48px;border-radius:999px;background:#d7d1c7;position:relative}
+.sw i{position:absolute;left:5px;top:5px;width:38px;height:38px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.25)}
+.sw.on{background:var(--tk-accent)}.sw.on i{left:43px}
+#rowNC{border-color:#10201e}
+/* rollout */
+#w2 .big{font:900 230px/1 var(--tk-display);letter-spacing:-.05em;color:#10201e;font-variant-numeric:tabular-nums;margin:10px 0 0}
+#w2 .big small{font-size:110px;color:var(--tk-accent)}
+.track{position:relative;height:22px;border-radius:11px;background:#efe4d6;margin:26px 0 34px;width:560px}
+.track i{position:absolute;left:0;top:0;bottom:0;border-radius:11px;background:var(--tk-accent);width:5%}
+.track b{position:absolute;top:50%;left:5%;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;background:#fff;border:5px solid #10201e;box-sizing:border-box}
+#grid{position:absolute;right:56px;top:110px;display:grid;grid-template-columns:repeat(10,44px);gap:12px}
+#grid i{width:44px;height:44px;border-radius:12px;background:#efe4d6}
+#grid i.on{background:var(--tk-accent)}
+.lbl{font:700 18px var(--tk-sans);letter-spacing:.12em;text-transform:uppercase;color:#6d7a77}
+/* errors */
+#graph{position:absolute;left:46px;top:130px;width:1228px;height:400px;border-radius:18px;background:#fff;border:1.5px solid #efe4d6;overflow:hidden}
+#graph svg{position:absolute;inset:0}
+.kill{position:absolute;right:46px;top:26px;font:800 26px var(--tk-sans);color:#fff;background:#e5484d;border-radius:14px;padding:16px 30px}
+.kill.done{background:#10201e}
+#status{position:absolute;left:46px;bottom:40px;font:700 26px var(--tk-sans);color:#e5484d}
+#status.ok{color:#16a34a}
+#errn{position:absolute;right:40px;top:26px;font:900 96px/1 var(--tk-display);color:#e5484d;font-variant-numeric:tabular-nums}
 
-#cubes{position:absolute;inset:0;pointer-events:none;opacity:0}
-#c-a{left:120px;top:880px}
-#c-b{left:700px;top:860px;font-size:104px}
-#c-c{left:430px;top:86px}
-#c-d{left:110px;top:70px}
-#endname{left:900px;top:430px;font-size:150px;font-weight:600}
-#endsm{position:absolute;left:912px;top:640px;visibility:hidden;font:700 40px var(--tk-mono);color:#0d0e12;background:var(--tk-accent);padding:12px 30px;border-radius:999px}
+#c1{left:110px;top:900px}#c2{left:110px;top:70px}#c3{left:1150px;top:920px}
+/* the end card */
+#endc{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:54px;perspective:1400px}
+#endc .row2{display:flex;align-items:center;gap:48px}
+#ename{font:900 230px/1 var(--tk-display);letter-spacing:-.06em;color:#fff8ef;visibility:hidden}
+#ecmd{visibility:hidden;font:600 52px var(--tk-mono);color:#10201e;background:var(--tk-accent);padding:16px 44px;border-radius:999px}
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute"><defs><symbol id="kite" viewBox="0 0 100 100">
+  <rect x="4" y="4" width="92" height="92" rx="24" fill="#10201e"/>
+  <path d="M50 16 L76 46 L50 84 L24 46 Z" fill="#ff7a2f"/><path d="M50 16 L76 46 L50 50 Z" fill="#ffb37a"/><path d="M24 46 L50 50 L50 84 Z" fill="#d9581a"/>
+</symbol></defs></svg>
 <div class="tk-stage">
-  <div id="space"><div id="cam">
-    <div id="container"></div>
-    <div id="floor">
-      <i class="shadow" id="gshadow"></i>
-      <div class="plat" id="p1">
-        <div class="top"><span class="logo"><i></i></span>Patchpost<span class="pill">Draft</span></div>
-        <div class="field" id="field"><span id="ttl"></span><i class="caret" id="caret"></i><span class="ph" id="ph">Release title</span></div>
-      </div>
-      <div class="plat" id="p2">
-        <div class="meta"><b>v2.4.0</b> · 48 commits since v2.3.0 · 3 features, 5 fixes</div>
-        <div id="sum">This release makes sync <span class="tk-marker" id="mk">twice as fast</span> and keeps your work safe when you go offline.</div>
-      </div>
-      <div class="plat item" id="n1"><h4>New</h4><span class="tag n">sync</span>Offline mode with automatic catch-up</div>
-      <div class="plat item" id="n2"><h4>New</h4><span class="tag n">sync</span>Delta uploads, 2× faster</div>
-      <div class="plat item" id="n3"><h4>New</h4><span class="tag n">ui</span>Keyboard shortcuts for every panel</div>
-      <div class="plat item" id="f1"><h4>Fixed</h4><span class="tag f">sync</span>Duplicate files after a reconnect</div>
-      <div class="plat item" id="f2"><h4>Fixed</h4><span class="tag f">auth</span>Session expiring during uploads</div>
-      <div class="plat item" id="f3"><h4>Fixed</h4><span class="tag f">ui</span>3 more small fixes</div>
-      <div class="plat" id="p5"><span id="publish"><span id="pubA">Publish</span><span id="pubB" style="display:none">Published ✓</span></span></div>
-      <div class="plat" id="toast"><b>✓</b>Published to patchpost.example/acme-app/changelog</div>
-      <svg id="guide" viewBox="0 0 26 30"><path d="M3 2 L3 24 L9 18.5 L13 27.5 L17 25.8 L13 17 L21 17 Z" fill="#111" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg>
+  <div class="tk-world">
+    <div class="scene" id="sP1"><div class="tkfx-halftone dark"></div>
+      <div class="tk-window win" id="w1" data-title="Kitebase · acme/web"><div class="pad">
+        <div class="hd"><svg class="mini"><use href="#kite"/></svg>Flags<span class="env prod">production</span></div>
+        <div class="frow"><div><b>dark-mode</b><span>Theme toggle in settings</span></div><div class="pc">100%</div><div class="sw on"><i></i></div></div>
+        <div class="frow" id="rowNC"><div><b>new-checkout</b><span>One-page checkout with saved cards</span></div><div class="pc" id="pcNC">0%</div><div class="sw" id="swNC"><i></i></div></div>
+        <div class="frow"><div><b>search-v2</b><span>Typo-tolerant product search</span></div><div class="pc">20%</div><div class="sw on"><i></i></div></div>
+        <div class="frow"><div><b>gift-cards</b><span>Buy and redeem gift cards</span></div><div class="pc">0%</div><div class="sw"><i></i></div></div>
+        <div class="frow"><div><b>beta-banner</b><span>Ask beta users for feedback</span></div><div class="pc">5%</div><div class="sw on"><i></i></div></div>
+      </div></div>
     </div>
-  </div></div>
-  <div id="cubes"></div>
-  <div class="tk-world"></div>
+    <div class="scene" id="sP2"><div class="tkfx-halftone dark"></div>
+      <div class="tk-window win" id="w2" data-title="new-checkout · rollout"><div class="pad">
+        <div class="lbl">Rollout · production</div>
+        <div class="big"><span id="pct">5</span><small>%</small></div>
+        <div class="track" id="track"><i id="tfill"></i><b id="knob"></b></div>
+        <div class="lbl" id="users">of 48,200 users</div>
+        <div id="grid"></div>
+      </div></div>
+    </div>
+    <div class="scene" id="sP3"><div class="tkfx-halftone dark"></div>
+      <div class="tk-window win" id="w3" data-title="new-checkout · errors"><div class="pad">
+        <div class="hd"><svg class="mini"><use href="#kite"/></svg>new-checkout<span class="env prod">production</span></div>
+        <span class="kill" id="kill"><span id="kA">Kill switch</span><span id="kB" style="display:none">Off for everyone</span></span>
+        <div id="graph"><svg viewBox="0 0 1228 400" width="1228" height="400">
+          <path d="M0 330 H1228" stroke="#efe4d6" stroke-width="2"/><path d="M0 200 H1228" stroke="#f6efe5" stroke-width="2"/>
+          <path id="g1" fill="none" stroke="#0b3d3a" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+          <path id="g2" fill="none" stroke="#e5484d" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+          <path id="g3" fill="none" stroke="#16a34a" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg><div id="errn">3</div></div>
+        <div id="status">errors / min · checkout failing for 50% of users</div>
+      </div></div>
+    </div>
+  </div>
   <div class="tk-hud">
-    <div class="tk-caption lg light" id="c-a"><span class="txt">It starts from your commits</span></div>
-    <div class="tk-caption xl" id="c-b"><span class="txt">Says what changed</span></div>
-    <div class="tk-caption md light" id="c-c" style="font-size:76px"><span class="txt">Sorted into features and fixes</span></div>
-    <div class="tk-caption lg light" id="c-d"><span class="txt">One click to ship</span></div>
-    <div class="tk-caption light" id="endname"><span class="txt">Patchpost</span></div>
-    <div id="endsm">npx patchpost</div>
+    <div class="scene" id="sH" style="opacity:1"><div class="tk-caption white" id="hook"><span class="txt"></span></div></div>
+    <div class="scene" id="sT"><div class="cubes" id="cubesA"></div>
+      <div id="title"><div class="row"><svg class="kite" id="tlogo"><use href="#kite"/></svg><div id="tname">Kitebase</div></div><div id="tpill">Feature flags for small teams</div></div></div>
+    <div class="scene" id="sB"><div id="broke">Something broke?</div></div>
+    <div class="tk-caption lg plate" id="c1"><span class="txt">Flip it on, no deploy</span></div>
+    <div class="tk-caption lg plate" id="c2"><span class="txt">5% first, then everyone</span></div>
+    <div class="tk-caption lg plate" id="c3"><span class="txt">Off in one click</span></div>
+    <div class="scene" id="sE"><div class="cubes" id="cubesB"></div>
+      <div id="endc"><div class="row2"><svg class="kite" id="elogo"><use href="#kite"/></svg><div id="ename">Kitebase</div></div><div id="ecmd">npm i kitebase</div></div></div>
   </div>
 </div>
 
 <script>
-const END = 34;
+// 120 bpm: a beat is 0.5 s, a bar 2 s. The drop is bar 2; every scene change is on a bar line.
+const BAR = 2, B = 0.5, bar = (n) => n * BAR, beat = (n) => n * B, END = 27, D = bar(2);
 const reel = Trailerkit.create({
   style: 'studio',
   duration: END,
-  score: { bpm: 120, key: 'A', sections: [{ at: 0, mood: 'build' }, { at: 4, mood: 'drive' }, { at: 28, mood: 'resolve' }] },
+  score: { bpm: 120, key: 'D', drop: D, sections: [{ at: 0, mood: 'build' }, { at: D, mood: 'drive' }, { at: bar(11), mood: 'resolve' }] },
 });
 const fx = TrailerkitFX.install(reel);
-const { tl, sfx, caption, type, marker, stream, onFrame } = reel;
-reel.backdrop();          // grain
-fx.halftone();            // the blue sky behind the logo
-fx.cubes('#cubes', { seed: 5, n: 10 });
+const { tl, sfx, camera, cursor, caption, count, draw, onFrame } = reel;
+reel.backdrop();
+fx.halftone();
+fx.cubes('#cubesA', { seed: 4, n: 11 });
+fx.cubes('#cubesB', { seed: 8, n: 12 });
+fx.extrude('#tname', { depth: 20 });
+fx.extrude('#ename', { depth: 18 });
+fx.extrude('#broke', { depth: 16, side: '#e5484d' });
+const lens = fx.lens();
 const $ = (s) => document.querySelector(s);
+const show = (s, at) => tl.set(s, { opacity: 1 }, at), hide = (s, at) => tl.set(s, { opacity: 0 }, at);
+const STAIRS = ['#ff7a2f', '#fff8ef', '#0b3d3a'];
+// a class that turns on at `at` and back off when scrubbed before it
+const cls = (sel, at, name) => { const e = $(sel), o = { p: 0 }; tl.fromTo(o, { p: 0 }, { p: 1, duration: 0.001, immediateRender: false, onUpdate() { e.classList.toggle(name, o.p >= 1); } }, at); };
 
-/* ---- the world: platforms on the floor, in floor coordinates (0,0 = the floor's centre) ---- */
-const PL = {
-  p1: { x: -380, y: 620, z: 40 },  p2: { x: 380, y: 250, z: 110 },
-  n1: { x: -470, y: -10, z: 70 },  n2: { x: -430, y: -140, z: 150 }, n3: { x: -390, y: -270, z: 230 },
-  f1: { x: 400, y: -110, z: 50 },  f2: { x: 440, y: -240, z: 120 }, f3: { x: 480, y: -370, z: 190 },
-  p5: { x: -280, y: -640, z: 140 }, toast: { x: 330, y: -700, z: 260 },
-};
-// place each platform by its centre; GSAP owns x/y/z so rising and sinking are plain tweens
-for (const [id, p] of Object.entries(PL)) { const e = $('#' + id); gsap.set(e, { x: 1000 + p.x - e.offsetWidth / 2, y: 1000 + p.y - e.offsetHeight / 2, z: 0 }); }
-// a point inside a platform (an element in it), in world coordinates, at the platform's height
-function at3(id, sel) {
-  const p = PL[id], host = $('#' + id), e = sel ? $(sel) : host;
-  let x = 0, y = 0; for (let n = e; n && n !== host; n = n.offsetParent) { x += n.offsetLeft; y += n.offsetTop; }
-  return { x: p.x - host.offsetWidth / 2 + x + e.offsetWidth / 2, y: p.y - host.offsetHeight / 2 + y + e.offsetHeight / 2, z: p.z };
-}
-
-/* ---- camera: looks at (x, y, h) from `dist`, pitched toward the horizon, turned by yaw ---- */
-const LOGO = { x: 0, y: 0, h: 0, pitch: 0, yaw: 0, dist: -17700 };
-const CAM = { ...LOGO, x: 0 };
-onFrame((t) => {
-  const breathe = Math.sin(t * 0.5) * 18, sway = Math.sin(t * 0.37) * 0.8;
-  $('#cam').style.transform = `translateZ(${CAM.dist + breathe}px) rotateX(${CAM.pitch}deg) rotateZ(${CAM.yaw + sway}deg) translate3d(${-CAM.x}px,${-CAM.y}px,${-CAM.h}px)`;
-});
-const fly = (when, dur, to, ease = 'power2.inOut') => tl.to(CAM, { ...to, duration: dur, ease }, when);
-
-/* ---- the guide: the cursor flies above the floor; its shadow follows on the floor ---- */
-const G = { x: 0, y: 900, z: 260 };
+// the rollout grid: 100 users, lit as the percentage grows
+for (let i = 0; i < 100; i++) $('#grid').insertAdjacentHTML('beforeend', '<i></i>');
+const cells = [...document.querySelectorAll('#grid i')];
+const order = cells.map((_, i) => i).sort((a, b) => ((a * 37) % 100) - ((b * 37) % 100));
+const PCT = { v: 5 };
 onFrame(() => {
-  gsap.set('#guide', { x: 1000 + G.x - 6, y: 1000 + G.y - 6, z: G.z });
-  gsap.set('#gshadow', { x: 1000 + G.x - 20, y: 1000 + G.y + 30, z: 1 });
+  const v = PCT.v, n = Math.round(v);
+  $('#tfill').style.width = v + '%'; $('#knob').style.left = v + '%';
+  order.forEach((c, k) => cells[c].classList.toggle('on', k < n));
 });
-const guide = (when, dur, to, ease = 'power3.inOut') => tl.to(G, { ...to, duration: dur, ease }, when);
-function click(when, target) {
-  tl.fromTo('#guide', { scale: 1 }, { scale: 0.84, duration: 0.09, yoyo: true, repeat: 1, immediateRender: false, transformOrigin: '10% 10%' }, when);
-  tl.fromTo(target, { scale: 1 }, { scale: 0.92, duration: 0.09, yoyo: true, repeat: 1, immediateRender: false }, when);
-  sfx('click', when);
-}
-const rise = (ids, when, { dur = 0.9, stagger = 0.12 } = {}) => ids.forEach((id, i) =>
-  tl.fromTo('#' + id, { z: 0, opacity: 0 }, { z: PL[id].z, opacity: 1, duration: dur, ease: 'power4.out', immediateRender: false }, when + i * stagger));
-const sink = (ids, when, { dur = 1.4, stagger = 0.06 } = {}) => ids.forEach((id, i) =>
-  tl.fromTo('#' + id, { z: PL[id].z, opacity: 1 }, { z: 0, opacity: 0, duration: dur, ease: 'power2.in', immediateRender: false }, when + i * stagger));
+
+// the error graph: calm, a spike after the rollout, flat after the kill
+const pts = (f, x0, x1) => { const p = []; for (let x = x0; x <= x1; x += 12) p.push(`${x === x0 ? 'M' : 'L'}${x} ${f(x).toFixed(1)}`); return p.join(' '); };
+const calm = (x) => 318 - 10 * Math.sin(x * 0.05) - 6 * Math.sin(x * 0.13);
+$('#g1').setAttribute('d', pts(calm, 0, 600));
+$('#g2').setAttribute('d', pts((x) => calm(x) - 250 * Math.min(1, (x - 600) / 70) - 12 * Math.sin(x * 0.2), 600, 840));
+$('#g3').setAttribute('d', pts((x) => 330 - 2 * Math.sin(x * 0.07) - (x < 900 ? 230 * (1 - (x - 840) / 60) : 0), 840, 1228));
 
 reel.start(() => {
-  const field = at3('p1', '#field'), mk = at3('p2', '#mk'), pub = at3('p5', '#publish');
+  /* bars 0-2: a typed question on the teal field */
+  fx.typeline('#hook', 'Shipping on a Friday?', 0.7, D - 0.25, { cps: 16, lead: 0.5 });
 
-  /* 0-2.6 s, symbol first: the lime square spins alone, then its container grows behind it */
-  gsap.set('#container', { scale: 0 });
-  tl.set('#cubes', { opacity: 1 }, 0);
-  tl.fromTo('#floor', { rotationZ: -270, scale: 0.25 }, { rotationZ: 0, scale: 1, duration: 1.7, ease: 'power4.out', immediateRender: false }, 0.1);
-  sfx('whoosh', 0.05, { dur: 0.9 });
-  tl.fromTo('#container', { scale: 0 }, { scale: 1, duration: 1.1, ease: 'power4.out', immediateRender: false }, 1.2);
-  sfx('pop', 1.25);
-  tl.to('#cubes', { opacity: 0, duration: 0.5 }, 2.6);
+  /* bar 2, the drop: speedlines, the kite spins in, the name swings in extruded among cubes */
+  hide('#sH', D); show('#sT', D);
+  fx.burst(D, { color: 'rgba(255,248,239,.95)' });
+  fx.shake(D, { dur: 0.5, amount: 18, rotate: 0.8 });
+  tl.fromTo('#tlogo', { scale: 0.2, rotate: -220, opacity: 0 }, { scale: 1, rotate: 0, opacity: 1, duration: 0.8, ease: 'back.out(1.6)', immediateRender: false }, D);
+  fx.swing('#tname', D + 0.1);
+  fx.pill('#tpill', bar(3));
+  tl.fromTo('#title', { scale: 1 }, { scale: 1.07, duration: 2 * BAR, ease: 'sine.inOut', immediateRender: false }, D);
 
-  /* 2.6-4.6 s, the dive: the camera falls into the lime square and the app's pieces rise to meet it */
-  fly(2.6, 2.1, { x: field.x + 40, y: field.y + 150, h: 40, pitch: 50, yaw: -8, dist: 260 }, 'power3.inOut');
-  sfx('swell', 2.6, { dur: 1.8 });
-  rise(['p1', 'p2', 'n1', 'n2', 'n3', 'f1', 'f2', 'f3', 'p5'], 3.7, { stagger: 0.09 });
-  tl.set('#gshadow', { opacity: 1 }, 4.2);
-  tl.set('#guide', { opacity: 1 }, 4.2);
+  /* bar 4: stairs into the flags list, tilted; the cursor flips new-checkout on */
+  const st = fx.stairs(null, { mid: bar(4), colors: STAIRS });
+  hide('#sT', st.mid); show('#sP1', st.mid);
+  fx.tilt('#w1', st.mid, 3, { ry: 30, rx: 8, z: -260 }, { ry: 4, rx: 2, z: 0 });
+  camera.set({ x: 960, y: 540 }, { zoom: 1 });
+  camera.move(st.mid + 1.2, 1.2, '#rowNC', { zoom: 1.35, ease: 'expo.inOut' });
+  lens.focus(st.mid + 0.8, 0.8, { on: '#rowNC', r: 420, blur: 8 });
+  cursor.place(0, { x: 1500, y: 900 });
+  cursor.show(st.mid + 1.2);
+  cursor.move(st.mid + 1.3, 0.8, '#swNC');
+  const flip = bar(5.5);
+  cursor.click(flip, '#swNC');
+  cls('#swNC', flip + 0.05, 'on');
+  reel.text('#pcNC', flip + 0.05, '5%');
+  fx.burst(flip + 0.05, { x: 1220, y: 560, rays: 28, color: 'rgba(255,122,47,.7)', dur: 0.45 });
+  camera.punch(flip, '#swNC', { zoom: 1.6, dx: -250, dur: 0.3 });
+  caption('#c1', st.mid + 0.6, bar(6.5) - 0.1, { enter: 'rise', exit: 'cut' });
 
-  /* place 1, the title field: the guide lands, the title is typed */
-  guide(4.3, 1.1, { x: field.x - 260, y: field.y + 10, z: 120 });
-  click(5.5, '#field');
-  tl.set('#field', { borderColor: '#17181d' }, 5.55);
-  tl.set('#caret', { opacity: 1 }, 5.55);
-  type('#ttl', 'Faster sync and offline mode', 5.7, { cps: 20, hide: '#ph' });
-  fly(4.7, 3.6, { x: field.x + 120, y: field.y + 110, yaw: -3, dist: 340 }, 'sine.inOut');
-  caption('#c-a', 5.0, 8.3, { enter: 'up', exit: 'down' });
+  /* bar 6.5: dots from the switch into the rollout, tilted the other way; 5% -> 50% -> everyone */
+  const dt = fx.dots(null, { mid: bar(6.5), x: 1220, y: 560, color: '#0b3d3a' });
+  hide('#sP1', dt.mid); show('#sP2', dt.mid);
+  cursor.hide(dt.mid - 0.2);
+  camera.move(dt.mid, 0.001, { x: 960, y: 540 }, { zoom: 1 });
+  lens.focus(dt.mid, 0.001, { blur: 0 });
+  fx.tilt('#w2', dt.mid, 3, { ry: -30, rx: 6, z: -240 }, { ry: -4, rx: 1, z: 0 });
+  const r1 = bar(7.5), r2 = bar(8.5);
+  tl.to(PCT, { v: 50, duration: 0.6, ease: 'expo.out' }, r1);
+  count('#pct', r1, 0.6, 5, 50, { ease: 'expo.out' });
+  tl.to(PCT, { v: 100, duration: 0.6, ease: 'expo.out' }, r2);
+  count('#pct', r2, 0.6, 50, 100, { ease: 'expo.out' });
+  sfx('rise', r1 - 0.1, { up: true }); sfx('rise', r2 - 0.1, { up: true });
+  camera.punch(r1, '#pct', { zoom: 1.2, dur: 0.3 });
+  camera.punch(r2, "#grid", { zoom: 1.14, dur: 0.3 });
+  caption('#c2', dt.mid + 0.4, bar(9) - 0.1, { enter: 'left', exit: 'cut' });
 
-  /* the guide flies ahead to the summary; the camera follows it */
-  guide(8.3, 1.3, { x: mk.x - 120, y: mk.y + 40, z: 200 });
-  fly(8.4, 1.6, { x: mk.x - 60, y: mk.y + 140, h: 110, pitch: 44, yaw: 10, dist: 380 });
-  stream('#sum', 10.0, 1.4);
-  marker('#mk', 11.8, { dur: 0.5 });
-  fly(10.0, 3.4, { x: mk.x + 40, y: mk.y + 120, yaw: 14, dist: 470 }, 'sine.inOut');
-  caption('#c-b', 10.2, 13.3, { enter: 'left', exit: 'left' });
+  /* bar 9: burst into the claim: Something broke? */
+  const K = bar(9);
+  fx.burst(K, { bg: '#e5484d', color: 'rgba(255,248,239,.9)' });
+  hide('#sP2', K); show('#sB', K);
+  camera.move(K, 0.001, { x: 960, y: 540 }, { zoom: 1 });
+  fx.swing('#broke', K + 0.05, { ry: 50 });
+  fx.shake(K + beat(2), { dur: 0.35, amount: 12 });
 
-  /* fly-through: low between the NEW and FIXED lists, the cards passing at their own heights */
-  guide(13.3, 2.2, { x: 0, y: -330, z: 300 });
-  fly(13.4, 2.4, { x: 0, y: -40, h: 90, pitch: 62, yaw: 0, dist: 120 }, 'power2.inOut');
-  // the lists light up as the camera passes
-  ['n1', 'f1', 'n2', 'f2', 'n3', 'f3'].forEach((id, i) => tl.fromTo(`#${id} .tag`, { scale: 1 }, { scale: 1.25, duration: 0.18, yoyo: true, repeat: 1, ease: 'power2.out', immediateRender: false }, 15.9 + i * 0.32));
-  fly(15.8, 4.4, { y: -230, h: 160, pitch: 46, yaw: -10, dist: 40 }, 'sine.inOut');
-  caption('#c-c', 16.2, 19.9, { enter: 'right', exit: 'up' });
+  /* bar 10: whip to the errors: the spike, the kill switch on the bar line, the line drops flat */
+  const E = bar(10);
+  fx.whip(null, { mid: E, dir: 'left' });
+  hide('#sB', E); show('#sP3', E);
+  fx.tilt('#w3', E, 2, { ry: 22, rx: 6, z: -200 }, { ry: 3, rx: 1, z: 0 });
+  draw('#g1', E - 0.02, 0.01);
+  draw('#g2', E + 0.1, 0.5);
+  count('#errn', E + 0.1, 0.5, 3, 412);
+  lens.focus(E + 0.2, 0.6, { on: '#kill', r: 300, blur: 8 });
+  cursor.place(E, { x: 1500, y: 700 });
+  cursor.show(E + 0.2);
+  cursor.move(E + 0.25, 0.6, '#kill');
+  const KS = bar(10.5);
+  cursor.click(KS, '#kill');
+  cls('#kill', KS + 0.05, 'done');
+  tl.set('#kA', { display: 'none' }, KS + 0.05); tl.set('#kB', { display: 'inline' }, KS + 0.05);
+  draw('#g3', KS + 0.1, 0.6);
+  count('#errn', KS + 0.1, 0.5, 412, 0);
+  cls('#status', KS + 0.1, 'ok');
+  reel.text('#status', KS + 0.1, 'errors / min · back to normal in 0.4 s');
+  lens.focus(KS + 0.2, 0.6, { on: '#graph', r: 760, blur: 6 });
+  camera.punch(KS, '#kill', { zoom: 1.3, dx: -200, dy: 60, dur: 0.3 });
+  camera.move(KS + 0.4, 0.6, { x: 960, y: 560 }, { zoom: 1.05, ease: 'expo.inOut' });
+  caption('#c3', E + 0.3, bar(11) - 0.1, { enter: 'words', exit: 'cut' });
 
-  /* place 4, Publish: the guide lands and clicks on the bar; the toast rises as a new platform */
-  guide(20.0, 1.6, { x: pub.x + 50, y: pub.y + 30, z: 220 });
-  fly(20.1, 1.8, { x: pub.x + 120, y: pub.y + 230, h: 140, pitch: 48, yaw: 6, dist: 380 });
-  click(24.0, '#publish');
-  tl.set('#pubA', { display: 'none' }, 24.08);
-  tl.set('#pubB', { display: 'inline' }, 24.08);
-  rise(['toast'], 24.3, { dur: 1.0 });
-  sfx('rise', 24.4, { up: true });
-  fly(24.3, 2.4, { x: PL.toast.x - 160, y: PL.toast.y + 60, h: 260, pitch: 40, yaw: 10, dist: 200 }, 'power3.inOut');
-  caption('#c-d', 21.6, 26.4, { enter: 'words', exit: 'up' });
-  tl.to('#guide', { opacity: 0, duration: 0.4 }, 26.4);
-  tl.to('#gshadow', { opacity: 0, duration: 0.4 }, 26.4);
-
-  /* the closer: the camera pulls back; the pieces sink into the floor; the world was the logo */
-  sink(['toast', 'p5', 'f3', 'n3', 'f2', 'n2', 'f1', 'n1', 'p2', 'p1'], 27.2);
-  fly(27.0, 4.2, { ...LOGO, x: 3600 }, 'power3.inOut');
-  sfx('whoosh', 27.1, { dur: 1.6 });
-  tl.to('#cubes', { opacity: 1, duration: 0.8 }, 30.4);
-  caption('#endname', 31.0, null, { enter: 'left' });
-  fx.pill('#endsm', 31.8);
-  fly(31.2, END - 31.2, { dist: -16900 }, 'sine.out');
-  sfx('chime', 31.0);
+  /* bar 11: dots from the kill switch into the name among cubes; the command opens in a pill */
+  const dt2 = fx.dots(null, { mid: bar(11), x: 1460, y: 260, color: '#ff7a2f' });
+  hide('#sP3', dt2.mid); show('#sE', dt2.mid);
+  cursor.hide(dt2.mid - 0.2);
+  lens.focus(dt2.mid, 0.001, { blur: 0 });
+  camera.move(dt2.mid, 0.001, { x: 960, y: 540 }, { zoom: 1 });
+  tl.fromTo('#elogo', { scale: 0.2, rotate: 200, opacity: 0 }, { scale: 1, rotate: 0, opacity: 1, duration: 0.8, ease: 'back.out(1.6)', immediateRender: false }, dt2.mid);
+  fx.swing('#ename', dt2.mid + 0.1, { ry: 55 });
+  fx.pill('#ecmd', bar(12));
+  tl.fromTo('#endc', { scale: 1 }, { scale: 1.05, duration: END - dt2.mid, ease: 'sine.out', immediateRender: false }, dt2.mid);
+  sfx('chime', dt2.mid + 0.2);
 });
 </script>
 </body>

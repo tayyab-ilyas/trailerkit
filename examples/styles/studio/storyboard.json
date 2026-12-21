@@ -1,126 +1,98 @@
 {
   "style": "studio",
   "product": {
-    "name": "Patchpost",
-    "promise": "Release notes from your commits",
-    "audience": "Maintainers who ship often and hate writing changelogs",
-    "surface": "cli",
+    "name": "Kitebase",
+    "promise": "Feature flags for small teams",
+    "audience": "Small product teams who deploy often",
+    "surface": "web app",
     "evidence": [
-      "Fictional product, the same one as examples/starter, used to compare the styles"
+      "Fictional product made for this style sample; every number is sample data"
     ]
   },
   "brand": {
-    "ink": "#17181d",
-    "paper": "#0b0c12",
-    "accent": "#c6f36b",
-    "second": "#1f45e0",
-    "display": "Inter",
-    "ui": "Inter",
-    "mono": "JetBrains Mono",
-    "logo": "dark rounded square with a lime square inside"
+    "ink": "#10201e",
+    "paper": "#06211f",
+    "accent": "#ff7a2f",
+    "second": "#0b3d3a",
+    "display": "Archivo",
+    "ui": "Manrope",
+    "mono": "Fira Code",
+    "logo": "dark rounded square holding a tangerine kite"
   },
   "format": {
     "width": 1920,
     "height": 1080,
-    "duration": 34
+    "duration": 27
   },
   "music": {
     "mode": "generate",
     "bpm": 120,
-    "key": "A",
-    "style": "garage: build under the symbol and the dive, drive from 4 s, resolve at 28 s under the pull-back"
+    "key": "D",
+    "genre": "garage",
+    "drop": 4,
+    "style": "garage: build under the typed question, the drop on bar 2 with the title, drive through the product, resolve at 22 s on the name (one bar = 2 s)"
   },
+  "concept": "product tour between claims: type scenes on a teal halftone field alternate with the dashboard tilted in 3D; stairs, dots, burst and a whip carry every change on a bar line",
   "beats": [
     {
       "at": 0,
-      "end": 2.6,
+      "end": 4,
       "role": "hook",
       "mood": "build",
-      "shows": "symbol first: the lime square spins alone on the blue halftone among cubes; the dark container grows behind it: Patchpost's logo"
+      "caption": "Shipping on a Friday?",
+      "shows": "a typed question on the teal halftone field"
     },
     {
-      "at": 2.6,
-      "end": 4.6,
-      "role": "moment",
-      "mood": "build",
-      "shows": "the camera dives into the lime square, which becomes the floor; the app's pieces rise from it as platforms",
-      "camera": "top-down to 50° pitch, 2.1 s"
-    },
-    {
-      "at": 4.6,
-      "end": 8.4,
+      "at": 4,
+      "end": 8,
       "role": "moment",
       "mood": "drive",
-      "caption": "It starts from your commits",
-      "shows": "the cursor flies in and clicks the title field; the title is typed",
-      "camera": "follows the cursor to the title field, close at the platform's edge"
+      "shows": "the drop: speedlines and a shake; the kite spins in and KITEBASE swings in extruded among cubes; the promise opens in a tangerine pill",
+      "camera": "locked on the title, a slow push"
     },
     {
-      "at": 8.4,
-      "end": 10,
+      "at": 8,
+      "end": 13,
       "role": "moment",
       "mood": "drive",
-      "shows": "the cursor flies ahead to the summary platform and the camera follows it",
-      "camera": "tracks behind the cursor to the summary platform"
+      "caption": "Flip it on, no deploy",
+      "shows": "stairs into the flags list, tilted 30° and settling; the cursor flips new-checkout on the bar line with a small burst",
+      "camera": "closes in on the new-checkout row, lens on it, a punch on the click"
     },
     {
-      "at": 10,
-      "end": 13.4,
+      "at": 13,
+      "end": 18,
       "role": "proof",
       "mood": "drive",
-      "caption": "Says what changed",
-      "shows": "the summary streams in; the lime marker lands on 'twice as fast'",
-      "camera": "close on the summary, eases back as the marker lands"
+      "caption": "5% first, then everyone",
+      "shows": "dots from the switch into the rollout, tilted the other way; 5% jumps to 50% and to 100%, the grid of users lighting up",
+      "camera": "a punch on each jump"
     },
     {
-      "at": 13.4,
-      "end": 16,
-      "role": "moment",
-      "mood": "drive",
-      "shows": "fly-through, low between the NEW and FIXED cards, each at its own height (parallax)",
-      "camera": "low dolly between the NEW and FIXED cards"
-    },
-    {
-      "at": 16,
+      "at": 18,
       "end": 20,
       "role": "moment",
       "mood": "drive",
-      "caption": "Sorted into features and fixes",
-      "shows": "the camera rises over the lists; the tags light up in turn",
-      "camera": "cranes up over the lists"
+      "caption": "Something broke?",
+      "shows": "a red burst; SOMETHING BROKE? swings in, extruded in red",
+      "camera": "locked; a shake on the third beat"
     },
     {
       "at": 20,
-      "end": 24,
-      "role": "moment",
+      "end": 22,
+      "role": "proof",
       "mood": "drive",
-      "caption": "One click to ship",
-      "shows": "the cursor flies to the Publish platform and clicks on the bar line",
-      "camera": "follows the cursor to Publish, closes in for the click"
+      "caption": "Off in one click",
+      "shows": "whip to the error graph: the spike to 412 a minute; the kill switch clicked on the bar line, the line drops flat, back to normal in 0.4 s",
+      "camera": "lens on the kill switch, a punch on the click, then the graph"
     },
     {
-      "at": 24,
+      "at": 22,
       "end": 27,
-      "role": "moment",
-      "mood": "drive",
-      "shows": "Published; the toast rises as a new platform and the camera lifts with it",
-      "camera": "lifts with the toast platform"
-    },
-    {
-      "at": 27,
-      "end": 30.5,
       "role": "end",
       "mood": "resolve",
-      "shows": "the camera pulls back; the platforms sink into the floor; the world was the logo all along"
-    },
-    {
-      "at": 30.5,
-      "end": 34,
-      "role": "end",
-      "mood": "resolve",
-      "caption": "Patchpost",
-      "shows": "the name beside the logo, npx patchpost in a lime pill, cubes return"
+      "caption": "Kitebase",
+      "shows": "dots from the kill switch into the name among cubes; npm i kitebase opens in a pill"
     }
-  ],
-  "concept": "journey inside the UI (bang-motion 5): one 3D world on the logo's lime square; the app's pieces are platforms at different heights, the cursor is the guide, the camera flies between them"
+  ]
 }

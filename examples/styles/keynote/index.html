@@ -3,264 +3,215 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Patchpost launch video, keynote style (trailerkit)</title>
+<title>Palettro launch video, keynote style (trailerkit)</title>
 <!--
-  The starter's fictional product, Patchpost, in the keynote style: a product macro film.
-  Dark, then one light, then the world: the Patchpost window is a lit object seen one detail at a
-  time (commit count, title, summary, sorted changes, Publish) with rack focus, a slow turn and a
-  light that wanders over it. It is seen whole only near the end; then it turns edge-on into light
-  and the wordmark shrinks out of blur.
-  Render: node bin/trailerkit.mjs render examples/styles/keynote/index.html --out out/styles/keynote.mp4
+  A made-up colour app, Palettro, in the keynote style: a product macro film. Out of the dark comes
+  one warm light, then a photo; an eyedropper takes five colours from it one at a time, they get
+  names, and one slow click on Apply pours them into a website. The whole window is seen only near
+  the end.
+    fingerprint: one feature, one detail at a time · 5 shots · a light / the photo sampled / the
+                 palette named / Apply / the whole window · opens on one point of light ·
+                 closes on the wordmark with five dots under it
+  A lens (fx.lens) keeps the detail the shot is about sharp. The score's drop lands on the Apply
+  click, with a light leak; the low cinematic hits carry it to the end.
+  Palette: Palettro's warm black (#0c0a09) and the five colours it finds (#e07a5f, #f2cc8f,
+  #81b29a, #3d405b, #f4f1de). Wordmark: Instrument Serif, the brand's; the UI keeps Inter.
+  Render: node bin/trailerkit.mjs render examples/styles/keynote/index.html --out out/styles/keynote.mp4 --motion-blur 4
 -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Instrument+Sans:wght@500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../../../runtime/trailerkit.css">
+<link rel="stylesheet" href="../../../runtime/fx.css">
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
 <script src="../../../runtime/trailerkit.js"></script>
+<script src="../../../runtime/fx.js"></script>
 <style>
-/* palette: Patchpost's lime (#c6f36b) and ink (#17181d) from its logo; the stage is a near-black
-   derived from the ink, cooled. Display face: Instrument Sans (sibling of Patchpost's Instrument
-   Serif wordmark face); the product UI keeps Inter. */
-.tk-stage{--tk-ink:#f2f1ec;--tk-paper:#06070a;--tk-accent:#c6f36b;--tk-mark:rgba(198,243,107,.8);
-  --tk-sans:"Inter",system-ui,sans-serif;--tk-display:"Instrument Sans","Inter",system-ui,sans-serif;background:#06070a}
+.tk-stage{--tk-ink:#f4efe6;--tk-paper:#0c0a09;--tk-accent:#e07a5f;--tk-glow-1:rgba(224,122,95,.16);--tk-glow-2:rgba(242,204,143,.10);
+  --tk-sans:"Inter",system-ui,sans-serif;--tk-display:"Instrument Serif",Georgia,serif;--tk-mono:"JetBrains Mono",ui-monospace,monospace;background:#0c0a09}
+.tk-stage .tk-caption{font-family:"Instrument Serif",Georgia,serif;font-weight:400;letter-spacing:-.01em;color:#f4efe6}
+.tk-stage .tk-caption em{font-style:italic;color:#f2cc8f}
+#point{position:absolute;left:960px;top:540px;width:520px;height:520px;margin:-260px 0 0 -260px;border-radius:50%;
+  background:radial-gradient(circle,rgba(242,204,143,.95) 0%,rgba(224,122,95,.55) 22%,rgba(224,122,95,.12) 48%,transparent 70%);opacity:0}
 
-/* surface, back to front: base gradient, a wandering spotlight, a soft light sweep per segment
-   (behind the object), vignette, live grain on top of everything */
-#base{position:absolute;inset:0;background:linear-gradient(180deg,#0b0d12 0%,#06070a 55%,#0a0b0f 100%)}
-#spot{position:absolute;inset:-10%;pointer-events:none;opacity:0;
-  background:radial-gradient(42% 46% at var(--sx,50%) var(--sy,40%),rgba(150,160,195,.30),rgba(60,66,90,.10) 50%,transparent 72%)}
-#bgsweep{position:absolute;top:-30%;left:0;width:900px;height:160%;pointer-events:none;opacity:0;transform:rotate(14deg);
-  background:linear-gradient(90deg,transparent,rgba(198,243,107,.07) 40%,rgba(230,236,255,.10) 50%,transparent)}
-#vig{position:absolute;inset:0;pointer-events:none;z-index:1;background:radial-gradient(ellipse 72% 68% at 50% 48%,transparent 48%,rgba(2,3,5,.86) 100%)}
-#grain{position:absolute;inset:-60px;pointer-events:none;z-index:70;filter:url(#grainf);opacity:.16;mix-blend-mode:overlay}
-/* opener: one point of light */
-#point{position:absolute;left:930px;top:510px;width:60px;height:60px;border-radius:50%;opacity:0;z-index:2;pointer-events:none;
-  background:radial-gradient(circle,rgba(255,255,245,1),rgba(198,243,107,.55) 35%,transparent 70%)}
-/* the light that passes over the lens once, as a transition */
-#lens{position:absolute;top:-40%;left:0;width:1100px;height:180%;opacity:0;z-index:5;pointer-events:none;mix-blend-mode:screen;transform:rotate(18deg);
-  background:linear-gradient(90deg,transparent,rgba(240,245,255,.20) 35%,rgba(255,255,255,.55) 50%,rgba(198,243,107,.18) 62%,transparent)}
-/* the window turning edge-on leaves a line of light */
-#streak{position:absolute;left:955px;top:120px;width:10px;height:840px;opacity:0;z-index:4;border-radius:5px;
-  background:linear-gradient(180deg,transparent,rgba(255,255,255,.95) 30%,rgba(198,243,107,.9) 70%,transparent);box-shadow:0 0 60px 18px rgba(198,243,107,.35)}
+/* the app */
+#win{position:absolute;left:260px;top:150px;width:1400px;height:780px;border-radius:26px;background:#161311;
+  box-shadow:0 0 0 1px rgba(255,240,220,.08),0 80px 160px rgba(0,0,0,.6);font-family:var(--tk-sans);color:#efe7da;overflow:hidden}
+.bar{position:absolute;left:0;right:0;top:0;height:60px;display:flex;align-items:center;gap:14px;padding:0 26px;border-bottom:1px solid rgba(255,240,220,.07)}
+.bar i{width:12px;height:12px;border-radius:50%;background:#3a332e}
+.bar b{margin-left:14px;font:400 30px "Instrument Serif",serif;letter-spacing:-.01em}
+.bar span{margin-left:auto;font-size:16px;color:#8f8478}
+/* the photo: a doorway in the sun, drawn in CSS */
+#photo{position:absolute;left:40px;top:80px;width:800px;height:520px;border-radius:16px;overflow:hidden;background:linear-gradient(180deg,#f7f3e3,#ece4c8)}
+#photo > div{position:absolute}
+.wallsh{left:0;top:0;width:800px;height:520px;background:linear-gradient(115deg,transparent 52%,rgba(61,64,91,.22) 52.2%)}
+.arch{left:300px;top:110px;width:260px;height:410px;border-radius:130px 130px 0 0;background:#e07a5f}
+.door{left:330px;top:160px;width:200px;height:360px;border-radius:100px 100px 0 0;background:linear-gradient(180deg,#3d405b,#2c2f45)}
+.step{left:0;top:470px;width:800px;height:50px;background:repeating-linear-gradient(90deg,#f2cc8f 0 66px,#e9bd7a 66px 70px)}
+.pot{left:610px;top:360px;width:130px;height:120px;border-radius:8px 8px 40px 40px;background:linear-gradient(90deg,#f2cc8f,#e2b56f)}
+.leaf{border-radius:50% 50% 50% 0;background:#81b29a}
+.l1{left:600px;top:250px;width:90px;height:120px;transform:rotate(-30deg)}.l2{left:650px;top:220px;width:80px;height:140px;transform:rotate(10deg);background:#6fa088}
+.l3{left:690px;top:270px;width:80px;height:100px;transform:rotate(40deg)}
+.lamp{left:110px;top:60px;width:70px;height:70px;border-radius:50%;background:#f2cc8f;box-shadow:0 0 60px 20px rgba(242,204,143,.5)}
+.grainp{inset:0;background-image:radial-gradient(rgba(0,0,0,.06) 1px,transparent 1.2px);background-size:5px 5px;mix-blend-mode:multiply}
+/* the eyedropper */
+#loupe{position:absolute;left:0;top:0;width:92px;height:92px;margin:-46px 0 0 -46px;border-radius:50%;border:6px solid #fff;box-shadow:0 10px 30px rgba(0,0,0,.45),inset 0 0 0 2px rgba(0,0,0,.15);opacity:0;z-index:5}
+#loupe::after{content:"";position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.4)}
+/* the palette */
+#pal{position:absolute;left:40px;top:626px;width:800px;height:130px;display:flex;gap:12px}
+.slot{flex:1;position:relative}
+.slot .sw{height:70px;border-radius:12px;border:1.5px dashed rgba(255,240,220,.18);position:relative;overflow:hidden}
+.slot .sw i{position:absolute;inset:0;transform:scale(0);border-radius:12px}
+.slot .nm{margin-top:10px;font:600 19px var(--tk-sans);color:#efe7da;height:24px}
+.slot .hx{font:500 15px var(--tk-mono);color:#8f8478;height:20px}
+.fly{position:absolute;left:0;top:0;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;border:3px solid #fff;opacity:0;z-index:6}
+/* the site it is applied to */
+#site{position:absolute;left:880px;top:80px;width:480px;height:520px;border-radius:16px;overflow:hidden}
+.pg{position:absolute;inset:0;padding:22px;box-sizing:border-box;font-family:var(--tk-sans)}
+.pg .nv{display:flex;align-items:center;gap:10px;font:400 26px "Instrument Serif",serif}
+.pg .nv i{margin-left:auto;width:70px;height:10px;border-radius:5px}
+.pg .hero{margin-top:22px;height:200px;border-radius:12px;position:relative;overflow:hidden}
+.pg .hero b{position:absolute;left:24px;bottom:22px;font:400 48px/1 "Instrument Serif",serif}
+.pg .sub{margin-top:18px;height:12px;border-radius:6px;width:80%}
+.pg .sub2{margin-top:10px;height:12px;border-radius:6px;width:60%}
+.pg .btn{display:inline-block;margin-top:20px;padding:12px 22px;border-radius:999px;font:600 16px var(--tk-sans)}
+.pg .cards{display:flex;gap:12px;margin-top:22px}.pg .cards i{flex:1;height:60px;border-radius:10px}
+#pgA{background:#2a2522;color:#a09488}#pgA .nv i,#pgA .sub,#pgA .sub2,#pgA .cards i{background:#3a332e}#pgA .hero{background:#3a332e}#pgA .btn{background:#4a423c;color:#a09488}
+#pgB{background:#f4f1de;color:#3d405b}#pgB .nv i{background:#81b29a}#pgB .hero{background:linear-gradient(135deg,#e07a5f,#f2cc8f)}#pgB .hero b{color:#f4f1de}
+#pgB .sub,#pgB .sub2{background:#e3ddc4}#pgB .btn{background:#3d405b;color:#f4f1de}#pgB .cards i:nth-child(1){background:#81b29a}#pgB .cards i:nth-child(2){background:#f2cc8f}#pgB .cards i:nth-child(3){background:#e07a5f}
+#apply{position:absolute;left:880px;top:640px;width:480px;height:76px;border-radius:16px;background:#efe7da;color:#161311;display:grid;place-items:center;font:600 24px var(--tk-sans)}
+#apply.done{background:#81b29a;color:#0c0a09}
 
-/* lines: sentence case, no full stops, white with a soft drop shadow (no glow) */
-.tk-caption{z-index:6;color:#f2f1ec;font-weight:500;text-shadow:0 4px 28px rgba(0,0,0,.55)}
-#c1{left:80px;top:500px}
-#c2{left:300px;top:140px}
-#c3{left:70px;top:720px}
-#c4{left:1236px;top:470px}
-#c6{left:50%;top:880px;transform:translateX(-50%)}
-
-/* the product, lit: rim light, a long shadow into the dark, a sheen on its glass */
-#site{left:190px;top:110px;width:1540px;height:860px;border-radius:26px;
-  box-shadow:0 0 0 1px rgba(255,255,255,.22),0 -2px 40px rgba(170,190,255,.10),0 0 140px rgba(140,160,255,.10),0 110px 220px rgba(0,0,0,.92)}
-#sheen{position:absolute;inset:0;z-index:30;pointer-events:none;
-  background:linear-gradient(105deg,transparent 36%,rgba(255,255,255,.22) 47%,rgba(255,255,255,.06) 54%,transparent 64%)}
-#rim{position:absolute;inset:0;z-index:31;pointer-events:none;border-radius:26px;box-shadow:inset 0 1px 0 rgba(255,255,255,.9),inset 1px 0 0 rgba(255,255,255,.35)}
-#flood{position:absolute;left:0;top:0;width:200px;height:200px;margin:-100px 0 0 -100px;border-radius:50%;z-index:29;pointer-events:none;opacity:0;
-  background:radial-gradient(circle,rgba(198,243,107,.85),rgba(198,243,107,.35) 35%,transparent 70%);mix-blend-mode:multiply}
-
-/* Patchpost's own UI, as in examples/starter */
-.pg{padding:44px 72px;font:22px/1.5 var(--tk-sans);color:#26272d}
-.pg .top-row{display:flex;align-items:center;gap:14px;font:600 24px var(--tk-sans)}
-.logo{width:36px;height:36px;border-radius:10px;background:#17181d;display:grid;place-items:center}
-.logo i{width:16px;height:16px;border-radius:4px;background:var(--tk-accent)}
-.pg .pill{margin-left:12px;font:500 16px var(--tk-sans);color:#6b6c73;background:#efeee9;border-radius:999px;padding:5px 14px}
-.pg .btn{margin-left:auto;background:#17181d;color:#fff;border-radius:12px;padding:12px 26px;font:600 20px var(--tk-sans);position:relative}
-.pg .btn .glow{position:absolute;inset:-6px;border-radius:16px;box-shadow:0 0 0 3px var(--tk-accent),0 0 34px rgba(198,243,107,.8);opacity:0}
-.pg .field{margin:36px 0 8px;height:72px;border:2px solid #17181d;border-radius:14px;display:flex;align-items:center;padding:0 22px;font:600 34px var(--tk-sans)}
-.pg .caret{display:inline-block;width:3px;height:38px;background:#17181d;margin-left:4px}
-.pg .meta{color:#7a7b82;font-size:18px;margin-bottom:26px;display:inline-block}
-.pg .meta b{color:#26272d}
-.pg .sum{font-size:24px;line-height:1.55;max-width:1250px;margin-bottom:28px;min-height:76px}
-.pg .cols{display:flex;gap:28px}
-.pg .col{flex:1;border:1px solid #e6e5df;border-radius:16px;padding:20px 24px}
-.pg .col h4{font:700 15px var(--tk-sans);letter-spacing:.08em;text-transform:uppercase;color:#7a7b82;margin:0 0 12px}
-.pg .col p{margin:0 0 10px;font-size:21px}
-.tag{display:inline-block;font:600 14px var(--tk-sans);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px}
-.tag.n{background:#e9f8cf;color:#3f6212}.tag.f{background:#e8eefc;color:#1e3a8a}
-
-/* closer: the wordmark shrinks out of blur inside faint concentric rings; the tagline arrives word by word */
-#end{position:absolute;inset:0;z-index:8;visibility:hidden;color:#f2f1ec;font-family:var(--tk-display)}
-#end .ring{position:absolute;left:50%;top:46%;border-radius:50%;border:1px solid rgba(198,243,107,.12);transform:translate(-50%,-50%)}
-#wm{position:absolute;left:50%;top:400px;display:flex;align-items:center;gap:34px;transform:translateX(-50%);white-space:nowrap}
-#wm .logo{width:118px;height:118px;border-radius:32px;box-shadow:0 0 0 1px rgba(255,255,255,.18),0 0 90px rgba(198,243,107,.28)}
-#wm .logo i{width:52px;height:52px;border-radius:14px}
-#wm .name{font:600 168px/1 var(--tk-display);letter-spacing:-.04em}
-#tag,#npx{position:absolute;left:0;right:0;top:640px;text-align:center;font:500 56px var(--tk-display);letter-spacing:-.02em;color:#a9aab0}
-#tag span{display:inline-block;margin:0 .14em;opacity:0}
-#npx{font:500 50px "JetBrains Mono",ui-monospace,monospace;color:#c6f36b;opacity:0}
+#c1{left:0;right:0;top:470px;text-align:center}
+#c2{left:0;right:0;top:820px;text-align:center}
+#c3{left:1430px;top:440px;width:420px;white-space:normal;line-height:1.02}
+/* the end card */
+#end{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;visibility:hidden;z-index:60}
+#wm{font:400 250px/1 "Instrument Serif",serif;letter-spacing:-.03em;color:#f4efe6}
+#dots{display:flex;gap:22px;margin-top:26px}#dots i{width:40px;height:40px;border-radius:50%;box-shadow:0 0 0 2px rgba(255,240,220,.18)}
+#tag{margin-top:40px;font:400 54px "Instrument Serif",serif;font-style:italic;color:#d9cdb9}
 </style>
 </head>
 <body>
-<svg width="0" height="0" style="position:absolute"><filter id="grainf" x="0" y="0" width="100%" height="100%">
-  <feTurbulence type="fractalNoise" baseFrequency=".8" numOctaves="3" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter></svg>
-<div class="tk-stage dark">
-  <div id="base"></div><div id="spot"></div><div id="bgsweep"></div>
+<div class="tk-stage">
   <div class="tk-world">
-    <div class="tk-browser" id="site" data-url="patchpost.example/acme-app/releases/new">
-      <div class="pg">
-        <div class="top-row"><span class="logo"><i></i></span>Patchpost<span class="pill">Draft</span><span class="btn" id="publish"><i class="glow" id="glow"></i><span id="pubA">Publish</span><span id="pubB" style="display:none">Published ✓</span></span></div>
-        <div class="field" id="field"><span id="ttl"><span class="tw">Faster</span> <span class="tw">sync</span> <span class="tw">and</span> <span class="tw">offline</span> <span class="tw">mode</span></span><i class="caret" id="caret"></i></div>
-        <div class="meta" id="meta"><b>v2.4.0</b> · <span id="ncommits">0</span> commits since v2.3.0 · 3 features, 5 fixes</div>
-        <div class="sum" id="sum">This release makes sync <span class="tk-marker" id="mk">twice as fast</span> and keeps your work safe when you go offline. Conflicts now resolve on their own in most cases.</div>
-        <div class="cols">
-          <div class="col" id="colnew"><h4>New</h4><p class="it n"><span class="tag n">sync</span>Offline mode with automatic catch-up</p><p class="it n"><span class="tag n">sync</span>Delta uploads, 2× faster on large projects</p><p class="it n"><span class="tag n">ui</span>Keyboard shortcuts for every panel</p></div>
-          <div class="col" id="colfix"><h4>Fixed</h4><p class="it f"><span class="tag f">sync</span>Duplicate files after a reconnect</p><p class="it f"><span class="tag f">auth</span>Session expiring during uploads</p><p class="it f"><span class="tag f">ui</span>3 more small fixes</p></div>
-        </div>
+    <div id="point"></div>
+    <div id="win">
+      <div class="bar"><i></i><i></i><i></i><b>Palettro</b><span>doorway.jpg · 4032 × 3024</span></div>
+      <div id="photo">
+        <div class="lamp"></div><div class="arch"></div><div class="door"></div>
+        <div class="leaf l1"></div><div class="leaf l2"></div><div class="leaf l3"></div><div class="pot"></div>
+        <div class="step"></div><div class="wallsh"></div><div class="grainp"></div>
+        <div id="loupe"></div>
       </div>
-      <div id="flood"></div><div id="sheen"></div><div id="rim"></div>
+      <div id="pal"></div>
+      <div id="site">
+        <div class="pg" id="pgA"><div class="nv">Casa Lume<i></i></div><div class="hero"><b>Rooms by the sea</b></div><div class="sub"></div><div class="sub2"></div><span class="btn">Book a stay</span><div class="cards"><i></i><i></i><i></i></div></div>
+        <div class="pg" id="pgB"><div class="nv">Casa Lume<i></i></div><div class="hero"><b>Rooms by the sea</b></div><div class="sub"></div><div class="sub2"></div><span class="btn">Book a stay</span><div class="cards"><i></i><i></i><i></i></div></div>
+      </div>
+      <div id="apply"><span id="apA">Apply to site</span><span id="apB" style="display:none">Applied ✓</span></div>
     </div>
   </div>
-  <div id="vig"></div><div id="point"></div><div id="streak"></div><div id="lens"></div>
-
   <div class="tk-hud">
-    <div class="tk-caption" id="c1"><span class="txt">Every commit, read</span></div>
-    <div class="tk-caption lg" id="c2"><span class="txt">A title that fits</span></div>
-    <div class="tk-caption sm" id="c3"><span class="txt">Written in plain words</span></div>
-    <div class="tk-caption" id="c4"><span class="txt">Sorted by kind</span></div>
-    <div class="tk-caption lg" id="c6"><span class="txt">From commits to changelog</span></div>
-    <div id="end">
-      <i class="ring" style="width:760px;height:760px"></i><i class="ring" style="width:1120px;height:1120px"></i><i class="ring" style="width:1500px;height:1500px"></i>
-      <div id="wm"><span class="logo"><i></i></span><span class="name">Patchpost</span></div>
-      <div id="tag"><span>Release</span><span>notes</span><span>from</span><span>your</span><span>commits</span></div>
-      <div id="npx">npx patchpost</div>
-    </div>
+    <div class="tk-caption xl" id="c1"><span class="txt">Every photo has <em>a palette</em></span></div>
+    <div class="tk-caption lg" id="c2"><span class="txt">Five colours, <em>named</em></span></div>
+    <div class="tk-caption lg" id="c3"><span class="txt">Your site, in <em>its colours</em></span></div>
+    <div id="end"><div id="wm">Palettro</div><div id="dots"></div><div id="tag">Colour, picked from anything</div></div>
   </div>
-  <div id="grain"></div>
 </div>
 
 <script>
-// style 'keynote': captions rise/fade by default, expo camera, effects at 55%, the 'cinematic' score
-const END = 26.6;
-const reel = Trailerkit.create({ style: 'keynote', duration: 33,
-  score: { bpm: 72, key: 'F', sections: [{ at: 0, mood: 'air' }, { at: END, mood: 'resolve' }] } });
-const { tl, sfx, camera, cursor, caption, press, marker, stream, count, rect, onFrame } = reel;
-const clamp01 = (v) => Math.min(1, Math.max(0, v));
-const sine = gsap.parseEase('sine.inOut'), p2 = gsap.parseEase('power2.inOut'), p3i = gsap.parseEase('power3.in');
+// 72 bpm: a beat is 0.83 s, a bar 3.33 s. The drop is the Apply click on bar 6.
+const BPM = 72, B = 60 / BPM, BAR = 4 * B, END = 32, CLICK = 6 * BAR, OUT = 27;
+const reel = Trailerkit.create({ style: 'keynote', duration: END,
+  score: { bpm: BPM, key: 'D', drop: CLICK, sections: [{ at: 0, mood: 'air' }, { at: CLICK, mood: 'drive' }, { at: OUT, mood: 'resolve' }] } });
+const fx = TrailerkitFX.install(reel);
+const lens = fx.lens();
+const { tl, sfx, camera, cursor, caption, type, appear, press, onFrame } = reel;
+reel.backdrop();
+const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)];
+const cls = (sel, at, name) => { const e = $(sel), o = { p: 0 }; tl.fromTo(o, { p: 0 }, { p: 1, duration: 0.001, immediateRender: false, onUpdate() { e.classList.toggle(name, o.p >= 1); } }, at); };
 
-// The window's pose is a pure function of t (so the camera can aim at any detail at any time):
-// a slow turn toward camera for the whole film, a swing as the shot moves to Publish, and the
-// turn edge-on that ends it.
-function poseAt(t) {
-  let ry = -17 + 11 * sine(clamp01((t - 1) / 24)), rx = 8 - 5 * sine(clamp01((t - 1) / 24));
-  ry -= 16 * Math.sin(Math.PI * clamp01((t - 17.7) / 1.3));               // swing toward Publish
-  ry -= 84 * p3i(clamp01((t - 26.0) / 0.9));                             // edge-on into light
-  return { rotationY: ry, rotationX: rx };
-}
-gsap.set('#site', { transformPerspective: 2600, transformOrigin: '50% 50%', scale: 0.86, ...poseAt(0) });
-onFrame((t) => {
-  gsap.set('#site', poseAt(t));
-  // the spotlight wanders; the grain is alive (both from t, never from the clock)
-  const sp = document.getElementById('spot'); sp.style.setProperty('--sx', (50 + 13 * Math.sin(t * 0.21)).toFixed(2) + '%'); sp.style.setProperty('--sy', (40 + 7 * Math.sin(t * 0.17 + 1)).toFixed(2) + '%');
-  const k = Math.floor(t * 12); document.getElementById('grain').style.transform = `translate(${(k * 37) % 60 - 30}px,${(k * 61) % 60 - 30}px)`;
+// the five colours, where the eyedropper finds each one in the photo
+const COLS = [['Linen', '#F4F1DE', 230, 150], ['Terracotta', '#E07A5F', 430, 140], ['Dusk', '#3D405B', 430, 380], ['Sage', '#81B29A', 668, 290], ['Sand', '#F2CC8F', 675, 430]];
+COLS.forEach(([n, h], i) => {
+  $('#pal').insertAdjacentHTML('beforeend', `<div class="slot"><div class="sw"><i style="background:${h}"></i></div><div class="nm" id="nm${i}"></div><div class="hx" id="hx${i}"></div></div>`);
+  $('#win').insertAdjacentHTML('beforeend', `<i class="fly" id="fly${i}" style="background:${h}"></i>`);
+  $('#dots').insertAdjacentHTML('beforeend', `<i style="background:${h}"></i>`);
 });
-// where a detail is (world space) at time t
-const at = (t, sel) => { gsap.set('#site', poseAt(t)); const r = rect(sel); gsap.set('#site', poseAt(0)); return r; };
-// rack focus on the object (the signature motion): defocus, then pull sharp
-const focus = (t, from, to, dur, ease = 'power3.out') => tl.fromTo('#site', { filter: `blur(${from}px)` }, { filter: `blur(${to}px)`, duration: dur, ease, immediateRender: false }, t);
-const sweepBg = (t, dir = 1) => tl.fromTo('#bgsweep', { x: dir > 0 ? -1000 : 2000, opacity: 1 }, { x: dir > 0 ? 2000 : -1000, opacity: 1, duration: 3.2, ease: 'sine.inOut', immediateRender: false }, t);
-// a camera target that puts one element's edge/centre at a chosen screen point at zoom z, so the
-// detail sits on one side and the dark stage is left for the line: [selector, 'x'|'cx'|'r'|'y'|'cy'|'b', screen px]
-const ref = (r, k) => ({ x: r.x, cx: r.cx, r: r.x + r.w, y: r.y, cy: r.cy, b: r.y + r.h })[k];
-const aim = (t, z, [sx, kx, px], [sy, ky, py]) => ({ x: ref(at(t, sx), kx) - (px - 960) / z, y: ref(at(t, sy), ky) - (py - 540) / z });
-const sheen = (t, dur = 2.6) => tl.fromTo('#sheen', { xPercent: -110 }, { xPercent: 110, duration: dur, ease: 'sine.inOut', immediateRender: false }, t);
+// the colours pour into the site from the Apply button: a circle on the coloured page
+const POUR = { r: 0 };
+onFrame(() => { $('#pgB').style.clipPath = `circle(${POUR.r}px at 240px 600px)`; });
 
 reel.start(() => {
-  /* 0–4.7 dark → one light → the world. The first detail is the commit count. */
-  gsap.set('#site', { autoAlpha: 0, filter: 'blur(22px)' });
-  tl.fromTo('#point', { opacity: 0, scale: 0.3 }, { opacity: 1, scale: 1, duration: 0.8, ease: 'power2.out', immediateRender: false }, 0.3);
-  tl.to('#point', { scale: 14, opacity: 0, duration: 1.6, ease: 'power2.in' }, 1.1);
-  tl.fromTo('#spot', { opacity: 0 }, { opacity: 1, duration: 2.0, ease: 'sine.inOut', immediateRender: false }, 1.0);
-  tl.fromTo('#site', { autoAlpha: 0 }, { autoAlpha: 1, duration: 1.6, ease: 'sine.out', immediateRender: false }, 1.1);
-  focus(1.1, 22, 0, 1.8);
-  sfx('swell', 0.4, { dur: 2.6 });
-  camera.set(aim(1.5, 3.4, ['#site', 'x', 930], ['#meta', 'cy', 560]), { zoom: 3.4 });
-  camera.move(1.0, 3.8, aim(4.6, 3.1, ['#site', 'x', 960], ['#meta', 'cy', 545]), { zoom: 3.1, ease: 'sine.inOut' });
-  count('#ncommits', 1.8, 1.4, 0, 48);
-  sweepBg(1.4);
-  caption('#c1', 2.3, 4.5, { enter: 'up', exit: 'up' });
+  /* 0-4.2 the dark, one warm point of light, the line */
+  gsap.set('#win', { autoAlpha: 0 });
+  tl.fromTo('#point', { opacity: 0, scale: 0.2 }, { opacity: 1, scale: 1, duration: 2.2, ease: 'sine.out', immediateRender: false }, 0.2);
+  tl.to('#point', { scale: 5, opacity: 0, duration: 1.6, ease: 'power2.in' }, 3.4);
+  sfx('swell', 0.3, { dur: 3 });
+  caption('#c1', 0.9, 4.3);
 
-  /* 4.7–9.4 rack focus pulls up to the title; focus runs along its words */
-  focus(4.6, 0, 9, 0.45, 'power2.in');
-  camera.move(4.7, 1.0, aim(5.7, 2.4, ['#field', 'x', 260], ['#site', 'y', 380]), { zoom: 2.4, ease: 'power2.inOut' });
-  focus(5.15, 9, 0, 0.7);
-  camera.move(5.7, 3.7, aim(9.4, 2.5, ['#field', 'x', 90], ['#site', 'y', 370]), { zoom: 2.5, ease: 'sine.inOut' });
-  gsap.set('.tw', { filter: 'blur(6px)', opacity: 0.35 });
-  tl.to('.tw', { filter: 'blur(0px)', opacity: 1, duration: 0.6, ease: 'power3.out', stagger: 0.28 }, 5.6);
-  tl.fromTo('#caret', { opacity: 1 }, { opacity: 0, duration: 0.01, repeat: 8, yoyo: true, repeatDelay: 0.42, immediateRender: false }, 5.6);
-  caption('#c2', 6.0, 8.9, { enter: 'left', exit: 'left' });
-  sheen(5.2, 2.8);
+  /* 4.2 the photo comes out of blur, close; the eyedropper takes five colours, one at a time */
+  camera.set('#photo', { zoom: 1.75 });
+  tl.fromTo('#win', { autoAlpha: 0, filter: 'blur(24px)' }, { autoAlpha: 1, filter: 'blur(0px)', duration: 1.8, ease: 'sine.out', immediateRender: false }, 4.0);
+  camera.move(4.0, 8.0, '#photo', { zoom: 1.9, dx: 40, ease: 'sine.inOut' });
+  lens.focus(4.4, 1.4, { on: '#photo', r: 640, blur: 8 });
+  tl.set('#loupe', { left: 120, top: 300 }, 0);
+  tl.to('#loupe', { opacity: 1, duration: 0.5 }, 5.0);
+  COLS.forEach(([, h, x, y], i) => {
+    const s = 5.9 + i * 1.25;
+    tl.to('#loupe', { left: x, top: y, duration: 0.85, ease: 'power2.inOut' }, s - 0.85);
+    tl.to('#loupe', { backgroundColor: h, duration: 0.2 }, s);
+    tl.fromTo('#loupe', { scale: 1 }, { scale: 1.18, duration: 0.15, yoyo: true, repeat: 1, ease: 'power2.out', immediateRender: false }, s);
+    sfx('click', s, { soft: true });
+    // the colour flies from the photo to its slot in the palette
+    const sx = 40 + x, sy = 80 + y, tx = 40 + i * 162 + 75, ty = 626 + 35;
+    tl.set('#fly' + i, { left: sx, top: sy, opacity: 1 }, s + 0.1);
+    tl.to('#fly' + i, { left: tx, top: ty, duration: 0.7, ease: 'power3.inOut' }, s + 0.1);
+    tl.set('#fly' + i, { opacity: 0 }, s + 0.8);
+    tl.to(`.slot:nth-child(${i + 1}) .sw i`, { scale: 1, duration: 0.5, ease: 'back.out(1.6)' }, s + 0.75);
+    sfx('pop', s + 0.75, { soft: true });
+  });
+  tl.to('#loupe', { opacity: 0, duration: 0.5 }, 12.2);
 
-  /* 9.4–13.8 light crosses the lens; behind it, the summary writes itself */
-  tl.fromTo('#lens', { x: -1400, opacity: 1 }, { x: 2300, opacity: 1, duration: 1.0, ease: 'power1.inOut', immediateRender: false }, 9.05);
-  sfx('whoosh', 9.05, { dur: 1 });
-  camera.move(9.55, 0.01, aim(9.6, 1.8, ['#site', 'x', 900], ['#sum', 'cy', 470]), { zoom: 1.8 });
-  camera.move(9.6, 4.2, aim(13.8, 1.95, ['#site', 'x', 850], ['#sum', 'cy', 480]), { zoom: 1.95, ease: 'sine.inOut' });
-  stream('#sum', 9.9, 1.7);
-  marker('#mk', 11.9);
-  caption('#c3', 10.3, 13.2, { enter: 'rise', exit: 'down' });
-  sweepBg(9.8, -1);
+  /* 12 down to the palette: each colour gets its name and its code */
+  camera.move(11.9, 2.0, '#pal', { zoom: 1.85, dy: 130 });
+  lens.focus(12.0, 1.6, { on: '#pal', r: 620, blur: 8 });
+  COLS.forEach(([n, h], i) => { type('#nm' + i, n, 12.9 + i * 0.45, { cps: 26, sound: false }); type('#hx' + i, h, 13.1 + i * 0.45, { cps: 30 }); });
+  camera.move(13.9, 2.8, '#pal', { zoom: 1.95, dy: 130, dx: 40, ease: 'sine.inOut' });
+  caption('#c2', 13.4, 16.6);
 
-  /* 13.8–18.2 a slow dolly along the surface to the changes, sorting themselves */
-  camera.move(13.3, 1.4, aim(14.7, 2.0, ['#colnew', 'x', 240], ['#colnew', 'cy', 560]), { zoom: 2.0, ease: 'power2.inOut' });
-  camera.move(14.7, 1.7, aim(16.4, 2.05, ['#site', 'r', 1130], ['#colfix', 'cy', 560]), { zoom: 2.05, ease: 'power2.inOut' });
-  camera.move(16.4, 1.2, aim(17.6, 2.1, ['#site', 'r', 1120], ['#colfix', 'cy', 555]), { zoom: 2.1, ease: 'sine.inOut' });
-  gsap.set('.it', { opacity: 0 });
-  tl.fromTo('.it.n', { opacity: 0, x: 70 }, { opacity: 1, x: 0, duration: 0.8, ease: 'power4.out', stagger: 0.22, immediateRender: false }, 13.9);
-  tl.fromTo('.it.f', { opacity: 0, x: -70 }, { opacity: 1, x: 0, duration: 0.8, ease: 'power4.out', stagger: 0.22, immediateRender: false }, 15.4);
-  sfx('pop', 13.9, { soft: true }); sfx('pop', 15.4, { soft: true });
-  caption('#c4', 16.3, 17.5, { enter: 'right', exit: 'up' });
-  sheen(14.2, 3.0);
+  /* 17 across to Apply; one slow click on the drop, and the colours pour into the site */
+  camera.move(16.6, 2.2, '#apply', { zoom: 1.5, dy: -170, dx: 150 });
+  lens.focus(16.9, 1.8, { on: '#apply', r: 360, blur: 9 });
+  cursor.place(0, '#apply', { dx: -330, dy: 150 });
+  cursor.show(18.2, 0.4);
+  cursor.move(18.4, 1.2, '#apply', { dx: 40 });
+  cursor.click(CLICK, '#apply', { dx: 40 });
+  press('#apply', CLICK, { sound: false });
+  cls('#apply', CLICK + 0.15, 'done');
+  tl.set('#apA', { display: 'none' }, CLICK + 0.15); tl.set('#apB', { display: 'inline' }, CLICK + 0.15);
+  tl.to(POUR, { r: 820, duration: 1.6, ease: 'power2.inOut' }, CLICK + 0.2);
+  sfx('rise', CLICK + 0.2, { up: true });
+  lens.focus(CLICK + 0.3, 1.2, { on: '#site', r: 520, blur: 8, ease: 'sine.inOut' });
+  fx.leak(CLICK + 0.15, { dur: 2.6, from: 'right', colors: ['#e07a5f', '#f2cc8f', '#f4f1de'], opacity: 0.55 });
+  cursor.hide(CLICK + 0.8);
+  camera.move(CLICK + 0.5, 2.0, '#site', { zoom: 1.45, dx: 260, ease: 'sine.inOut' });
+  caption('#c3', CLICK + 1.0, 24.0);
 
-  /* 18.2–22.6 the window swings; the camera lands on Publish. One slow click, and light floods it. */
-    focus(17.6, 0, 6, 0.4, 'power2.in');
-  // the button with the end of the filled title beside it in the field (not an empty box)
-  camera.move(17.6, 1.2, aim(18.8, 1.75, ['#publish', 'r', 1700], ['#publish', 'cy', 420]), { zoom: 1.75, ease: 'power2.inOut' });
-  focus(18.4, 6, 0, 0.8);
-  sfx('fly', 17.7);
-  sweepBg(18.4);
-  const ck = at(20.3, '#publish');
-  cursor.place(0, { x: ck.cx - 320, y: ck.cy + 190 });
-  cursor.show(19.0);
-  cursor.move(19.05, 1.15, { x: ck.cx, y: ck.cy });
-  cursor.click(20.3, { x: ck.cx, y: ck.cy });
-  press('#publish', 20.3, { sound: false });
-  tl.set('#pubA', { display: 'none' }, 20.45);
-  tl.set('#pubB', { display: 'inline' }, 20.45);
-  // the special moment: lime light blooms from the button and floods across the page
-  const site = document.getElementById('site'), btn = document.getElementById('publish');
-  let bx = 0, by = 0; for (let n = btn; n && n !== site; n = n.offsetParent) { bx += n.offsetLeft; by += n.offsetTop; }
-  gsap.set('#flood', { left: bx + btn.offsetWidth / 2, top: by + btn.offsetHeight / 2 });
-  tl.fromTo('#glow', { opacity: 0 }, { opacity: 1, duration: 0.35, ease: 'power2.out', immediateRender: false }, 20.45);
-  tl.to('#glow', { opacity: 0.35, duration: 1.4, ease: 'sine.inOut' }, 20.9);
-  tl.fromTo('#flood', { opacity: 0.9, scale: 0.2 }, { opacity: 0, scale: 16, duration: 1.9, ease: 'power2.out', immediateRender: false }, 20.5);
-  sheen(20.6, 1.6);
-  sfx('rise', 20.5, { up: true });
-  cursor.hide(21.0);
-  camera.move(20.6, 1.0, aim(21.6, 1.68, ['#publish', 'r', 1690], ['#publish', 'cy', 425]), { zoom: 1.68, ease: 'sine.inOut' });
+  /* 24 pull back: the whole window, seen for the first time */
+  camera.move(23.6, 2.2, { x: 960, y: 540 }, { zoom: 0.96 });
+  lens.focus(23.8, 1.6, { blur: 0, r: 1200 });
+  camera.move(25.8, 1.4, { x: 960, y: 536 }, { zoom: 0.98, ease: 'sine.inOut' });
 
-  /* 22.6–26.6 pull back: the whole window, seen for the first time */
-  camera.move(21.6, 2.4, { x: 960, y: 590 }, { zoom: 0.92, ease: 'power2.inOut' });
-  camera.move(24.0, 2.6, { x: 960, y: 585 }, { zoom: 0.96, ease: 'sine.inOut' });
-  caption('#c6', 23.3, 25.9, { enter: 'up', exit: 'up' });
-  sheen(23.6, 2.6);
-  sweepBg(23.0, -1);
-
-  /* 26.6–33 the window turns edge-on into a line of light; the wordmark shrinks out of blur */
-  tl.fromTo('#streak', { opacity: 0, scaleY: 0.6 }, { opacity: 1, scaleY: 1, duration: 0.35, ease: 'power2.out', immediateRender: false }, 26.55);
-  tl.to('#streak', { opacity: 0, scaleX: 8, duration: 0.35, ease: 'power2.in' }, 26.85);
-  tl.to('#site', { autoAlpha: 0, duration: 0.25, ease: 'power2.in' }, 26.7);
-  sfx('whoosh', 26.2, { dur: 1 });
-  tl.set('#end', { visibility: 'visible' }, 27.15);
-  tl.fromTo('#end .ring', { opacity: 0, scale: 0.86 }, { opacity: 1, scale: 1.04, duration: 6, ease: 'sine.out', stagger: 0.3, immediateRender: false }, 27.0);
-  tl.fromTo('#wm', { scale: 2.3, opacity: 0, filter: 'blur(30px)' }, { scale: 1, opacity: 1, filter: 'blur(0px)', duration: 1.9, ease: 'power3.out', immediateRender: false }, 27.15);
-  tl.to('#wm', { scale: 0.97, duration: 4, ease: 'sine.inOut' }, 28.9);
-  tl.fromTo('#tag span', { opacity: 0, y: 34, filter: 'blur(10px)' }, { opacity: 1, y: 0, filter: 'blur(0px)', duration: 0.9, ease: 'power4.out', stagger: 0.2, immediateRender: false }, 28.6);
-  tl.to('#tag span', { opacity: 0, y: -24, filter: 'blur(8px)', duration: 0.4, ease: 'power2.in', stagger: 0.04 }, 31.0);
-  tl.fromTo('#npx', { opacity: 0, y: 30, filter: 'blur(10px)' }, { opacity: 1, y: 0, filter: 'blur(0px)', duration: 0.9, ease: 'power4.out', immediateRender: false }, 31.5);
-  sfx('chime', 27.3);
+  /* 27 fade through the dark into the wordmark; five dots, then the line */
+  reel.wipe(OUT - 0.4, { kind: 'fade', dur: 0.9 });
+  tl.set('#end', { visibility: 'visible' }, OUT + 0.3);
+  tl.fromTo('#wm', { opacity: 0, scale: 1.12, filter: 'blur(26px)' }, { opacity: 1, scale: 1, filter: 'blur(0px)', duration: 1.8, ease: 'power3.out', immediateRender: false }, OUT + 0.3);
+  tl.fromTo('#dots i', { opacity: 0, scale: 0.3 }, { opacity: 1, scale: 1, duration: 0.6, ease: 'back.out(2)', stagger: 0.14, immediateRender: false }, OUT + 1.2);
+  tl.fromTo('#tag', { opacity: 0, y: 26, filter: 'blur(10px)' }, { opacity: 1, y: 0, filter: 'blur(0px)', duration: 0.9, ease: 'power4.out', immediateRender: false }, OUT + 2.1);
+  fx.leak(OUT + 0.6, { dur: 3, from: 'left', colors: ['#e07a5f', '#f2cc8f', '#fff6e8'], opacity: 0.3 });
+  sfx('chime', OUT + 0.5);
 });
 </script>
 </body>

@@ -36,9 +36,9 @@ Every video is made in one of five styles. Name one in your request (*"make a la
 | `keynote` | [![The keynote style](https://raw.githubusercontent.com/tayyab-ilyas/trailerkit/main/docs/media/styles/keynote.gif)](https://tayyab-ilyas.github.io/trailerkit/media/styles/keynote.mp4) | A product film: one light in the dark, the app in quiet close-ups | cinematic | 25–40 s |
 | `pitch` | [![The pitch style](https://raw.githubusercontent.com/tayyab-ilyas/trailerkit/main/docs/media/styles/pitch.gif)](https://tayyab-ilyas.github.io/trailerkit/media/styles/pitch.mp4) | Before and after on a moving split line, plain and direct like demo day | lo-fi | 30–45 s |
 | `hype` | [![The hype style](https://raw.githubusercontent.com/tayyab-ilyas/trailerkit/main/docs/media/styles/hype.gif)](https://tayyab-ilyas.github.io/trailerkit/media/styles/hype.mp4) | A trailer cut on the beat: one huge word per beat, punch-in crops | trap | 15–25 s |
-| `studio` | [![The studio style](https://raw.githubusercontent.com/tayyab-ilyas/trailerkit/main/docs/media/styles/studio.gif)](https://tayyab-ilyas.github.io/trailerkit/media/styles/studio.mp4) | A motion designer's promo: a flight through tilted 3D UI | garage | 30–50 s |
+| `studio` | [![The studio style](https://raw.githubusercontent.com/tayyab-ilyas/trailerkit/main/docs/media/styles/studio.gif)](https://tayyab-ilyas.github.io/trailerkit/media/styles/studio.mp4) | A motion designer's promo: a flight through tilted 3D UI | garage | 25–50 s |
 
-The style sets the pacing, captions, camera, transitions and music; your product's own UI, colours and fonts stay. Every sample is the same product, a made-up changelog app called Patchpost: the pages are in [examples/styles](examples/styles), and the classic one is [examples/starter](examples/starter/index.html). How each one is directed: [skill/styles.md](skill/styles.md).
+The style sets the pacing, captions, camera, transitions and music; your product's own UI, colours and fonts stay. Each sample is a different made-up product in its own colours, so you can see how far a style stretches: Formwell, a form builder (classic); Palettro, a colour app (keynote); Queuebird, a job queue (pitch); Zapcut, a video shrinker (hype); and Kitebase, feature flags (studio). The pages are in [examples/styles](examples/styles), and the classic one is [examples/starter](examples/starter/index.html). All five use 0.9's screen effects where the style allows them and are rendered with motion blur. How each one is directed: [skill/styles.md](skill/styles.md).
 
 ### From any MCP client
 
@@ -65,7 +65,7 @@ reel.start(() => {
 });
 ```
 
-[examples/starter](examples/starter/index.html) is a complete 26-second video (the classic style) that uses every block; [docs/components.md](docs/components.md) is the API. [examples/whats-new](examples/whats-new/index.html) is trailerkit's own 41-second what's-new video in the studio style, with depth of field (`fx.lens`) and motion blur.
+[examples/starter](examples/starter/index.html) is a complete 25-second video in the classic style (Formwell, a made-up form builder) that uses most blocks, with a drop and screen effects; [docs/components.md](docs/components.md) is the API. [examples/whats-new](examples/whats-new/index.html) is trailerkit's own 41-second what's-new video in the studio style, with depth of field (`fx.lens`) and motion blur.
 
 **Screen effects** (`runtime/fx.js`) work in any style: `fx.whip`, `fx.zoom` and `fx.slices` are transitions that cut on a bar line at their `mid`, and `fx.glitch`, `fx.shake`, `fx.expose`, `fx.invert` and `fx.leak` are hits for the drop and the big beats. Like everything else they are computed from the timeline's time, so the preview, the contact sheet and the render match frame for frame. The `hype` style uses them as punctuation on the music, under the photosensitivity limit (no more than three flashes a second). See [docs/components.md](docs/components.md#screen-effects).
 

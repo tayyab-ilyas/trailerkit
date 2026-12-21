@@ -1,43 +1,99 @@
 {
   "style": "pitch",
-  "concept": "before/after (bang-motion concept 4): a moving split line is the transition; each swipe makes one point and the winning field becomes the next ground",
-  "fingerprint": "before/after · 5 scenes · git-log wall / an afternoon vs 30 sec / 48 raw commits vs 3+5 grouped / blank page vs draft / terminal → Published · opens inside the git-log wall · CTA typed and run, ends Published",
   "product": {
-    "name": "Patchpost",
-    "promise": "Release notes drafted from your commits",
-    "audience": "Maintainers who ship often and put off writing release notes",
-    "surface": "cli + web",
+    "name": "Queuebird",
+    "promise": "Job queues that retry themselves",
+    "audience": "Backend developers who get paged for failed background jobs",
+    "surface": "library",
     "evidence": [
-      "Fictional product from examples/starter: npx patchpost reads commits since the last tag and opens a draft",
-      "All numbers (48 commits, 3 features, 5 fixes, 30 sec) are sample data for the demo repo acme-app"
+      "Fictional product made for this style sample; every number is sample data"
     ]
   },
   "brand": {
-    "ink": "#17181d", "paper": "#f4f4f1", "accent": "#c6f36b", "second": "#1e3a8a",
-    "display": "Space Grotesk", "ui": "Inter", "mono": "JetBrains Mono",
-    "logo": "dark rounded square with a lime inner square (also the split line's handle)"
+    "ink": "#0b1b3a",
+    "paper": "#0b1b3a",
+    "accent": "#ffd23f",
+    "second": "#fbfaf6",
+    "display": "IBM Plex Sans",
+    "ui": "IBM Plex Sans",
+    "mono": "IBM Plex Mono",
+    "logo": "navy disc with a yellow bird"
   },
-  "format": { "width": 1920, "height": 1080, "duration": 35 },
-  "music": { "mode": "generate", "bpm": 100, "key": "F", "gain": 0.6, "style": "the pitch style's lofi band: tense under the wall, lift for the comparisons, resolve on Published; splits move on bar lines (one bar = 2.4 s)" },
+  "format": {
+    "width": 1920,
+    "height": 1080,
+    "duration": 34
+  },
+  "music": {
+    "mode": "generate",
+    "bpm": 100,
+    "key": "A",
+    "genre": "lofi",
+    "drop": 4.8,
+    "gain": 0.65,
+    "style": "lo-fi: tense under the pager, the drop as the first split leans in at 4.8 s, lift through the argument, resolve at 29.4 s as morning floods the frame (one bar = 2.4 s)"
+  },
+  "concept": "before/after: a tilted split line with the bird as its handle is the only transition; night (navy) against morning (yellow), then forty lines of code against one",
   "beats": [
-    { "at": 0, "end": 4.8, "role": "problem", "mood": "tense",
-      "caption": "48 commits to explain",
-      "shows": "in media res inside a wall of git log on ink, close and soft, pulling back; the line rises from depth",
-      "camera": "1.6 → 1.0 over 4.2 s" },
-    { "at": 4.8, "end": 10.8, "role": "moment", "mood": "lift",
-      "caption": ["An afternoon", "30 sec"],
-      "shows": "a split line with the Patchpost mark as handle slides in from the right: left on ink 'An afternoon' gets struck in lime; right on lime '30 sec' counts up",
-      "camera": "slow push to 1.07 toward the after side" },
-    { "at": 10.8, "end": 18, "role": "moment", "mood": "lift",
-      "caption": ["48 raw commits", "3 features, 5 fixes"],
-      "shows": "the line sweeps left and lime takes the frame; 48 counts up beside a messy pile of raw commit chips. A second split brings in blue: each chip flies into the line and comes out the other side as a grouped line in the New / Fixed cards (the special moment)",
-      "camera": "wide, then medium close-up 1.16 on the cards" },
-    { "at": 18, "end": 25.2, "role": "moment", "mood": "lift",
-      "shows": "blue takes the frame; a blank release-notes page turns in from depth with a blinking caret. A horizontal split rises from the bottom: below it on ink, the Patchpost draft turns in, 'twice as fast' marked",
-      "camera": "wide, slow push 1.06" },
-    { "at": 25.2, "end": 35, "role": "end", "mood": "resolve",
-      "caption": "npx patchpost",
-      "shows": "the split sweeps up and the draft's world takes the frame; a terminal: npx patchpost is typed and runs; 'Published to the changelog' pops and floods the frame lime; the Patchpost mark and name rise",
-      "camera": "close-up 1.45 on the typed command, pull back on Published, slow push to the end" }
+    {
+      "at": 0,
+      "end": 4.8,
+      "role": "hook",
+      "mood": "tense",
+      "caption": "3 a.m., and the jobs are failing",
+      "shows": "a pager at 3:07 a.m.: a red alert a beat, failed jobs counting to 1,284",
+      "camera": "pulls back from close on the count"
+    },
+    {
+      "at": 4.8,
+      "end": 10.8,
+      "role": "moment",
+      "mood": "lift",
+      "caption": "Queuebird retries them while you sleep",
+      "shows": "the drop: a tilted split leans in from the right; behind it, morning: the same six jobs turn retrying, then done, one by one, and the count runs from 1,284 to 0",
+      "camera": "still, both sides in frame"
+    },
+    {
+      "at": 10.8,
+      "end": 14.4,
+      "role": "proof",
+      "mood": "lift",
+      "shows": "morning wins; the retry loop written by hand fills the top of the frame and 41 counts up beside it",
+      "camera": "a punch as 41 lands"
+    },
+    {
+      "at": 14.4,
+      "end": 20.4,
+      "role": "proof",
+      "mood": "lift",
+      "caption": "Forty lines of retry code become one",
+      "shows": "a second split rises from below and on it one line is typed: queue.add('send-invoice', data, { retry: 'smart' }), with backoff, jitter and a dead-letter queue",
+      "camera": "a short push to the one line"
+    },
+    {
+      "at": 20.4,
+      "end": 26.4,
+      "role": "proof",
+      "mood": "lift",
+      "caption": "Runs on the database you have",
+      "shows": "the one line wins; Redis, Postgres and SQLite land a beat apart",
+      "camera": "still"
+    },
+    {
+      "at": 26.4,
+      "end": 29.4,
+      "role": "moment",
+      "mood": "lift",
+      "shows": "night leans back across with a terminal: npm i queuebird is typed and run, added 1 package, queuebird ready",
+      "camera": "a push to the terminal"
+    },
+    {
+      "at": 29.4,
+      "end": 34,
+      "role": "end",
+      "mood": "resolve",
+      "caption": "Queuebird",
+      "shows": "yellow floods out of the terminal; the bird and the name, npm i queuebird in mono, job queues that retry themselves"
+    }
   ]
 }

@@ -10,7 +10,7 @@ The style changes the direction, never the product. Every style still uses the p
 | `keynote` | A calm product film: big quiet type, lots of space | 25–40 s | 3.5–6 s | `cinematic`, 72 bpm, `air` → `resolve` |
 | `pitch` | A demo-day pitch: plain, direct, before → after | 30–45 s | 3–6 s | `lofi`, 100 bpm `lift` low under the voice of the captions, or `none` |
 | `hype` | A trailer: fast cuts on the beat, kinetic type | 15–25 s | 1–2.5 s | `trap`, 124 bpm, `build` → `drive` → `resolve` |
-| `studio` | A motion designer's promo: 3D type, tilted UI, graphic transitions | 30–50 s | 2–5 s | `garage`, 120 bpm, `build` → `drive` → `resolve` |
+| `studio` | A motion designer's promo: 3D type, tilted UI, graphic transitions | 25–50 s | 2–5 s | `garage`, 120 bpm, `build` → `drive` → `resolve` |
 
 Each style also sets the score's genre, the band that plays its moods (`pop`, `cinematic`, `lofi`, `trap`, `garage`), so the five styles sound different as well as look different. `score: { genre }` overrides it; see [components.md](components.md#score).
 
@@ -28,6 +28,10 @@ If the user names a style, use it. "Apple style" or "minimal" means `keynote`, "
 
 The default, described in [style.md](style.md). Captions enter `up` with a soft pocket behind them. Camera moves take 0.8–1.4 s with `power2.inOut`, and the end card arrives on an accent sweep.
 
+- **Energy:** a demo is not a screen recording. Give the ground the brand's colour so the window stands out, frame the click that matters at 1.8–2.5×, and punch in (`camera.punch`) on it.
+- **Screen effects** (`fx.js`, loaded as in `studio`) carry the scene changes, on bar lines: `fx.zoom` into the feature on the score's `drop`, `fx.whip` between shots of the same window, a light `fx.shake` (amount 6–10) on the main click, and `fx.leak` over the end card. No glitch, invert or flashes.
+- **Music:** for a lively demo, `score: { drop: bar(2), sections: [{ at: 0, mood: 'build' }, { at: bar(2), mood: 'drive' }, { at: END_CARD, mood: 'resolve' }] }` at 100–110 bpm, with the feature arriving on the drop. Render with `--motion-blur 4`.
+
 ## keynote
 
 Calm, confident, expensive. Each frame holds one thing, and the product is the hero.
@@ -38,9 +42,10 @@ Calm, confident, expensive. Each frame holds one thing, and the product is the h
 - **Layout:** one thing per frame: a detail of the product in close-up, or the whole window with lots of air (at most 70% of the frame) and a soft long shadow. Save the whole window for late in the video; a small window in the middle of every shot is a slide. The ground is quiet but never still: one soft light that drifts over paper (or near-black for dark products), with fine grain (`backdrop()` does this).
 - **Camera:** slow and continuous. Moves last 1.6–2.4 s with `expo.inOut` (the default), and a `sine.inOut` drift runs while something plays out. Go close by moving slowly to 1.7–2.5× on one detail at a time (a line of the commit list, the title, the Publish button), never by a punch-in cut.
 - **Motion:** UI enters with `appear` (1.2 s, `expo.out`). Show one interaction at a time. The cursor is optional; if you use it, it moves slowly (0.9–1.2 s).
-- **Transitions:** `wipe(at)` fades through the paper colour. Between screens, cross-fade or move the camera instead of cutting.
+- **Lens:** `fx.lens()` (load `fx.js` as in `studio`) keeps the detail the shot is about sharp and lets the rest of the window go soft (`blur` 7–9), and opens up (`blur: 0`) when the whole window is seen. Pull focus with the camera, never against it.
+- **Transitions:** `wipe(at)` fades through the paper colour. Between screens, cross-fade or move the camera instead of cutting. No whips, glitches or flashes; `fx.leak` may cross the frame once on the moment that matters and warm the end card.
 - **End card:** the name alone, large, with the tagline appearing a beat later. The small "how to get it" line is optional. Hold it 4 s or more. Sound: `chime` (the style plays effects at 55%).
-- **Music:** `score: { bpm: 72, sections: [{ at: 0, mood: 'air' }, { at: END, mood: 'resolve' }] }`, played by the `cinematic` genre (felt piano, string swells, no drums). No `tense`, `build` or `drive`.
+- **Music:** `score: { bpm: 72, sections: [{ at: 0, mood: 'air' }, { at: END, mood: 'resolve' }] }`, played by the `cinematic` genre (felt piano, string swells, no drums). No `tense` or `build`. For one moment that should land (the click that ships it), put a `drop` on it with `drive` from there: the music holds its breath and low cinematic hits come in. Render with `--motion-blur 4`.
 
 ## pitch
 
@@ -50,11 +55,11 @@ A founder explaining the product in thirty seconds: no tricks, every frame earns
 - **Captions:** 4–8 words (the one style where up to 8 is fine), weight 700, left-aligned. They appear and disappear with a `cut` (the defaults). One level of text: the chapters are the story, not labels on screen, so no eyebrow or kicker above the caption (eyebrow + caption + UI reads as a slide). Each one is on screen for at least `1 + words / 3` seconds.
 - **Numbers:** a big number is the strongest frame in this style. Use `count()` on a number from the repo. If the repo has none, use no numbers; never invent traction, users or revenue.
 - **Layout:** a split, not a slide. Before and after share the frame, divided by a line that moves (the product's mark makes a good handle), and each sweep of the line makes one point. The ground can change colour, but only when something on screen crosses it (the line, a wipe), with a drifting light and grain (`backdrop({ grain })`). Never a fixed template where only the text changes.
-- **Camera:** mostly still. Use a hard cut (set the camera with `camera.move(at, 0.001, …)`) to reframe between points. Within a beat, at most one short push to the click that matters (1.4–2.2×, `power3.inOut`, 0.6–0.9 s).
+- **Camera:** mostly still. Use a hard cut (set the camera with `camera.move(at, 0.001, …)`) to reframe between points. Within a beat, at most one short push to the click that matters (1.4–2.2×, `power3.inOut`, 0.6–0.9 s), and a `camera.punch` (1.25–1.35×) as each big number lands.
 - **Motion:** brisk and functional. `appear` is a near-cut (0.2 s). Typing and clicks play at normal speed so the demo reads as real.
 - **Transitions:** the split line or an object carries each change; otherwise hard cuts on the bar line.
 - **End card:** do the call to action for real: the install command typed and run, its result landing. Then the name and the command or URL in mono, and an optional one-line "who it's for". No eyebrow.
-- **Music:** low, or `none`. With music: `lift` only, then `resolve`, played by the `lofi` genre (swung boom-bap, Rhodes chords, vinyl crackle). Pass `music: { gain: 0.6 }` to keep it under the captions.
+- **Music:** low, or `none`. With music: `lift` only, then `resolve`, played by the `lofi` genre (swung boom-bap, Rhodes chords, vinyl crackle); after a `tense` opening, a `drop` where the first split enters. Pass `music: { gain: 0.6–0.7 }` to keep it under the captions. No screen effects: the split line is the transition. Render with `--motion-blur 4`.
 
 ## hype
 
@@ -76,7 +81,7 @@ A trailer: it moves on the beat and lands every cut on a drum hit.
 
 A motion designer's promo, like the ones made in After Effects: bold graphic scenes between the product shots, 3D type, UI tilted in perspective and transitions that are part of the design. It needs the fx blocks: load `fx.css` and `fx.js` after the core and call `const fx = TrailerkitFX.install(reel)` (API in components.md, "Studio effects").
 
-- **Story:** typed hook → title drop (a `moment` in the storyboard) → three or four product moments, each opened by a graphic transition → one proof frame → end card. The hook is a question or a tension in 3–5 words, typed with `fx.typeline`. The title drop is the product name, extruded, with `fx.burst` and `fx.swing`, and the promise in an `fx.pill` a bar later.
+- **Story:** typed hook → title drop on the score's `drop` (a `moment` in the storyboard) → three or four product moments, each opened by a graphic transition → one proof frame → end card. The hook is a question or a tension in 3–5 words, typed with `fx.typeline`. The title drop is the product name, extruded, with `fx.burst` and `fx.swing`, and the promise in an `fx.pill` a bar later.
 - **Colour:** two brand colours at full strength. The accent is `--tk-accent`; the second colour (`--tk-second`) fills the type scenes as a halftone field. If the brand has one colour, use its darkest tint or near-black as the second. The product's UI keeps its own colours.
 - **Scenes:** alternate *type scenes* (halftone field, extruded type, `fx.cubes`, `fx.tiles`) with *product scenes* (the real UI on a dark halftone field, tilted). Never put more than one product scene between two type scenes or transitions.
 - **Captions:** 2–5 words, weight 800. Over a type scene, white, `lg`. Over the UI, use `plate` (dark text on the accent), always in a corner the UI leaves empty. They enter with `rise` and leave with `cut` (the defaults).
