@@ -1558,5 +1558,5 @@
     return btoa(s);
   }
 
-  global.Trailerkit = { create, rng, ease: easeFn, spring, MOODS, GENRES, STYLES: Object.keys(STYLES), version: '0.9.1' };
+  global.Trailerkit = { create, rng, ease: easeFn, spring, MOODS, GENRES, STYLES: Object.keys(STYLES), version: '0.10.0' };
 })(window);

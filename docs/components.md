@@ -294,8 +294,9 @@ reel.start(() => {
 </script>
 ```
 
-The renderer mixes `voice.wav` under the music, ducks the music while a line is spoken, and writes
-the subtitles next to the MP4. The preview plays the voice too, with the music ducked.
+The renderer sets the speech (measured without the pauses) 4 dB over the music it sits on, ducks the
+music about 8 dB while a line is spoken, and writes the subtitles next to the MP4. See
+[voice.md](voice.md#5-render). The preview plays the voice too, with the music ducked.
 Everything is read from the map, so it scrubs and renders frame by frame.
 
 | Call | What it does |

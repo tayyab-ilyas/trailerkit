@@ -8,11 +8,11 @@
 
 Drop it into any project and get a launch video.
 
-[![trailerkit's hype video, made with trailerkit: an agent rebuilds a form builder from its code, then the five style samples play](https://raw.githubusercontent.com/tayyab-ilyas/trailerkit/main/docs/media/trailerkit-hype.gif)](https://tayyab-ilyas.github.io/trailerkit/media/hero-hype-720.mp4)
+[![trailerkit's hero video, made with trailerkit: the video makes itself, from the prompt and the repo to its own score, voice and render](https://raw.githubusercontent.com/tayyab-ilyas/trailerkit/main/docs/media/trailerkit-hype.gif)](https://tayyab-ilyas.github.io/trailerkit/media/hero-hype-720.mp4)
 
-**[▶ Watch the 45-second video, with sound](https://tayyab-ilyas.github.io/trailerkit/media/hero-hype-720.mp4).** It was made with trailerkit in the hype style, cut to a song, with 0.9's screen effects on the beat. The app in it is Formwell, the made-up form builder from the classic sample, and the five style samples play in it as real footage. The [original 30-second launch video](https://github.com/tayyab-ilyas/trailerkit/blob/main/docs/media/trailerkit-promo.mp4) shows the skill's videos for three open-source projects, a CLI ([fzf](examples/fzf)), a web app ([Uptime Kuma](examples/uptime-kuma)) and a browser extension ([Dark Reader](examples/darkreader)), each built from that repo's README and source (unofficial demos). The [website](https://tayyab-ilyas.github.io/trailerkit/) plays all of them, the five styles, and the hype video over the beat map of its song.
+**[▶ Watch the 45-second video, with sound](https://tayyab-ilyas.github.io/trailerkit/media/hero-hype-720.mp4).** It was made with trailerkit, and it shows how it was made: the prompt, the repo, the storyboard, the landing page rebuilt with its real motion, the score, the five styles, the voice, the contact sheet, the render and the HyperFrames export. Along the bottom runs its own timeline, and the timecode is the real frame. The music is trailerkit's generated trap score and the voice is ElevenLabs, with the video cut to both. Its page is [examples/hero](examples/hero/index.html), and [docs/hero.md](docs/hero.md) walks through how it was built. The [original 30-second launch video](https://github.com/tayyab-ilyas/trailerkit/blob/main/docs/media/trailerkit-promo.mp4) shows the skill's videos for three open-source projects, a CLI ([fzf](examples/fzf)), a web app ([Uptime Kuma](examples/uptime-kuma)) and a browser extension ([Dark Reader](examples/darkreader)), each built from that repo's README and source (unofficial demos). The [website](https://tayyab-ilyas.github.io/trailerkit/) plays all of them and the five styles.
 
-A trailerkit video is one HTML page: your product's UI rebuilt with its real styles, animated on a timeline, with a soundtrack synthesized in code (nothing to license). The renderer seeks that page frame by frame in a headless browser and encodes an MP4, so the output is identical on every machine and never drops frames.
+A trailerkit video is one HTML page: your product's UI rebuilt with its real styles and motion, animated on a timeline, with a soundtrack synthesized in code (nothing to license) and, if you want one, a voiceover the video is cut to. The renderer seeks that page frame by frame in a headless browser and encodes an MP4, so the output is identical on every machine and never drops frames.
 
 > Status: early (0.x). The renderer, the building blocks and the agent skill work, and the skill has made real videos for three projects (above). Published on npm as [`@txyyxb/trailerkit`](https://www.npmjs.com/package/@txyyxb/trailerkit).
 
@@ -24,7 +24,7 @@ npx @txyyxb/trailerkit init     # in your project's root
 
 This installs a skill for your coding agent in `.claude/skills/trailerkit/` and the runtime in `trailerkit/runtime/`. Then ask the agent: *"make a launch video for this project"*. It reads your code, writes a storyboard (`trailerkit/storyboard.json`) for you to approve, builds `trailerkit/video.html` from your product's real UI and styles, checks its own frames, and renders `trailerkit/out/video.mp4`.
 
-The skill is written for Claude Code; other agents can follow `.claude/skills/trailerkit/SKILL.md` directly.
+The skill is written for Claude Code; other agents can follow `.claude/skills/trailerkit/SKILL.md` directly. Requirements, the MCP setup, the API key for a voice and troubleshooting are in [docs/setup.md](docs/setup.md).
 
 ### Pick a style
 
@@ -131,13 +131,13 @@ A video can have a voice, and the video is cut to it. Give the storyboard's beat
 
 ```sh
 export ELEVENLABS_API_KEY=...                      # from elevenlabs.io; read only from the environment
-trailerkit voice trailerkit/storyboard.json --voice Eric
+trailerkit voice trailerkit/storyboard.json --voice Charlie
 trailerkit voice --list                            # the voices on your account
 ```
 
-It speaks every line with ElevenLabs and writes three files: `voice.wav`, the whole voiceover already placed in video time; `voicemap.js`, the start and end of every line and every word; and `voice.srt`. The page loads the map with `reel.voice(map)` and takes its timing from it: scene changes fall in the pauses, a click lands on the word that names it (`vo.word('share').at`), and `vo.captions({ mode: 'words' })` lights each word as it's said. Change a line and run it again: only that line (and its neighbours) is generated again, and the page re-times itself. The renderer mixes the voice at a steady speech level, ducks the music under every line, lets it back up in the pauses, and writes subtitles next to the MP4.
+It speaks every line with ElevenLabs and writes three files: `voice.wav`, the whole voiceover already placed in video time; `voicemap.js`, the start and end of every line and every word; and `voice.srt`. The page loads the map with `reel.voice(map)` and takes its timing from it: scene changes fall in the pauses, a click lands on the word that names it (`vo.word('share').at`), and `vo.captions({ mode: 'words' })` lights each word as it's said. Change a line and run it again: only that line (and its neighbours) is generated again, and the page re-times itself. The renderer measures the speech without the pauses between lines and sets it 4 dB over the music it sits on, whether that is your track or a generated score. It ducks the music about 8 dB under every line, lets it back up in the pauses, and writes subtitles next to the MP4.
 
-Each style reads differently (hype faster and pushed, keynote calm and low). The checks catch a line too long for its beat before anything is generated, and after it, a line spoken too fast, a cut in the middle of a word, or the drop landing mid-sentence. [examples/voice](examples/voice/index.html) is the classic Formwell sample cut to a voiceover. Without an ElevenLabs account, `--provider kokoro` uses a free local voice after `npm install kokoro-js` (about 400 MB; slower than real time on a CPU, and its word timings are estimated).
+Each style reads differently (hype faster and pushed, keynote calm and low). The checks catch a line too long for its beat before anything is generated, and after it, a line spoken too fast, a cut in the middle of a word, or the drop landing mid-sentence. [examples/voice](examples/voice/index.html) is the classic Formwell sample cut to a voiceover, and [examples/hero](examples/hero/index.html) is the hero video above. The full guide: [docs/voice.md](docs/voice.md). Without an ElevenLabs account, `--provider kokoro` uses a free local voice after `npm install kokoro-js` (about 400 MB; slower than real time on a CPU, and its word timings are estimated).
 
 ## The product's real motion
 
@@ -150,6 +150,17 @@ trailerkit motion .reanimate/cta-hover/spec.md --out trailerkit/motion.js
 
 The page plays them with `reel.motion(window.TRAILERKIT_MOTION.hero, 0.4, { map })`, and a hover with `reel.motion.hover('#cta', 3, rows, { cursor: 0.6, out: 4.2 })`: the cursor arrives, the button's own transition plays, and it runs back when the cursor leaves. Easings are read as CSS reads them (`cubic-bezier()`, `steps()`, `linear()`) or as springs, and everything sits on the timeline, so it scrubs and renders frame by frame. Use it on your own product only. The method is in [skill/motion.md](skill/motion.md).
 
+## Documentation
+
+- [docs/setup.md](docs/setup.md): requirements, install, the MCP server, the optional pieces and troubleshooting.
+- [docs/components.md](docs/components.md): the building blocks a page is made of.
+- [docs/page-contract.md](docs/page-contract.md): how a page talks to the renderer.
+- [docs/voice.md](docs/voice.md): writing, generating and mixing a voiceover.
+- [docs/hyperframes.md](docs/hyperframes.md): opening a page in HyperFrames.
+- [docs/mcp.md](docs/mcp.md): the MCP server and its tools.
+- [docs/hero.md](docs/hero.md): how the hero video was made, step by step.
+- [skill/](skill/SKILL.md): the agent skill: the workflow, the styles, music, voice, motion and review.
+
 ## Roadmap
 
 1. Renderer CLI (cross-platform, contact sheets for review). ✅
@@ -159,10 +170,12 @@ The page plays them with `reel.motion(window.TRAILERKIT_MOTION.hero, 0.4, { map 
    - Styles: classic, keynote, pitch, hype and studio presets. ✅
    - Port the Margin Notes example onto the blocks.
 3. Agent skill: scan the project → storyboard → build the page → snap, review, fix → render. ✅ (`trailerkit init`, `snap --storyboard`)
-4. Prove it on projects other than the first example. ✅ fzf, Uptime Kuma and Dark Reader (in [examples/](examples/)), and trailerkit's own promo ([examples/trailerkit](examples/trailerkit)).
+4. Prove it on projects other than the first example. ✅ fzf, Uptime Kuma and Dark Reader (in [examples/](examples/)), and trailerkit's own promo ([examples/trailerkit](examples/trailerkit)) and hero ([examples/hero](examples/hero)).
 5. Publish to npm. ✅ [`@txyyxb/trailerkit`](https://www.npmjs.com/package/@txyyxb/trailerkit), released from GitHub Releases.
 6. Bundle GSAP and fonts so renders work offline.
 7. Voiceover: generated speech the video is cut to ([#52](https://github.com/tayyab-ilyas/trailerkit/issues/52)). ✅ ElevenLabs and a local voice, the voice map, ducking, spoken subtitles and checks. Next: fitting the generated score to the voice, then your own recording, aligned to its script.
+8. The product's real motion, captured with reanimate and replayed on the timeline (`trailerkit motion`, `reel.motion`). ✅
+9. HyperFrames: every page is a HyperFrames composition, and `export --hyperframes` writes a project. ✅
 
 ## Releases
 
