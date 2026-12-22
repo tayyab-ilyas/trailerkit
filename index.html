@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>trailerkit: launch videos for your project, made by your coding agent</title>
-<meta name="description" content="Your coding agent reads your repo, writes a storyboard you approve, rebuilds your screens in HTML and renders a 1080p MP4 cut on the beat. Skill, MCP server or CLI. Free and MIT licensed.">
+<meta name="description" content="Your coding agent reads your repo, writes a storyboard you approve, rebuilds your screens in HTML and renders a 1080p MP4 cut on the beat, with a voiceover if you want one. Skill, MCP server or CLI. Free and MIT licensed.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="trailerkit: launch videos for your project, made by your coding agent">
 <meta property="og:description" content="Your coding agent reads your repo, rebuilds your screens in HTML and renders a 1080p MP4 cut on the beat. Free and MIT licensed.">
@@ -16,7 +16,7 @@
 <link rel="canonical" href="https://tayyab-ilyas.github.io/trailerkit/">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <meta name="theme-color" content="#141414">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"trailerkit","applicationCategory":"DeveloperApplication","operatingSystem":"Windows, macOS, Linux","description":"An agent skill, MCP server and CLI that turn a code repository into a launch video with a soundtrack cut on the beat.","url":"https://tayyab-ilyas.github.io/trailerkit/","downloadUrl":"https://www.npmjs.com/package/@txyyxb/trailerkit","softwareVersion":"0.9.0","license":"https://opensource.org/licenses/MIT","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"trailerkit","applicationCategory":"DeveloperApplication","operatingSystem":"Windows, macOS, Linux","description":"An agent skill, MCP server and CLI that turn a code repository into a launch video with its own score and voiceover, cut on the beat.","url":"https://tayyab-ilyas.github.io/trailerkit/","downloadUrl":"https://www.npmjs.com/package/@txyyxb/trailerkit","softwareVersion":"0.10.0","license":"https://opensource.org/licenses/MIT","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400..700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -91,7 +91,7 @@ p { margin: 0; text-wrap: pretty; }
 .hero__meta { margin-top: 22px; color: var(--dim); font: 400 13px/1.6 var(--mono); letter-spacing: .02em; }
 .hero__meta span + span::before { content: " · "; }
 
-/* the film: the hype video, with the beat map of its song under it */
+/* the film: the hero video, with the beat map of its own score under it */
 .film { position: relative; max-width: 1080px; margin: clamp(44px, 7vh, 72px) auto 0; text-align: left; border: 1px solid var(--line-2); border-radius: var(--r); background: var(--panel); box-shadow: 0 40px 120px -40px rgba(255, 90, 31, .35), 0 30px 80px -30px rgba(0, 0, 0, .8); overflow: hidden; }
 .film__screen { position: relative; aspect-ratio: 16 / 9; background: #000 url(media/poster-hype.jpg) center / cover; }
 .film__screen video { width: 100%; height: 100%; object-fit: cover; }
@@ -280,6 +280,7 @@ p { margin: 0; text-wrap: pretty; }
   <div class="wrap">
     <a class="logo" href="#top" aria-label="trailerkit, back to top"><svg aria-hidden="true"><use href="#logo"/></svg>trailerkit</a>
     <nav class="nav__links" aria-label="Main">
+      <a href="#new">What's new</a>
       <a href="#styles">Styles</a>
       <a href="#effects">Effects</a>
       <a href="#music">Music</a>
@@ -293,21 +294,22 @@ p { margin: 0; text-wrap: pretty; }
 <main id="top">
   <section class="hero" aria-labelledby="hero-h">
     <div class="wrap">
-      <a class="tag" href="#effects" data-goatcounter-click="new-09-tag"><b>0.9</b>Screen effects that land on the beat <i aria-hidden="true">&rarr;</i></a>
+      <a class="tag" href="#new" data-goatcounter-click="new-010-tag"><b>0.10</b>A voice, real motion and HyperFrames <i aria-hidden="true">&rarr;</i></a>
       <h1 id="hero-h"><span class="ln">Your repo in.</span> <span class="ln">A launch video <em>out.</em></span></h1>
-      <p class="hero__lead">Your coding agent reads the code, writes a storyboard you approve, rebuilds your screens in HTML and renders a 1080p MP4 with a score it cuts to.</p>
+      <p class="hero__lead">Your coding agent reads the code, writes a storyboard you approve, rebuilds your screens in HTML and renders a 1080p MP4, cut to its own score and, if you like, a voice.</p>
       <div class="hero__actions">
         <div class="cmd"><code id="cmd-init">npx @txyyxb/trailerkit init</code><button type="button" data-copy="#cmd-init" data-goatcounter-click="copy-install-hero">Copy</button></div>
         <a class="btn btn--ghost" href="#styles">See the five styles</a>
       </div>
-      <p class="hero__meta"><span>v0.9.0</span><span>MIT licensed</span><span>Claude Code, Cursor, VS Code or any MCP client</span></p>
+      <p class="hero__meta"><span>v0.10.0</span><span>MIT licensed</span><span>Claude Code, Cursor, VS Code or any MCP client</span></p>
 
-      <figure class="film" id="film" aria-label="trailerkit's hype video, made with trailerkit, with the beat map of the song it was cut to">
+      <figure class="film" id="film" aria-label="trailerkit's hero video, made with trailerkit, with the beat map of its own score">
         <div class="film__screen">
-          <video id="film-video" muted loop playsinline preload="metadata" poster="media/poster-hype.jpg" aria-label="trailerkit's 45-second hype video, cut to a song with screen effects on the beat">
+          <video id="film-video" muted loop playsinline preload="metadata" poster="media/poster-hype.jpg" aria-label="trailerkit's 45-second hero video: the video makes itself, on its own score with a voiceover">
             <source src="media/hero-hype-720.mp4" type="video/mp4">
+            <track kind="captions" src="media/hero-hype.vtt" srclang="en" label="English">
           </video>
-          <button class="film__play" type="button" aria-label="Play the hype video"><span><svg aria-hidden="true"><use href="#i-play"/></svg></span></button>
+          <button class="film__play" type="button" aria-label="Play the hero video"><span><svg aria-hidden="true"><use href="#i-play"/></svg></span></button>
         </div>
         <div class="deck">
           <div class="deck__btns">
@@ -320,8 +322,8 @@ p { margin: 0; text-wrap: pretty; }
             <span><b id="bpm"></b> bpm</span>
             <span class="key"><b id="key"></b></span>
           </div>
-          <span class="deck__file">trailerkit-hype.mp4</span>
-          <div class="wave" id="wave" role="slider" tabindex="0" aria-label="Seek the hype video" aria-valuemin="0" aria-valuemax="44" aria-valuenow="0" aria-valuetext="0 seconds">
+          <span class="deck__file">trailerkit-hero.mp4</span>
+          <div class="wave" id="wave" role="slider" tabindex="0" aria-label="Seek the hero video" aria-valuemin="0" aria-valuemax="44" aria-valuenow="0" aria-valuetext="0 seconds">
             <svg viewBox="0 0 180 40" preserveAspectRatio="none" aria-hidden="true">
               <defs><clipPath id="played"><rect id="played-rect" x="0" y="0" width="0" height="40"/></clipPath></defs>
               <g class="grid" id="wave-grid"></g>
@@ -359,11 +361,37 @@ p { margin: 0; text-wrap: pretty; }
     </div>
   </section>
 
+  <section class="section" id="new" aria-labelledby="new-h">
+    <div class="wrap">
+      <div class="head">
+        <h2 id="new-h">A voice, the real motion, and HyperFrames</h2>
+        <p>New in 0.10. The video at the top uses all three: it speaks, its landing page moves the way the live site does, and it ends on its own HyperFrames export.</p>
+      </div>
+      <div class="cards">
+        <article class="card">
+          <div class="card__body"><span class="card__kind">Voiceover</span><h3>A voice the video is cut to</h3><p>A line for each beat, spoken by ElevenLabs or a free local voice. Scenes change in the pauses, clicks land on the words, and the music ducks under every line. <a class="link" href="https://github.com/tayyab-ilyas/trailerkit/blob/main/docs/voice.md" data-goatcounter-click="out-voice-docs">The voice guide</a></p></div>
+          <pre><span class="p">$</span> trailerkit voice storyboard.json \
+    --voice Charlie</pre>
+        </article>
+        <article class="card">
+          <div class="card__body"><span class="card__kind">Real motion</span><h3>Your product's own animations</h3><p>reanimate records an entrance or a hover on your live site, and the video replays it with the same timing and easing, frame by frame. <a class="link" href="https://github.com/tayyab-ilyas/trailerkit/blob/main/skill/motion.md" data-goatcounter-click="out-motion-docs">How it works</a></p></div>
+          <pre><span class="p">$</span> trailerkit motion spec.md \
+    --out motion.js</pre>
+        </article>
+        <article class="card">
+          <div class="card__body"><span class="card__kind">HyperFrames</span><h3>Open it in HyperFrames</h3><p>Every page is also a HyperFrames composition. Export it with its soundtrack, then preview, edit or render it there. <a class="link" href="https://github.com/tayyab-ilyas/trailerkit/blob/main/docs/hyperframes.md" data-goatcounter-click="out-hf-docs">What carries over</a></p></div>
+          <pre><span class="p">$</span> trailerkit export video.html \
+    --hyperframes hf</pre>
+        </article>
+      </div>
+    </div>
+  </section>
+
   <section class="section" id="effects" aria-labelledby="effects-h">
     <div class="wrap">
       <div class="head">
         <h2 id="effects-h">Effects that hit on the beat</h2>
-        <p>New in 0.9, for every style. Transitions cut on the bar line, hits answer the drop, and each one is computed from the timeline, so the preview, the contact sheet and the render match frame for frame.</p>
+        <p>In every style since 0.9. Transitions cut on the bar line, hits answer the drop, and each one is computed from the timeline, so the preview, the contact sheet and the render match frame for frame.</p>
       </div>
       <div class="split">
         <div class="reel">
@@ -401,7 +429,7 @@ p { margin: 0; text-wrap: pretty; }
     <div class="wrap">
       <div class="head">
         <h2 id="music-h">A score that fits, or your own song</h2>
-        <p>Every video comes with music, and the cuts land on it. The beat map under the video above is the song it was cut to, read by <code>trailerkit music --map</code>.</p>
+        <p>Every video comes with music, and the cuts land on it. The beat map under the video above is its own generated score, read by <code>trailerkit music --map</code>.</p>
       </div>
       <div class="cards">
         <article class="card">
@@ -449,7 +477,7 @@ p { margin: 0; text-wrap: pretty; }
     <div class="wrap">
       <div class="head">
         <h2 id="how-h">From repo to MP4 in three steps</h2>
-        <p>trailerkit calls no model and needs no API key. Your agent does the thinking; trailerkit gives it the steps, the checks and the renderer.</p>
+        <p>trailerkit calls no model and needs no API key, unless you add a voice. Your agent does the thinking; trailerkit gives it the steps, the checks and the renderer.</p>
       </div>
       <div class="cards">
         <article class="card">
@@ -499,10 +527,11 @@ p { margin: 0; text-wrap: pretty; }
             <li>Chrome, Edge, Chromium or Brave</li>
             <li>ffmpeg, which comes with the install</li>
             <li>No API key: trailerkit calls no model</li>
+            <li>For a voice: an ElevenLabs key, or a free local voice</li>
           </ul>
           <h3>Setup guides</h3>
           <div class="chips"><span>Claude Code</span><span>Claude Desktop</span><span>Cursor</span><span>VS Code</span><span>Windsurf</span><span>any MCP client</span></div>
-          <p style="margin-top:18px"><a class="link" href="https://github.com/tayyab-ilyas/trailerkit/blob/main/docs/mcp.md" data-goatcounter-click="out-mcp-docs">Read the MCP setup guide</a></p>
+          <p style="margin-top:18px"><a class="link" href="https://github.com/tayyab-ilyas/trailerkit/blob/main/docs/setup.md" data-goatcounter-click="out-setup-docs">Read the setup guide</a> &middot; <a class="link" href="https://github.com/tayyab-ilyas/trailerkit/blob/main/docs/mcp.md" data-goatcounter-click="out-mcp-docs">MCP setup</a></p>
         </div>
       </div>
     </div>
@@ -515,10 +544,12 @@ p { margin: 0; text-wrap: pretty; }
         <p>Anything else: <a class="link" href="https://github.com/tayyab-ilyas/trailerkit/issues" data-goatcounter-click="out-issues">open an issue on GitHub</a>.</p>
       </div>
       <div class="qs">
-        <details><summary>What does it cost?</summary><p>Nothing. trailerkit is open source under the MIT license, and it calls no paid service.</p></details>
+        <details><summary>What does it cost?</summary><p>Nothing. trailerkit is open source under the MIT license, and it calls no paid service. A voiceover is optional: it uses your own ElevenLabs account, or a free voice that runs on your machine.</p></details>
         <details><summary>Which agent and model do I need?</summary><p>Any agent that can read files and run commands can follow the skill, and any MCP client can use the server. trailerkit calls no model itself. The review step reads a contact sheet, so a model that can see images does best.</p></details>
         <details><summary>Can I cut it to my own song?</summary><p>Yes. <code>trailerkit music song.mp3 --map beatmap.js</code> writes the song's beat map and the agent cuts the video to it; <code>render --music song.mp3 --sync</code> fits a finished video to a track. You need the rights to the song where you post: YouTube, Instagram, TikTok and X detect copyrighted music and may mute or remove the video.</p></details>
         <details><summary>Can it sound like a song I can't license?</summary><p>It can take the song's shape. <code>--music-ref song.mp3</code> reads its tempo, key, energy and drop on your machine, and the generated score follows them. None of the song's audio or melody ends up in the video.</p></details>
+        <details><summary>Can the video have a voiceover?</summary><p>Yes. The agent writes a line for each beat, <code>trailerkit voice storyboard.json</code> speaks them with ElevenLabs (or a free local voice), and the video is cut to the voice: scenes change in its pauses and clicks land on the words. The music ducks under every line, and subtitles come with the MP4. The video at the top has one.</p></details>
+        <details><summary>Can I open it in HyperFrames?</summary><p>Yes. Every trailerkit page is also a HyperFrames composition. <code>trailerkit export video.html --hyperframes hf</code> writes a project with the page and its soundtrack, which <code>npx hyperframes preview</code> and <code>render</code> open.</p></details>
         <details><summary>Does every video get the effects?</summary><p>Each style uses them its own way. Hype hits the music with them, studio and classic cut between scenes with whips and zooms, keynote keeps to a lens and light leaks, and pitch lets its split line do the work. All five samples are rendered with motion blur.</p></details>
         <details><summary>My project has no web UI. Will it work?</summary><p>Yes. fzf is a command-line tool, and its video shows the terminal.</p></details>
         <details><summary>Can I edit the video by hand?</summary><p>Yes. The video is one HTML page. Open it with <code>?debug=1</code> for a scrub bar, change what you like and render again.</p></details>
@@ -556,8 +587,8 @@ p { margin: 0; text-wrap: pretty; }
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const NS = 'http://www.w3.org/2000/svg';
 
-  // the song the hype video was cut to, read by `trailerkit music --map` (levels downsampled to 220 steps)
-  const M = {"bpm":156,"key":"C major","dur":44.47,"beats":[0.233,0.629,1.014,1.398,1.783,2.145,2.541,2.924,3.309,3.694,4.08,4.453,4.85,5.235,5.62,5.997,6.389,6.774,7.159,7.543,7.928,8.313,8.698,9.082,9.467,9.852,10.237,10.621,11.006,11.391,11.776,12.161,12.545,12.93,13.315,13.7,14.084,14.469,14.854,15.239,15.623,16.008,16.393,16.778,17.162,17.547,17.932,18.317,18.701,19.086,19.471,19.856,20.241,20.634,21.018,21.408,21.792,22.176,22.562,22.947,23.331,23.715,24.1,24.485,24.869,25.254,25.627,26.02,26.405,26.79,27.175,27.559,27.936,28.305,28.689,29.074,29.475,29.86,30.244,30.629,31.014,31.399,31.783,32.168,32.553,32.938,33.322,33.707,34.092,34.477,34.862,35.246,35.631,36.016,36.401,36.785,37.17,37.555,37.94,38.324,38.716,39.094,39.479,39.869,40.254,40.638,41.023,41.408,41.793,42.177,42.562,42.947,43.326,43.711,44.096],"bars":[1.398,2.924,4.453,5.997,7.543,9.082,10.621,12.161,13.7,15.239,16.778,18.317,19.856,21.408,22.947,24.485,26.02,27.559,29.074,30.629,32.168,33.707,35.246,36.785,38.324,39.869,41.408,42.947],"drops":[2.924],"lv":[0,26,32,31,30,32,37,34,35,34,43,32,37,40,65,67,99,90,83,94,80,76,68,66,68,87,72,70,76,81,77,73,71,57,67,59,64,74,65,76,77,79,68,68,89,52,67,88,83,83,79,71,75,72,71,84,80,76,70,82,81,79,77,72,70,87,68,86,83,67,79,75,72,72,62,79,81,91,86,68,68,74,60,62,72,68,75,61,56,64,63,46,85,80,57,65,71,57,64,64,67,75,65,52,55,67,83,74,89,73,66,68,63,71,64,54,66,68,57,66,63,83,68,91,73,72,79,75,68,74,72,77,66,57,75,65,47,50,90,88,73,70,72,72,77,69,71,70,66,73,79,73,74,78,87,77,66,79,67,68,66,70,74,75,68,77,51,56,77,74,64,68,72,62,71,63,64,76,74,63,74,74,68,74,71,68,63,83,83,76,71,63,51,38,35,41,40,79,71,87,83,64,69,82,67,67,55,70,70,66,62,65,57,65,85,68,39,30,24,15]};
+  // the hero's own generated score, its beat map from `trailerkit music --map` (the soundtrack's levels in 220 steps)
+  const M = {"bpm":156,"key":"F minor","dur":44.47,"beats":[0.231,0.615,1,1.385,1.77,2.154,2.539,2.924,3.309,3.694,4.078,4.463,4.848,5.233,5.617,6.002,6.387,6.772,7.156,7.541,7.926,8.311,8.695,9.08,9.465,9.85,10.235,10.619,11.004,11.389,11.774,12.158,12.543,12.928,13.313,13.697,14.082,14.467,14.852,15.236,15.621,16.006,16.391,16.775,17.16,17.545,17.93,18.315,18.699,19.084,19.469,19.854,20.238,20.623,21.008,21.393,21.777,22.162,22.547,22.932,23.316,23.701,24.086,24.471,24.856,25.24,25.625,26.01,26.395,26.779,27.164,27.549,27.934,28.318,28.703,29.088,29.473,29.857,30.242,30.627,31.012,31.396,31.781,32.166,32.551,32.936,33.32,33.705,34.09,34.475,34.859,35.244,35.629,36.014,36.398,36.783,37.168,37.553,37.937,38.322,38.707,39.092,39.477,39.861,40.246,40.631,41.016,41.4,41.785,42.17,42.555,42.939,43.324,43.709,44.094],"bars":[1.385,2.924,4.463,6.002,7.541,9.08,10.619,12.158,13.697,15.236,16.775,18.315,19.854,21.393,22.932,24.471,26.01,27.549,29.088,30.627,32.166,33.705,35.244,36.783,38.322,39.861,41.4,42.939],"drops":[2.924,39.861],"lv":[75,63,71,70,60,76,70,70,69,0,0,0,0,0,90,99,95,90,92,77,96,69,94,69,79,69,74,77,66,69,66,74,75,75,3,73,70,90,79,67,73,69,73,64,29,76,73,78,76,73,80,74,74,64,74,75,45,67,74,70,76,77,71,73,69,67,56,55,79,92,96,74,84,96,77,88,87,72,65,72,64,75,51,66,71,74,74,68,73,44,63,76,66,64,73,74,78,47,67,76,95,91,18,96,92,65,96,89,76,96,70,94,88,86,84,96,95,39,91,96,41,95,93,21,97,83,68,62,69,62,71,65,74,73,59,40,80,86,71,73,76,78,56,75,70,75,71,49,56,87,82,86,90,69,64,70,74,68,35,77,82,96,89,42,97,90,70,96,75,76,74,67,74,66,60,77,70,69,64,63,78,73,70,74,70,77,61,72,51,56,83,89,37,9,9,13,6,91,84,69,66,40,64,80,69,78,68,73,69,71,63,47,78,93,91,86,78,34,0,0]};
 
   // ---------- the film ----------
   const film = $('#film'), v = $('#film-video'), wave = $('#wave');
@@ -616,7 +647,7 @@ p { margin: 0; text-wrap: pretty; }
     btn.innerHTML = `<svg aria-hidden="true"><use href="#i-${playing ? 'pause' : 'play'}"/></svg>`;
     btn.setAttribute('aria-label', (playing ? 'Pause ' : 'Play ') + what);
   };
-  const sync = () => { film.classList.toggle('is-playing', !v.paused); setIcon(toggle, !v.paused, 'the hype video'); };
+  const sync = () => { film.classList.toggle('is-playing', !v.paused); setIcon(toggle, !v.paused, 'the hero video'); };
   v.addEventListener('play', sync); v.addEventListener('pause', sync);
   let userPaused = false, heardSound = false;
   const play = () => v.play().catch(() => {});
