@@ -10,7 +10,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import ffmpegStatic from 'ffmpeg-static';
 import { generateVoice, writeVoice, readVoiceMap, wordsFromChars, estimateWords, srt, checkVoice, speechBounds, decode, wav, RATE } from '../lib/voice.mjs';
-import { mixPlan, finalGain, measureLufs, voiceLevel } from '../lib/audio.mjs';
+import { mixPlan, finalGain, measureLufs, voiceLevel, voiceTarget } from '../lib/audio.mjs';
 
 const ffmpeg = process.env.FFMPEG_PATH ?? ffmpegStatic;
 const hasFfmpeg = !!ffmpeg && existsSync(ffmpeg);
@@ -206,4 +206,17 @@ test('a voiceover that is mostly silence still lands at the speech level', { ski
   assert.equal(spawnSync(ffmpeg, ['-y', '-loglevel', 'error', ...p.args, '-filter_complex', p.filter, '-map', '[aout]', out]).status, 0);
   const level = measureLufs(ffmpeg, out);
   assert.ok(Math.abs(level - -13) < 1.5, `speech at ${level} LUFS, want about -13`);
+});
+
+test('the voice is set over the music it sits on', { skip: !hasFfmpeg && 'no ffmpeg', timeout: 60000 }, () => {
+  assert.equal(voiceTarget(ffmpeg, { mode: 'track' }), -13);
+  assert.equal(voiceTarget(ffmpeg, { mode: 'none' }), -13);
+  assert.equal(voiceTarget(ffmpeg, null), -13);
+  // a hot generated score: the voice goes up with it, 4 dB over the bed
+  const dir = mkdtempSync(join(tmpdir(), 'tk-vtarget-'));
+  const music = join(dir, 'music.wav');
+  assert.equal(spawnSync(ffmpeg, ['-y', '-loglevel', 'error', '-f', 'lavfi', '-i', 'sine=f=110:d=4', '-af', 'volume=0.6', music]).status, 0);
+  const I = measureLufs(ffmpeg, music);
+  assert.ok(Math.abs(voiceTarget(ffmpeg, { mode: 'generate', wav: music }) - (I + 4)) < 0.01);
+  assert.ok(Math.abs(voiceTarget(ffmpeg, { mode: 'generate', wav: music, gain: 0.5 }) - (I + 4 - 6.02)) < 0.05);
 });
