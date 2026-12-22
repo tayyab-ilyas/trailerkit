@@ -171,6 +171,11 @@
     const stage = $('.tk-stage');
     if (!stage) throw new Error('trailerkit: the page needs a <div class="tk-stage">');
     Object.assign(stage.style, { width: W + 'px', height: H + 'px' });
+    // HyperFrames: the stage is the composition root (docs/hyperframes.md). Attributes the page
+    // (or trailerkit export) already wrote are kept.
+    const COMP_ID = stage.getAttribute('data-composition-id') || 'trailerkit';
+    for (const [k, v] of [['data-composition-id', COMP_ID], ['data-start', 0], ['data-duration', DURATION], ['data-width', W], ['data-height', H]])
+      if (!stage.hasAttribute(k)) stage.setAttribute(k, String(v));
     stage.classList.add('tk-style-' + STYLE);
     const world = $('.tk-world', stage) || el('div', 'tk-world', stage);
     const hud = $('.tk-hud', stage) || el('div', 'tk-hud', stage);
@@ -494,9 +499,13 @@
       clips.push({ v, at, from, dur, rate });
     }
     const clipTime = (c, t) => c.from + Math.min(Math.max(t - c.at, 0), c.dur) * c.rate;
+    // in HyperFrames, a <video> that export --hyperframes gave data-start is drawn by HyperFrames
+    let hostedClips = false;
+    const hfOwned = (c) => hostedClips && c.v.hasAttribute('data-start');
     function seekClips(t) {
       const waits = [];
       for (const c of clips) {
+        if (hfOwned(c)) continue;
         const want = clipTime(c, t);
         if (Math.abs(c.v.currentTime - want) > 0.004) { waits.push(new Promise((r) => c.v.addEventListener('seeked', r, { once: true }))); c.v.currentTime = want; }
       }
@@ -504,6 +513,7 @@
     }
     function syncClips(t, playing) { // preview: let videos play, correcting drift
       for (const c of clips) {
+        if (hfOwned(c)) continue;
         const inside = t >= c.at && t < c.at + c.dur;
         if (playing && inside) { c.v.playbackRate = c.rate; if (c.v.paused) { c.v.currentTime = clipTime(c, t); c.v.play().catch(() => {}); } else if (Math.abs(c.v.currentTime - clipTime(c, t)) > 0.2) c.v.currentTime = clipTime(c, t); }
         else { if (!c.v.paused) c.v.pause(); if (Math.abs(c.v.currentTime - clipTime(c, t)) > 0.04) c.v.currentTime = clipTime(c, t); }
@@ -940,6 +950,8 @@
     let musicBuf = null, sfxBuf = null;
     const api = {
       W, H, DURATION, tl, seek, ready: false, music: MUSIC, style: STYLE, syncReport: (m, o) => syncReport(m, o), cuts: () => hardCuts(),
+      // the video clips, for export --hyperframes: each <video>'s id and src, and its place on the timeline
+      clips: () => clips.map((c) => ({ id: c.v.id || null, src: c.v.getAttribute('src'), at: c.at, from: c.from, dur: c.dur, rate: c.rate })),
       // the beat grid the page was built on, so the renderer can fit it to the user's own track (--sync)
       score: score ? { bpm: score.bpm, drop: score.drop ?? null, sections: score.sections } : null,
       stems: {
@@ -950,6 +962,27 @@
     };
     global.trailerkit = api;
 
+    /**
+     * HyperFrames seeks the timeline registered on window.__timelines itself instead of calling
+     * seek(t). Everything drawn outside GSAP (camera, onFrame, captions, react, video clips) follows
+     * it two ways: the timeline's onUpdate (eventful seeks and playback), and HyperFrames' "hf-seek"
+     * event, which it dispatches after the timeline has landed on the frame's time.
+     */
+    const inHyperFrames = () => !!(global.__timelines || global.__player || global.__hf || global.__HF_VIRTUAL_TIME__ || global.__playerReady != null || global.__renderReady != null);
+    const HOSTED = !RENDER && inHyperFrames();
+    function hostInHyperFrames() {
+      hostedClips = true;
+      tl.eventCallback('onUpdate', () => render(tl.time()));
+      addEventListener('hf-seek', (e) => {
+        const t = Math.min(DURATION, Math.max(0, Number(e.detail?.time) || 0));
+        // the event can come before the timeline has moved (a page's first discover pass)
+        if (tl.paused() && Math.abs(tl.time() - t) > 1e-6) tl.time(t, false);
+        render(tl.time());
+        const waits = seekClips(tl.time());
+        if (clips.length && e.detail?.waitUntil) e.detail.waitUntil(waits);
+      });
+    }
+
     /** Build the video: `build` schedules everything on the timeline. Call once, last. */
     function start(build) {
       document.fonts.ready.then(async () => {
@@ -959,7 +992,12 @@
         await Promise.all(clips.map((c) => (c.v.readyState >= 2 ? 0 : new Promise((r) => { c.v.addEventListener('loadeddata', r, { once: true }); c.v.addEventListener('error', r, { once: true }); }))));
         for (const c of clips) { if (c.v.error) throw new Error('trailerkit: cannot load video ' + c.v.currentSrc); if (!(c.dur > 0)) c.dur = Math.max(0, (c.v.duration - c.from) / c.rate); }
         await seek(0); api.ready = true;
-        if (RENDER) return;
+        // a HyperFrames composition: the finished timeline goes on the registry under the root's id
+        const hosted = HOSTED || (!RENDER && inHyperFrames());
+        if (hosted) hostInHyperFrames();
+        window.__timelines = window.__timelines || {};
+        window.__timelines[COMP_ID] = tl;
+        if (RENDER || hosted) return;
         preview();
         [sfxBuf, musicBuf] = await Promise.all([buildAudio('sfx'), score && MUSIC.mode === 'generate' ? buildAudio('music') : null]);
         autoplay();
@@ -988,7 +1026,9 @@
       const rs = el('button', '', bar); rs.textContent = 'Restart';
       const scrub = el('input', '', bar); Object.assign(scrub, { type: 'range', min: 0, max: 1000, value: 0 }); const clock = el('span', '', bar);
       ui = { btn }; let scrubbing = false;
-      (function frame() { const t = tl.time(); render(t); syncClips(t, !tl.paused()); clock.textContent = t.toFixed(2) + 's'; if (!scrubbing) scrub.value = String((t / DURATION) * 1000); requestAnimationFrame(frame); })();
+      // every display frame, after GSAP has moved the timeline (preview only: renders seek)
+      const frame = () => { const t = tl.time(); render(t); syncClips(t, !tl.paused()); clock.textContent = t.toFixed(2) + 's'; if (!scrubbing) scrub.value = String((t / DURATION) * 1000); };
+      frame(); gsap.ticker.add(frame);
       const toggle = () => { if (tl.paused()) { if (tl.progress() >= 1) tl.progress(0); play(); } else pause(); };
       btn.onclick = toggle; rs.onclick = () => play(0);
       scrub.addEventListener('pointerdown', () => { scrubbing = true; pause(); }); addEventListener('pointerup', () => (scrubbing = false));

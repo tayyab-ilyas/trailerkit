@@ -81,6 +81,17 @@ node bin/trailerkit.mjs snap examples/starter/index.html 1 6.5 13 22   # stills 
 
 Open the page directly in a browser to preview it with sound (`?debug=1` adds a scrub bar).
 
+### Open it in HyperFrames
+
+A trailerkit page is also a [HyperFrames](https://github.com/heygen-com/hyperframes) composition. `export` writes it as a HyperFrames project, with the runtime, the page's files and the soundtrack mixed to WAV:
+
+```sh
+node bin/trailerkit.mjs export examples/starter/index.html --hyperframes out/starter-hf
+cd out/starter-hf && npx hyperframes preview   # or: npx hyperframes render --output video.mp4
+```
+
+What carries over and what doesn't (motion blur, `--sync`): [docs/hyperframes.md](docs/hyperframes.md).
+
 ## Music
 
 Every video gets sound effects timed to the animation. For music you choose:
