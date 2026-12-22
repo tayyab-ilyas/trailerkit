@@ -10,7 +10,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import ffmpegStatic from 'ffmpeg-static';
 import { generateVoice, writeVoice, readVoiceMap, wordsFromChars, estimateWords, srt, checkVoice, speechBounds, decode, wav, RATE } from '../lib/voice.mjs';
-import { mixPlan, finalGain } from '../lib/audio.mjs';
+import { mixPlan, finalGain, measureLufs, voiceLevel } from '../lib/audio.mjs';
 
 const ffmpeg = process.env.FFMPEG_PATH ?? ffmpegStatic;
 const hasFfmpeg = !!ffmpeg && existsSync(ffmpeg);
@@ -188,4 +188,22 @@ test('the mix ducks the music under the voice and plays in ffmpeg', { skip: !has
   const mixed = new Float32Array(low.buffer.slice(low.byteOffset, low.byteOffset + low.byteLength));
   const lowLevel = (from, to) => { let acc = 0, n = 0; for (let i = Math.round(from * RATE); i < Math.round(to * RATE); i++, n++) acc += mixed[i] ** 2; return Math.sqrt(acc / n); };
   assert.ok(lowLevel(2.6, 3.8) < 0.7 * lowLevel(0.5, 1.8), `ducked ${lowLevel(2.6, 3.8)} vs open ${lowLevel(0.5, 1.8)}`);
+});
+
+test('a voiceover that is mostly silence still lands at the speech level', { skip: !hasFfmpeg && 'no ffmpeg', timeout: 60000 }, () => {
+  // 3 short "lines" in 20 s, quiet: one-pass loudnorm left speech like this ~9 dB short of -13 LUFS
+  const dir = mkdtempSync(join(tmpdir(), 'tk-vlevel-'));
+  const src = join(dir, 'voice.wav');
+  const r = spawnSync(ffmpeg, ['-y', '-loglevel', 'error', '-f', 'lavfi', '-i', 'sine=f=330:d=1.5',
+    '-f', 'lavfi', '-i', 'sine=f=330:d=1.5', '-f', 'lavfi', '-i', 'sine=f=330:d=1.5', '-filter_complex',
+    '[0:a]volume=0.04,apad=pad_dur=5[a];[1:a]volume=0.04,apad=pad_dur=5[b];[2:a]volume=0.04,apad=pad_dur=5[c];[a][b][c]concat=n=3:v=0:a=1[o]', '-map', '[o]', '-ar', '48000', '-ac', '1', src]);
+  assert.equal(r.status, 0);
+  const lufs = measureLufs(ffmpeg, src);
+  assert.ok(lufs < -25, `quiet source (${lufs})`);
+  const p = mixPlan({ duration: 19.5, firstInput: 0, sfxWav: null, music: { mode: 'none' }, voice: { wav: src, gain: 1, level: voiceLevel(ffmpeg, src) }, final: 'anull' });
+  assert.doesNotMatch(p.filter, /loudnorm/);
+  const out = join(dir, 'out.wav');
+  assert.equal(spawnSync(ffmpeg, ['-y', '-loglevel', 'error', ...p.args, '-filter_complex', p.filter, '-map', '[aout]', out]).status, 0);
+  const level = measureLufs(ffmpeg, out);
+  assert.ok(Math.abs(level - -13) < 1.5, `speech at ${level} LUFS, want about -13`);
 });
