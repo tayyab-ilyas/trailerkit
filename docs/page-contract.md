@@ -21,6 +21,8 @@ The page sets `window.trailerkit`:
 
 With `?render=1` the page must not autoplay or show controls, and it should not build audio until a stem is asked for. Without it, the page can play itself in a browser for previews.
 
+A page made with `Trailerkit.create()` is also a HyperFrames composition: the `.tk-stage` element carries `data-composition-id`, `data-start`, `data-duration`, `data-width` and `data-height`, and the paused master timeline is registered as `window.__timelines[<composition id>]`. Inside HyperFrames the page does not play itself, and seeking that timeline draws the whole frame. See [hyperframes.md](hyperframes.md).
+
 ## Music and effects
 
 The soundtrack comes in two stems so that music can be swapped without losing the effects, which are timed to the animation.

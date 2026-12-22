@@ -153,3 +153,137 @@ test('voice(map): lines, words, pauses, captions and the report all read from th
     assert.match(r.emptyLine, /no voice line 0/);
   } finally { await browser.close(); }
 });
+
+test('in HyperFrames: the stage is the composition root, the timeline is registered, and seeking it directly draws the frame', { skip: !hasBrowser && 'no Chrome/Edge/Chromium/Brave', timeout: 60000 }, async () => {
+  const browser = await puppeteer.launch({ executablePath: findBrowser(), headless: true });
+  try {
+    const page = await browser.newPage();
+    const runtime = pathToFileURL(join(ROOT, 'runtime', 'trailerkit.js')).href;
+    const file = join(mkdtempSync(join(tmpdir(), 'tk-hf-')), 'page.html');
+    // HyperFrames' runtime makes window.__timelines before the page's scripts run
+    writeFileSync(file, `<!doctype html><html><head><script>window.__timelines = {};</script><script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+      <script src="${runtime}"></script></head><body><div class="tk-stage"><div class="tk-world"><div id="a" style="position:absolute;left:100px;top:100px;width:50px;height:50px"></div></div><div class="tk-hud"></div></div>
+      <script>const reel = Trailerkit.create({ width: 800, height: 450, duration: 4, score: false, sfx: false });
+      window.seen = []; reel.onFrame((t) => window.seen.push(+t.toFixed(3)));
+      reel.start(() => { reel.camera.move(1, 2, { x: 600, y: 300 }, { zoom: 2 }); reel.tl.to('#a', { x: 200, duration: 4, ease: 'none' }, 0); });</script></body></html>`);
+    await page.goto(pathToFileURL(file).href, { waitUntil: 'load' });
+    await page.waitForFunction(() => !!(window.trailerkit?.ready && window.__timelines.trailerkit), { polling: 100 });
+    const r = await page.evaluate(async () => {
+      const tl = window.__timelines.trailerkit, stage = document.querySelector('.tk-stage'), world = document.querySelector('.tk-world');
+      const attrs = Object.fromEntries(['data-composition-id', 'data-start', 'data-duration', 'data-width', 'data-height'].map((k) => [k, stage.getAttribute(k)]));
+      const paused = tl.paused();
+      await new Promise((r) => setTimeout(r, 300)); // no preview: nothing plays by itself
+      const still = tl.time();
+      // an eventful seek, as HyperFrames' render makes
+      window.seen = []; tl.totalTime(3, false);
+      const eventful = { seen: window.seen.at(-1), world: world.style.transform };
+      // a silent seek, then the hf-seek event HyperFrames dispatches once the timeline is on the frame
+      window.seen = []; tl.totalTime(2, true);
+      const silentSeen = window.seen.length;
+      let waited = null;
+      window.dispatchEvent(new CustomEvent('hf-seek', { detail: { time: 2, waitUntil: (p) => { waited = p; } } }));
+      const viaEvent = { seen: window.seen.at(-1), world: world.style.transform };
+      // the event can arrive before the timeline has moved
+      window.dispatchEvent(new CustomEvent('hf-seek', { detail: { time: 0.5, waitUntil: () => {} } }));
+      return { attrs, isTl: tl === window.trailerkit.tl, paused, still, eventful, silentSeen, viaEvent, waited, early: { time: tl.time(), seen: window.seen.at(-1) }, ui: !!document.querySelector('.tk-ui') };
+    });
+    assert.deepEqual(r.attrs, { 'data-composition-id': 'trailerkit', 'data-start': '0', 'data-duration': '4', 'data-width': '800', 'data-height': '450' });
+    assert.ok(r.isTl && r.paused, 'the paused master timeline is on window.__timelines under the composition id');
+    assert.equal(r.still, 0, 'the page does not play itself');
+    assert.equal(r.ui, false, 'no preview controls');
+    assert.equal(r.eventful.seen, 3, 'onFrame follows an eventful seek');
+    assert.match(r.eventful.world, /scale\(2/, 'the camera has zoomed in by 3 s');
+    assert.equal(r.silentSeen, 0, 'a silent seek fires no callbacks');
+    assert.equal(r.viaEvent.seen, 2, 'hf-seek draws the frame');
+    assert.notEqual(r.viaEvent.world, r.eventful.world, 'the camera is mid-move at 2 s');
+    assert.equal(r.waited, null, 'nothing to wait for without video clips');
+    assert.deepEqual(r.early, { time: 0.5, seen: 0.5 });
+  } finally { await browser.close(); }
+});
+
+test('outside HyperFrames the timeline is registered too, and render mode is unchanged', { skip: !hasBrowser && 'no Chrome/Edge/Chromium/Brave', timeout: 60000 }, async () => {
+  const browser = await puppeteer.launch({ executablePath: findBrowser(), headless: true });
+  try {
+    const page = await browser.newPage();
+    const runtime = pathToFileURL(join(ROOT, 'runtime', 'trailerkit.js')).href;
+    const file = join(mkdtempSync(join(tmpdir(), 'tk-hf-')), 'page.html');
+    writeFileSync(file, `<!doctype html><html><head><script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+      <script src="${runtime}"></script></head><body><div class="tk-stage" data-composition-id="intro"><div class="tk-world"></div><div class="tk-hud"></div></div>
+      <script>const reel = Trailerkit.create({ duration: 2, score: false, sfx: false }); reel.start(() => {});</script></body></html>`);
+    await page.goto(pathToFileURL(file).href + '?render=1', { waitUntil: 'load' });
+    await page.waitForFunction(() => window.trailerkit?.ready);
+    const r = await page.evaluate(() => ({ ids: Object.keys(window.__timelines ?? {}), same: window.__timelines?.intro === window.trailerkit.tl, onUpdate: !!window.trailerkit.tl.eventCallback('onUpdate') }));
+    assert.deepEqual(r.ids, ['intro'], 'an id the page set is kept');
+    assert.ok(r.same);
+    assert.equal(r.onUpdate, false, 'trailerkit\'s own renderer still draws through seek()');
+  } finally { await browser.close(); }
+});
+
+test('motion(): captured rows land on the timeline, scrub back and forth to identical styles, and hovers run back like CSS', { skip: !hasBrowser && 'no Chrome/Edge/Chromium/Brave', timeout: 60000 }, async () => {
+  const browser = await puppeteer.launch({ executablePath: findBrowser(), headless: true });
+  try {
+    const page = await browser.newPage();
+    const runtime = pathToFileURL(join(ROOT, 'runtime', 'trailerkit.js')).href;
+    const file = join(mkdtempSync(join(tmpdir(), 'tk-motion-')), 'page.html');
+    writeFileSync(file, `<!doctype html><html><head><script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+      <script src="${runtime}"></script></head><body><div class="tk-stage"><div class="tk-world">
+      <h1 id="title">Title</h1><p id="lead">Lead</p><ul><li class="c">a</li><li class="c">b</li><li class="c">c</li></ul>
+      <a id="btn" style="display:inline-block;border:1px solid #3a3a3a">Go</a><i id="dot">.</i><b id="sp">s</b></div><div class="tk-hud"></div></div></body></html>`);
+    await page.goto(pathToFileURL(file).href, { waitUntil: 'load' });
+    const r = await page.evaluate(() => {
+      const reel = Trailerkit.create({ duration: 10, score: false, sfx: false, breathe: 0 });
+      const ez = 'cubic-bezier(0.2, 0.8, 0.2, 1)';
+      // as `trailerkit motion` writes them from the landing page's own hero entrance
+      const hero = { rows: [
+        { sel: 'h1#hero-h', prop: 'transform', from: 'translateY(18px)', to: 'none', delay: 0.06, dur: 0.9, ease: ez },
+        { sel: 'h1#hero-h', prop: 'opacity', from: 0, to: 1, delay: 0.06, dur: 0.9, ease: ez },
+        { sel: 'p.hero__lead', prop: 'opacity', from: 0, to: 1, delay: 0.14, dur: 0.9, ease: ez },
+        { sel: 'li.c', prop: 'translateX', from: '-20px', to: 0, delay: 0, dur: 0.4, ease: 'power2.out', stagger: 0.1 },
+        { sel: 'li.c', nth: 1, prop: 'opacity', from: 0.5, to: 1, delay: 0, dur: 0.4, ease: 'steps(4)' },
+      ] };
+      const end = reel.motion(hero, 1, { map: { 'h1#hero-h': '#title', 'p.hero__lead': '#lead' } });
+      const fast = reel.motion([{ sel: '#sp', prop: 'scale', from: 0.5, to: 1, ease: { stiffness: 300, damping: 20 } }], 2, { speed: 2 });
+      const loop = reel.motion([{ sel: '#dot', prop: 'opacity', from: 1, to: 0.4, dur: 0.5, ease: 'sine.inOut', repeat: -1, yoyo: true }], 6);
+      // the button's real hover: the cursor arrives at 4, leaves at 4.1 (mid-transition), and it runs back from there
+      const hov = [{ prop: 'translateY', from: '0px', to: '-1px', dur: 0.2, ease: ez }, { prop: 'border-color', from: '#3a3a3a', to: '#9a9894', dur: 0.2, ease: 'ease' }];
+      const hEnd = reel.motion.hover('#btn', 4, hov, { out: 4.1, cursor: 0.5 });
+      const full = reel.motion.hover('#btn', 5, hov, { out: 5.5 });
+      const errs = [];
+      for (const f of [() => reel.motion([{ sel: '#nope', prop: 'opacity', from: 0, to: 1, dur: 1 }], 0), () => reel.motion([{ sel: '#title', prop: 'opacity', from: 0, to: 1, dur: 1, ease: 'wobble' }], 0), () => reel.motion({}, 0)])
+        try { f(); errs.push(null); } catch (e) { errs.push(e.message); }
+      reel.tl.to({}, { duration: 0.01 }, 9.99);
+      const q = (s) => document.querySelector(s), cs = (s) => getComputedStyle(q(s));
+      const look = () => ({ t: cs('#title').transform, to: cs('#title').opacity, lo: cs('#lead').opacity, li: [...document.querySelectorAll('li.c')].map((e) => getComputedStyle(e).transform + '|' + getComputedStyle(e).opacity),
+        b: cs('#btn').transform, bc: cs('#btn').borderTopColor, sp: cs('#sp').transform, dot: cs('#dot').opacity });
+      const times = [0, 0.5, 1.03, 1.5, 1.95, 2.1, 2.4, 4.05, 4.1, 4.15, 4.3, 5.1, 5.25, 5.6, 6.2, 6.7, 9.9];
+      const fwd = times.map((t) => (trailerkit.seek(t), look()));
+      const back = [...times].reverse().map((t) => (trailerkit.seek(t), look())).reverse();
+      const jumps = [9.9, 0, 4.1, 1.5, 6.7, 1.03, 5.25].map((t) => [t, (trailerkit.seek(t), look())]);
+      const at = (t) => fwd[times.indexOf(t)];
+      const e = Trailerkit.ease(ez);
+      trailerkit.seek(1.5); const y15 = gsap.getProperty('#title', 'y'), o15 = +cs('#title').opacity;
+      return { end, fast, loop, hEnd, full, errs, fwd, back, jumps: jumps.map(([t, v]) => [v, at(t)]), want15: { y: 18 * (1 - e(0.44 / 0.9)), o: e(0.44 / 0.9) }, y15, o15,
+        before: at(0.5), atRest: at(9.9), b410: at(4.1), b415: at(4.15), b43: at(4.3), b525: at(5.25), dots: [at(6.2).dot, at(6.7).dot] };
+    });
+    assert.ok(Math.abs(r.end - 2.04) < 1e-9, `the entrance ends at 1 + 0.14 + 0.9: ${r.end}`);
+    assert.ok(r.fast > 2 && r.fast < 2.5, `a spring at double speed ends early: ${r.fast}`);
+    assert.ok(Math.abs(r.loop - 10) < 0.51, 'a loop is repeated on the timeline to the end of the video');
+    assert.ok(Math.abs(r.full - 5.7) < 1e-9, `a finished hover runs back over its whole duration: ${r.full}`);
+    assert.ok(r.hEnd > 4.1 && r.hEnd < 4.3, `an unfinished hover runs back over a shorter time: ${r.hEnd}`);
+    assert.match(r.errs[0], /no element matches "#nope"/);
+    assert.match(r.errs[1], /unknown ease "wobble"/);
+    assert.match(r.errs[2], /needs rows/);
+    assert.deepEqual(r.back, r.fwd, 'scrubbing backwards shows the same frames');
+    for (const [a, b] of r.jumps) assert.deepEqual(a, b, 'jumping around shows the same frames');
+    assert.ok(Math.abs(r.y15 - r.want15.y) < 0.05 && Math.abs(r.o15 - r.want15.o) < 1e-3, `cubic-bezier on the timeline: y ${r.y15} vs ${r.want15.y}, opacity ${r.o15} vs ${r.want15.o}`);
+    assert.equal(r.before.to, '0', 'before it starts, the element holds the captured from-state');
+    assert.equal(r.before.t, 'matrix(1, 0, 0, 1, 0, 18)');
+    assert.deepEqual([r.atRest.t, r.atRest.to, r.atRest.lo], ['matrix(1, 0, 0, 1, 0, 0)', '1', '1']);
+    assert.equal(r.atRest.bc, 'rgb(58, 58, 58)', 'the hover runs back to rest');
+    assert.notEqual(r.b410.bc, 'rgb(58, 58, 58)'); assert.notEqual(r.b410.bc, 'rgb(154, 152, 148)', 'it was half-way when the cursor left');
+    assert.equal(r.b415.bc === r.b410.bc, false, 'and from there it heads back');
+    assert.equal(r.b43.bc, 'rgb(58, 58, 58)');
+    assert.equal(r.b525.bc, 'rgb(154, 152, 148)', 'a hover that finishes holds its end state until the cursor leaves');
+    assert.notEqual(r.dots[0], r.dots[1], 'the loop moves');
+  } finally { await browser.close(); }
+});

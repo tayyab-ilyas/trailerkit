@@ -280,3 +280,44 @@ test('motion blur never blends across a hard cut the page reports', { skip: (!ha
   assert.ok(means.every((m) => m < 30 || m > 225), `a frame blends the cut: ${means.map((m) => Math.round(m)).join(' ')}`);
   assert.equal(means.filter((m) => m < 30).length, 7, 'frames 0-6 are before the cut');
 });
+
+test('render with hyperframes exports a HyperFrames project as a job', { skip: (!hasBrowser && 'no Chrome/Edge/Chromium/Brave') || (!hasFfmpeg && 'no ffmpeg binary (installed with --ignore-scripts?)'), timeout: 120000 }, async () => {
+  // a runtime page (GSAP from its CDN, as pages load it) with a click, an image next to it and the runtime outside its folder
+  const { mkdirSync } = await import('node:fs');
+  const { pathToFileURL } = await import('node:url');
+  const dir = join(tmp, 'hf-page');
+  mkdirSync(join(dir, 'img'), { recursive: true });
+  writeFileSync(join(dir, 'img', 'dot.svg'), '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><circle cx="5" cy="5" r="5"/></svg>');
+  const runtime = (f) => pathToFileURL(join(ROOT, 'runtime', f)).href;
+  writeFileSync(join(dir, 'index.html'), `<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="${runtime('trailerkit.css')}">
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script><script src="${runtime('trailerkit.js')}"></script></head>
+<body><div class="tk-stage"><div class="tk-world"><img id="d" src="img/dot.svg" style="position:absolute;left:100px;top:100px;width:80px"></div><div class="tk-hud"></div></div>
+<script>const reel = Trailerkit.create({ width: 640, height: 360, duration: 1.5, score: false });
+reel.start(() => { reel.tl.to('#d', { x: 300, duration: 1 }, 0); reel.sfx('click', 0.5); });</script></body></html>`);
+  const wrong = await client.callTool({ name: 'render', arguments: { page: join(dir, 'index.html'), hyperframes: 'hf-out', fps: 60 } });
+  assert.ok(wrong.isError && /fps doesn't apply/.test(textOf(wrong)), textOf(wrong));
+  const started = textOf(await client.callTool({ name: 'render', arguments: { page: join(dir, 'index.html'), hyperframes: 'hf-out' } }));
+  assert.match(started, /exporting .* as a HyperFrames project/);
+  const id = started.match(/render-\d+/)[0];
+  let status;
+  for (let i = 0; i < 4; i++) {
+    status = await client.callTool({ name: 'render_status', arguments: { job_id: id, wait_seconds: 30 } });
+    if (!/is (starting|running)/.test(textOf(status))) break;
+  }
+  assert.ok(!status.isError, textOf(status));
+  assert.match(textOf(status), /Exported a HyperFrames project .*640×360, 1\.5 s, no music; audio: audio\/soundtrack\.wav/);
+  assert.match(textOf(status), /npx hyperframes preview/);
+  const out = join(tmp, 'hf-out');
+  const html = readFileSync(join(out, 'index.html'), 'utf8');
+  assert.match(html, /<div class="tk-stage" id="tk-root" data-composition-id="trailerkit" data-start="0" data-duration="1\.5" data-width="640" data-height="360">/);
+  assert.match(html, /<audio id="tk-soundtrack" src="audio\/soundtrack\.wav" data-start="0" data-duration="1\.5" data-track-index="0" data-volume="1"><\/audio>/);
+  assert.match(html, /<style data-trailerkit-from="vendor\/trailerkit\.css">/, 'the runtime moves into the project, its stylesheet inlined in place');
+  assert.doesNotMatch(html, /<link[^>]*trailerkit\.css/);
+  assert.match(html, /src="vendor\/trailerkit\.js"/);
+  assert.match(html, /src="img\/dot\.svg"/, 'files next to the page keep their place');
+  for (const f of ['vendor/trailerkit.js', 'vendor/trailerkit.css', 'img/dot.svg', 'hyperframes.json', 'meta.json']) assert.ok(existsSync(join(out, f)), f);
+  // 1.5 s of 48 kHz 16-bit stereo, the effects stem mixed as render mixes it
+  const wav = readFileSync(join(out, 'audio', 'soundtrack.wav'));
+  assert.equal(wav.toString('ascii', 0, 4), 'RIFF');
+  assert.ok(Math.abs(wav.length - 44 - 1.5 * 48000 * 4) < 4800, `soundtrack is ${wav.length} bytes`);
+});

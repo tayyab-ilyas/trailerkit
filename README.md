@@ -81,6 +81,17 @@ node bin/trailerkit.mjs snap examples/starter/index.html 1 6.5 13 22   # stills 
 
 Open the page directly in a browser to preview it with sound (`?debug=1` adds a scrub bar).
 
+### Open it in HyperFrames
+
+A trailerkit page is also a [HyperFrames](https://github.com/heygen-com/hyperframes) composition. `export` writes it as a HyperFrames project, with the runtime, the page's files and the soundtrack mixed to WAV:
+
+```sh
+node bin/trailerkit.mjs export examples/starter/index.html --hyperframes out/starter-hf
+cd out/starter-hf && npx hyperframes preview   # or: npx hyperframes render --output video.mp4
+```
+
+What carries over and what doesn't (motion blur, `--sync`): [docs/hyperframes.md](docs/hyperframes.md).
+
 ## Music
 
 Every video gets sound effects timed to the animation. For music you choose:
@@ -127,6 +138,17 @@ trailerkit voice --list                            # the voices on your account
 It speaks every line with ElevenLabs and writes three files: `voice.wav`, the whole voiceover already placed in video time; `voicemap.js`, the start and end of every line and every word; and `voice.srt`. The page loads the map with `reel.voice(map)` and takes its timing from it: scene changes fall in the pauses, a click lands on the word that names it (`vo.word('share').at`), and `vo.captions({ mode: 'words' })` lights each word as it's said. Change a line and run it again: only that line (and its neighbours) is generated again, and the page re-times itself. The renderer mixes the voice at a steady speech level, ducks the music under every line, lets it back up in the pauses, and writes subtitles next to the MP4.
 
 Each style reads differently (hype faster and pushed, keynote calm and low). The checks catch a line too long for its beat before anything is generated, and after it, a line spoken too fast, a cut in the middle of a word, or the drop landing mid-sentence. [examples/voice](examples/voice/index.html) is the classic Formwell sample cut to a voiceover. Without an ElevenLabs account, `--provider kokoro` uses a free local voice after `npm install kokoro-js` (about 400 MB; slower than real time on a CPU, and its word timings are estimated).
+
+## The product's real motion
+
+The rebuilt UI can move the way the product does. [reanimate](https://github.com/NiazMorshed2007/reanimate) records an animation on your live site (an entrance, a hover, a loader) and writes it down as a spec, one row per element per property; trailerkit turns that into tweens on the video's timeline:
+
+```sh
+trailerkit motion .reanimate/hero/ref/inspect.json --name hero --out trailerkit/motion.js
+trailerkit motion .reanimate/cta-hover/spec.md --out trailerkit/motion.js
+```
+
+The page plays them with `reel.motion(window.TRAILERKIT_MOTION.hero, 0.4, { map })`, and a hover with `reel.motion.hover('#cta', 3, rows, { cursor: 0.6, out: 4.2 })`: the cursor arrives, the button's own transition plays, and it runs back when the cursor leaves. Easings are read as CSS reads them (`cubic-bezier()`, `steps()`, `linear()`) or as springs, and everything sits on the timeline, so it scrubs and renders frame by frame. Use it on your own product only. The method is in [skill/motion.md](skill/motion.md).
 
 ## Roadmap
 
