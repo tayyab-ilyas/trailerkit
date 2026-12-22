@@ -314,6 +314,42 @@ word sounds like a mistake, and a drop under a line buries both. Captions are wh
 scrim, so they read on light and dark scenes; style them with `.tk-vo` (`.tk-vo .w`, `.w.on`,
 `.w.now`) and set `--tk-vo-accent` on `.tk-stage`.
 
+## The product's real motion
+
+`trailerkit motion <spec.md|inspect.json|rows.json> --out trailerkit/motion.js [--name NAME]` turns an animation captured from the product with [reanimate](https://github.com/NiazMorshed2007/reanimate) into rows, and writes them as `window.TRAILERKIT_MOTION = { <name>: { trigger, source, rows } }` (other names already in the file are kept). The method is in the skill's `motion.md`.
+
+```html
+<script src="motion.js"></script>
+<script>
+reel.start(() => {
+  const ready = reel.motion(window.TRAILERKIT_MOTION.hero, 0.4, { map: { 'h1#hero-h': '#title' } });
+  reel.motion.hover('#cta', ready + 0.8, window.TRAILERKIT_MOTION['cta-hover'], { cursor: 0.6, out: 4.2 });
+});
+</script>
+```
+
+A row is `{ sel, prop, from, to, delay, dur, ease }`: one element and one property, times in seconds from the motion's start.
+
+| Field | Meaning |
+| --- | --- |
+| `sel` | The element: a selector (every match animates) or an element. `nth` picks one match. |
+| `prop` | A CSS property (`opacity`, `border-color`, `clip-path`, `--var`), a transform function (`translateX`, `translateY`, `scale`, `rotate`, `skewX`) or `transform` with CSS transform strings (`translateY(18px)` to `none`), which are split into GSAP's translate, rotate, skew and scale. `%` on `translateX`/`Y` is of the element's size. |
+| `from`, `to` | The values. Without `from`, the tween starts from whatever the element shows then. |
+| `delay`, `dur` | Seconds after `at`, and the length. A spring's `dur` defaults to the time it takes to settle. |
+| `ease` | A GSAP ease (`power2.out`), a CSS keyword (`ease`, `ease-out`, `step-end`), `cubic-bezier(x1, y1, x2, y2)`, `steps(n, end / start / jump-none / jump-both)`, `linear(0, 0.6 30%, 1)`, reanimate's named curves (`easeOutExpo`), or a spring: `{ stiffness, damping, mass, velocity }` (Framer Motion's defaults: 100, 10, 1, 0), `{ overshoot: 0.1, settle: 0.6 }` as measured from frames (settle: seconds until it stays within 2 %), or `spring(300, 20, 1)`. Default `linear`. |
+| `stagger` | Seconds between the elements `sel` matches. |
+| `repeat`, `yoyo`, `repeatDelay` | A loop. `repeat: -1` repeats it on the timeline until `opts.until` (default: the end of the video). |
+| `hold` | `false` leaves the element as it is until the row starts. By default each element shows the from-state of its first motion from the start of the video, as a CSS animation with `fill: both` does. |
+
+| Call | What it does |
+| --- | --- |
+| `motion(spec, at, {map, speed, root, until, hold})` | Places the rows (a list, or `{ rows }`) at `at`. `map` points the product's selectors at the page's (`{ 'div.hero__actions': '#actions' }`, or a function). `speed: 0.5` plays it at half speed. `root` limits the selectors to one element. Returns the time the last row ends. A selector that matches nothing, or an ease it can't read, throws. |
+| `motion.hover(target, at, spec, {out, leave, cursor, map, speed})` | The product's hover transition on `target`, starting at `at` when the cursor arrives; rows without `sel` apply to the target. `cursor: 0.6` (or `{ dur, dx, dy, ease }`) glides the cursor there first, arriving at `at`. `out`: the cursor leaves and the transition runs back as CSS runs it, from where it got to, with the same ease, over the same share of its duration (the rows need a `from`). `leave`: rows for the way back instead. Returns the time the last tween ends. |
+| `motion.ease(ease, dur)`, `Trailerkit.ease(ease, dur)` | One of the eases above as a function of progress (0-1), for your own tweens: `reel.tl.to(el, { x: 40, ease: reel.motion.ease('cubic-bezier(.2,.8,.2,1)') }, 3)`. |
+| `motion.spring(o)`, `Trailerkit.spring(o)` | A spring: `{ value(t), duration, zeta, ease(dur) }`; `value(t)` is its position (0 to 1) t seconds in. |
+
+Everything is placed on the timeline, so it scrubs and renders like the rest. Remove the product's own `transition` and `animation` rules from the rebuilt CSS: a CSS transition would animate the timeline's changes on the browser's clock.
+
 ## Credits
 
 The text-motion helpers are adapted from the [Bang Motion](https://github.com/bangtutorial/bang-motion) skill starter (MIT). See [NOTICE](../NOTICE).
