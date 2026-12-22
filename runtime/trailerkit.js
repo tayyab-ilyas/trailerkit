@@ -499,9 +499,13 @@
       clips.push({ v, at, from, dur, rate });
     }
     const clipTime = (c, t) => c.from + Math.min(Math.max(t - c.at, 0), c.dur) * c.rate;
+    // in HyperFrames, a <video> that export --hyperframes gave data-start is drawn by HyperFrames
+    let hostedClips = false;
+    const hfOwned = (c) => hostedClips && c.v.hasAttribute('data-start');
     function seekClips(t) {
       const waits = [];
       for (const c of clips) {
+        if (hfOwned(c)) continue;
         const want = clipTime(c, t);
         if (Math.abs(c.v.currentTime - want) > 0.004) { waits.push(new Promise((r) => c.v.addEventListener('seeked', r, { once: true }))); c.v.currentTime = want; }
       }
@@ -509,6 +513,7 @@
     }
     function syncClips(t, playing) { // preview: let videos play, correcting drift
       for (const c of clips) {
+        if (hfOwned(c)) continue;
         const inside = t >= c.at && t < c.at + c.dur;
         if (playing && inside) { c.v.playbackRate = c.rate; if (c.v.paused) { c.v.currentTime = clipTime(c, t); c.v.play().catch(() => {}); } else if (Math.abs(c.v.currentTime - clipTime(c, t)) > 0.2) c.v.currentTime = clipTime(c, t); }
         else { if (!c.v.paused) c.v.pause(); if (Math.abs(c.v.currentTime - clipTime(c, t)) > 0.04) c.v.currentTime = clipTime(c, t); }
@@ -945,6 +950,8 @@
     let musicBuf = null, sfxBuf = null;
     const api = {
       W, H, DURATION, tl, seek, ready: false, music: MUSIC, style: STYLE, syncReport: (m, o) => syncReport(m, o), cuts: () => hardCuts(),
+      // the video clips, for export --hyperframes: each <video>'s id and src, and its place on the timeline
+      clips: () => clips.map((c) => ({ id: c.v.id || null, src: c.v.getAttribute('src'), at: c.at, from: c.from, dur: c.dur, rate: c.rate })),
       // the beat grid the page was built on, so the renderer can fit it to the user's own track (--sync)
       score: score ? { bpm: score.bpm, drop: score.drop ?? null, sections: score.sections } : null,
       stems: {
@@ -964,6 +971,7 @@
     const inHyperFrames = () => !!(global.__timelines || global.__player || global.__hf || global.__HF_VIRTUAL_TIME__ || global.__playerReady != null || global.__renderReady != null);
     const HOSTED = !RENDER && inHyperFrames();
     function hostInHyperFrames() {
+      hostedClips = true;
       tl.eventCallback('onUpdate', () => render(tl.time()));
       addEventListener('hf-seek', (e) => {
         const t = Math.min(DURATION, Math.max(0, Number(e.detail?.time) || 0));

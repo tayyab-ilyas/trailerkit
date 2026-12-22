@@ -74,5 +74,8 @@ render can come out a little quieter than trailerkit's -14 LUFS.
 - HyperFrames sees one composition with one timeline. The scenes inside a trailerkit page are not
   separate clips in Studio.
 - `audio/voice.srt` is written, but HyperFrames does not attach it to the video.
-- Video clips added with `reel.clip()` follow HyperFrames seeks, but have not been tested in a
-  HyperFrames render.
+- HyperFrames draws a `<video>` only from its timing attributes, and leaves an untimed one blank.
+  So the export bakes each `reel.clip()` video into `tk-clips/<id>.mp4`, as long as the whole video:
+  the clip's first frame until it starts, the clip at its speed, then its last frame to the end. It
+  plays that file from `data-start="0"`, so every frame matches the runtime. The `<video>` has to be
+  written in the page with an `id`, and played by one clip; the export says when one can't be timed.
