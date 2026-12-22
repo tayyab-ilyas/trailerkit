@@ -8,6 +8,7 @@ import { beatMap, describeMap, writeBeatMap } from '../lib/beatmap.mjs';
 import { describeSync } from '../lib/syncscore.mjs';
 import { basename, dirname, relative, resolve } from 'node:path';
 import { analyzeMusic, scoreFromRef, describe } from '../lib/musicref.mjs';
+import { generateVoice, writeVoice, describeVoice, providers as voiceProviders } from '../lib/voice.mjs';
 
 const HELP = `trailerkit: launch videos from your codebase
 
@@ -20,7 +21,7 @@ Usage:
       Client config: { "command": "npx", "args": ["-y", "@txyyxb/trailerkit", "mcp"] }
   trailerkit render <page.html> [--out out/video.mp4] [--fps 30] [--frames N]
                     [--music generate|none|<file>] [--music-ref <song>] [--music-start S] [--music-gain X] [--no-sfx]
-                    [--motion-blur N] [--shutter 0.5]
+                    [--motion-blur N] [--shutter 0.5] [--voice <voice.wav>|none] [--voice-gain X]
       --motion-blur 6 blends 6 sub-frames into each frame, like a camera's motion blur on fast
       moves (2-16; renders take about N times as long). --shutter is how much of a frame it spans.
   trailerkit music  <song> [--duration S] [--start S] [--style STYLE] [--genre GENRE] [--bpm N] [--json]
@@ -30,6 +31,14 @@ Usage:
       A beat map for a page that moves with your own track: beats on the actual hits, bar lines,
       4-bar phrases, drops on their impact, every kick, snare and hat with its strength, and each
       band's level per frame, in video time. Without --start, the first drop lands two bars in.
+  trailerkit voice  <storyboard.json> [--provider elevenlabs|kokoro] [--voice NAME|ID] [--model ID]
+                    [--speed X] [--dir DIR]
+      Speaks every beat's "vo" line and writes voice.wav, voicemap.js (each line and word with its
+      times, for reel.voice) and voice.srt next to the storyboard. Lines are cached, so only new or
+      changed lines are generated again. ElevenLabs reads ELEVENLABS_API_KEY from the environment;
+      kokoro is local and free (npm install kokoro-js).
+  trailerkit voice  --list [--provider elevenlabs|kokoro]
+      The voices you can use.
   trailerkit snap   <page.html> <seconds...> [--out-dir out]
   trailerkit snap   <page.html> --storyboard storyboard.json [--out-dir out]
       Stills at the start, middle and end of every beat, plus a contact sheet.
@@ -48,7 +57,13 @@ Music (default: whatever the page sets, usually generate):
                        energy and drop; --music-start picks the part of the song. None of the
                        song's audio is used. --genre and --bpm override what it detects.
 
-Env: BROWSER_PATH (Chrome/Edge/Chromium binary), FFMPEG_PATH`;
+Voice (default: whatever the page sets with reel.voice):
+  --voice none         leave the voiceover out
+  --voice voice.wav    a different voice track (in video time)
+  --voice-gain 1.2     voice level relative to the default mix
+  A page with a voice gets subtitles too: video.srt next to video.mp4.
+
+Env: BROWSER_PATH (Chrome/Edge/Chromium binary), FFMPEG_PATH, ELEVENLABS_API_KEY`;
 
 let values, positionals;
 try {
@@ -75,6 +90,13 @@ try {
       json: { type: 'boolean' },
       'no-sfx': { type: 'boolean' },
       storyboard: { type: 'string' },
+      provider: { type: 'string' },
+      voice: { type: 'string' },
+      'voice-gain': { type: 'string' },
+      model: { type: 'string' },
+      speed: { type: 'string' },
+      dir: { type: 'string' },
+      list: { type: 'boolean' },
       force: { type: 'boolean' },
       help: { type: 'boolean', short: 'h' },
     },
@@ -100,6 +122,12 @@ try {
     for (const r of res) console.log(`${r.status.padEnd(9)} ${r.path}`);
     if (res.some((r) => r.status === 'skipped')) console.log('\nSome files already existed and differ; rerun with --force to update them.');
     console.log('\nNext: ask your coding agent to "make a launch video for this project".');
+  } else if (cmd === 'voice' && values.list && !values.help) {
+    const P = voiceProviders[values.provider ?? 'elevenlabs'];
+    if (!P) throw new Error(`Unknown voice provider "${values.provider}". Use ${Object.keys(voiceProviders).join(' or ')}.`);
+    const vs = await P.voices();
+    for (const v of vs) console.log(`${v.id.padEnd(22)} ${v.name}${Object.values(v.labels ?? {}).filter(Boolean).length ? '  (' + Object.values(v.labels).filter(Boolean).join(', ') + ')' : ''}`);
+    console.log(`\n${vs.length} voices. Use one with: trailerkit voice storyboard.json --provider ${P.name} --voice <name or id>`);
   } else if (values.help || !cmd || !pagePath) {
     console.log(HELP);
     process.exit(values.help ? 0 : 1);
@@ -127,6 +155,21 @@ try {
         console.log(`\nIn the page: Trailerkit.create({ …, score: ${JSON.stringify(s.score)} })`);
       } else console.log('\nAdd --duration <video seconds> for a score, the storyboard music block and cut points.');
     }
+  } else if (cmd === 'voice') {
+    let generated = 0, cached = 0;
+    const speed = values.speed != null ? num('speed') : undefined;
+    const res = await generateVoice(pagePath, {
+      provider: values.provider, voice: values.voice, model: values.model, outDir: values.dir,
+      speed,
+      onLine: (i, n, hit) => { hit ? cached++ : generated++; process.stdout.write(`\rline ${i}/${n}`); },
+    });
+    process.stdout.write('\r');
+    const files = writeVoice(res);
+    console.log(describeVoice(res.map, files, { generated, cached }));
+    for (const n of res.notes) console.log(`voice: ${n}`);
+    const mapFromPage = 'voicemap.js';
+    console.log(`\nIn the page (next to ${mapFromPage}): <script src="${mapFromPage}"></script>, then const vo = reel.voice(window.TRAILERKIT_VOICEMAP);` +
+      `\nCut in vo.pause(k), land moments on vo.word('…').at, and vo.captions({ mode: 'words' }) for spoken subtitles.`);
   } else if (cmd === 'render') {
     const fps = Number(values.fps);
     const m = values.music, ref = values['music-ref'];
@@ -139,6 +182,7 @@ try {
       music,
       musicRef: ref ? { src: ref, start: num('music-start'), genre: values.genre, bpm: num('bpm') } : undefined,
       sfx: !values['no-sfx'],
+      voice: values.voice === 'none' ? false : values.voice || values['voice-gain'] ? { src: values.voice, gain: num('voice-gain') } : undefined,
       out: values.out ?? 'out/video.mp4',
       fps,
       frames: values.frames ? Number(values.frames) : undefined,
@@ -157,6 +201,8 @@ try {
         (s.songDrop != null ? `, so the page's drop (${s.dropAt} s) lands on the song's drop at ${s.songDrop} s` : ''));
       for (const n of s.notes) console.log(`sync: ${n}`);
     }
+    if (res.voice) console.log(`voice: ${res.voice}${res.subtitles ? `; subtitles in ${res.subtitles}` : ''}`);
+    for (const n of res.voiceNotes ?? []) console.log(`voice: ${n}`);
     if (res.beatSync) console.log(describeSync(res.beatSync));
     if (res.music === 'track') console.log(`\nNote: ${RIGHTS_NOTICE}`);
   } else if (cmd === 'snap') {
@@ -167,8 +213,9 @@ try {
       times = [...sb.times, ...rest.map(Number)];
     }
     if (!times.length) throw new Error('snap needs times in seconds (snap page.html 1 5 12) or --storyboard storyboard.json');
-    const { sheet, errors } = await snap(pagePath, times, { outDir: values['out-dir'] });
+    const { sheet, errors, voiceNotes } = await snap(pagePath, times, { outDir: values['out-dir'] });
     for (const e of [...new Set(errors)]) console.log(`page error: ${e}`);
+    for (const n of voiceNotes) console.log(`voice: ${n}`);
     console.log(`wrote ${times.length} stills and ${sheet}`);
   } else {
     console.log(HELP);

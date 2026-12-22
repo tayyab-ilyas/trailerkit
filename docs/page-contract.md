@@ -14,6 +14,9 @@ The page sets `window.trailerkit`:
 | `stems.music()` | async function (optional) | The generated score as a base64 WAV, or `null`. |
 | `stems.sfx()` | async function (optional) | The sound effects (clicks, whooshes, typing) as a base64 WAV, or `null`. |
 | `cuts()` | function (optional) | The times of the page's hard cuts, for motion blur (below). The runtime reports instant changes to large elements and camera jumps. |
+| `voice` | object (optional) | The voiceover, `{ src, gain }` (`reel.voice(map)` sets it). `src` is relative to the page. The renderer mixes it and ducks the music under it; `--voice none` leaves it out. |
+| `voiceMap` | object (optional) | The voice map (`voicemap.js`): the renderer writes subtitles from it next to the MP4. |
+| `voiceReport()` | function (optional) | The page's checks on its voice (cuts inside words, the drop mid-line); the renderer prints them. |
 | `syncMap` | object (optional) | The beat map the page was built on (`reel.react(map)` sets it); the renderer then measures the finished video against it. |
 
 With `?render=1` the page must not autoplay or show controls, and it should not build audio until a stem is asked for. Without it, the page can play itself in a browser for previews.

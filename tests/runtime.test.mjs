@@ -75,3 +75,81 @@ test('screen effects: the same frame at the same time, and nothing left on the f
     assert.equal(r.end.filter + r.end.translate + r.end.rotate + r.end.scale, '', 'a clean frame at the end');
   } finally { await browser.close(); }
 });
+
+test('voice(map): lines, words, pauses, captions and the report all read from the map', { skip: !hasBrowser && 'no Chrome/Edge/Chromium/Brave', timeout: 60000 }, async () => {
+  const browser = await puppeteer.launch({ executablePath: findBrowser(), headless: true });
+  try {
+    const page = await browser.newPage();
+    const runtime = pathToFileURL(join(ROOT, 'runtime', 'trailerkit.js')).href, css = pathToFileURL(join(ROOT, 'runtime', 'trailerkit.css')).href;
+    const file = join(mkdtempSync(join(tmpdir(), 'tk-voice-')), 'page.html');
+    writeFileSync(file, `<!doctype html><html><head><link rel="stylesheet" href="${css}"><script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+      <script src="${runtime}"></script></head><body><div class="tk-stage"><div class="tk-world"><div id="big" style="position:absolute;left:0;top:0;width:1920px;height:1080px"></div></div><div class="tk-hud"></div></div></body></html>`);
+    await page.goto(pathToFileURL(file).href, { waitUntil: 'load' });
+    const r = await page.evaluate(() => {
+      const W = (w, at, end) => ({ w, at, end });
+      const map = { version: 1, src: 'voice.wav', duration: 12, style: 'classic', pauses: [], lines: [
+        { i: 0, beat: 0, role: 'hook', text: 'Describe the form needed.', at: 0.4, end: 2.05,
+          words: [W('Describe', 0.4, 0.86), W('the', 0.86, 0.97), W('form', 0.97, 1.5), W('needed', 1.5, 2.05)] },
+        // six words in 0.96 s: 6.25 words/s, faster than classic allows
+        { i: 1, beat: 1, role: 'reveal', text: 'One click, it exports right now.', at: 4.8, end: 5.76,
+          words: [W('One', 4.8, 4.95), W('click', 4.95, 5.15), W('it', 5.15, 5.25), W('exports', 5.25, 5.45), W('right', 5.45, 5.6), W('now', 5.6, 5.76)] },
+        { i: 2, beat: 2, role: 'cta', text: 'Try it today.', at: 8, end: 9.5,
+          words: [W('Try', 8, 8.4), W('it', 8.4, 8.6), W('today', 8.6, 9.5)] },
+      ] };
+      const reel = Trailerkit.create({ duration: 12, score: { drop: 8.5 }, sfx: false });
+      const vo = reel.voice(map, { gain: 0.8 });
+      vo.captions({ mode: 'words' });
+      reel.tl.set('#big', { opacity: 0 }, 1.1);   // a hard cut inside "form"
+      reel.tl.set('#big', { opacity: 1 }, 3);     // and one in a pause: fine
+      reel.tl.to({}, { duration: 0.01 }, 11.99);
+      const cap = (t) => { trailerkit.seek(t); const box = document.querySelector('.tk-vo'), row = [...box.querySelectorAll('.tk-vo-line')].find((x) => x.style.display === 'block');
+        return { text: row ? row.textContent : null, now: row ? [...row.querySelectorAll('.w.now')].map((s) => s.textContent) : [], on: row ? row.querySelectorAll('.w.on').length : 0, opacity: +box.style.opacity }; };
+      const empty = reel.voice({ lines: [] });
+      return {
+        contract: trailerkit.voice, hasMap: trailerkit.voiceMap === map,
+        line1: vo.line(1).text, hook: vo.line('hook').i, words: vo.words.length, wordLine: vo.words[4].line,
+        exportWord: vo.word('Exports.'), it2: vo.word('it', { nth: 1 }), itIn2: vo.word('it', { line: 2 }),
+        pause0: vo.pause(0), pause2: vo.pause(2), sp: [vo.speaking(0.2), vo.speaking(0.36), vo.speaking(1), vo.speaking(3), vo.speaking(5), vo.speaking(9.53)],
+        missing: (() => { try { vo.word('nope'); return null; } catch (e) { return e.message; } })(),
+        bad: (() => { try { reel.voice({}); return null; } catch (e) { return e.message; } })(),
+        caps: { before: cap(0.1), form: cap(1.1), need: cap(1.8), gap: cap(3.5), click: cap(5.0), cta: cap(8.7), late: cap(10.5) },
+        notes: trailerkit.voiceReport().notes, emptyNotes: empty.report().notes, emptyLine: (() => { try { empty.line(0); return null; } catch (e) { return e.message; } })(),
+      };
+    });
+    assert.deepEqual(r.contract, { src: 'voice.wav', gain: 0.8, duck: 0.35 }, 'the renderer finds the voice on window.trailerkit');
+    assert.ok(r.hasMap);
+    assert.equal(r.line1, 'One click, it exports right now.');
+    assert.equal(r.hook, 0);
+    assert.equal(r.words, 13);
+    assert.equal(r.wordLine, 1);
+    assert.deepEqual(r.exportWord, { w: 'exports', at: 5.25, end: 5.45, line: 1 }, 'case and punctuation are ignored');
+    assert.equal(r.it2.line, 2);
+    assert.equal(r.itIn2.at, 8.4);
+    assert.deepEqual(r.pause0, { at: 2.05, end: 4.8, mid: (2.05 + 4.8) / 2 });
+    assert.deepEqual(r.pause2, { at: 9.5, end: 12, mid: 10.75 }, 'the last pause runs to the end of the video');
+    assert.deepEqual(r.sp, [-1, 0, 0, -1, 1, 2], 'speaking() allows 0.05 s either side');
+    assert.match(r.missing, /no word "nope"/);
+    assert.match(r.bad, /voice\(\) needs a voice map/);
+
+    assert.equal(r.caps.before.text, null, 'nothing before the first line');
+    assert.equal(r.caps.form.text, 'Describe the form needed.');
+    assert.deepEqual(r.caps.form.now, ['form']);
+    assert.equal(r.caps.form.on, 2, 'Describe and the are spoken');
+    assert.deepEqual(r.caps.need.now, ['needed.']);
+    assert.equal(r.caps.need.opacity, 1);
+    assert.equal(r.caps.gap.text, null, 'nothing in the pause');
+    assert.equal(r.caps.click.text, 'One click, it exports right now.');
+    assert.deepEqual(r.caps.click.now, ['click,']);
+    assert.deepEqual(r.caps.cta.now, ['today.']);
+    assert.equal(r.caps.late.text, null);
+
+    const has = (re) => r.notes.some((n) => re.test(n));
+    assert.ok(has(/^cut at 1\.10 s lands inside “form” \(line 0\); move it to a pause \(vo\.pause\(0\) is 2\.05–4\.80 s\)$/), r.notes.join('\n'));
+    assert.ok(!has(/cut at 3\.00/), 'a cut in a pause is fine');
+    assert.ok(has(/^line 1 is spoken at 6\.3 words\/s \(classic: at most 4\.3\); cut words or slow the voice$/), r.notes.join('\n'));
+    assert.ok(!has(/^line [02] is spoken/), 'lines inside the limit pass (lines 0 and 2 are under six words)');
+    assert.ok(has(/^the drop at 8\.50 s lands while line 2 is spoken; put it in a pause/), r.notes.join('\n'));
+    assert.deepEqual(r.emptyNotes, []);
+    assert.match(r.emptyLine, /no voice line 0/);
+  } finally { await browser.close(); }
+});
