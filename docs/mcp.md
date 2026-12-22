@@ -51,7 +51,7 @@ Paths are absolute or relative to the server's working directory. Claude Code an
 | Tool | What it does |
 | --- | --- |
 | `init` | Installs the skill (`.claude/skills/trailerkit/`) and runtime (`trailerkit/runtime/`) into a project. Leaves files you changed alone unless `force` is true. |
-| `guide` | Returns the instructions. `workflow` is the full process (with the CLI steps mapped to these tools); `style`, `styles` (the five style presets), `storyboard`, `review`, `music` (cutting a video to the user's own song), `voice` (a voiceover the video is cut to), `components`, `page-contract`, `template` and `example` are its references. |
+| `guide` | Returns the instructions. `workflow` is the full process (with the CLI steps mapped to these tools); `style`, `styles` (the five style presets), `storyboard`, `review`, `music` (cutting a video to the user's own song), `voice` (a voiceover the video is cut to), `motion` (the product's real motion, captured with reanimate), `components`, `page-contract`, `template` and `example` are its references. |
 | `check_storyboard` | Checks a `storyboard.json`: gaps between beats, unknown roles, moods, style or music genre; the video, beat and caption lengths the style allows; banned words, full stops and repeated captions; `moment` and `proof` beats without a camera note; a short end card. |
 | `snap` | Renders stills of the video page at every storyboard beat and/or given times, and **returns the contact sheet as an image** for the agent to review. Reports page errors. Sends progress. |
 | `analyze_music` | Analyses a reference track on this machine (`file`, and optionally `duration`, `start`, `style`, `genre`, and `bpm` to override the detected tempo): tempo, beat grid, key and major or minor, energy, sections and drop. Returns a `score` object for `Trailerkit.create`, the storyboard `music` block and the strong-beat times to cut on. The score follows the song's structure only; none of its audio or melody is used. For a video cut to the user's own track, pass `map` (e.g. `trailerkit/beatmap.js`): it writes the song's beat map (beats on the actual hits, bar lines, phrases, drops, every kick, snare and hat, and band levels per frame, in video time) for the page to load with `reel.react(window.TRAILERKIT_BEATMAP)`, and returns a summary to choreograph on and the rights reminder for the user. |
@@ -63,7 +63,7 @@ Renders are jobs rather than one long call because they take minutes and many cl
 
 ## Resources and prompt
 
-- Every instruction document is also a resource: `trailerkit://docs/SKILL.md`, `style.md`, `styles.md`, `storyboard.md`, `review.md`, `music.md`, `voice.md`, `components.md`, `page-contract.md`, `template.html`, `example.html`.
+- Every instruction document is also a resource: `trailerkit://docs/SKILL.md`, `style.md`, `styles.md`, `storyboard.md`, `review.md`, `music.md`, `voice.md`, `motion.md`, `components.md`, `page-contract.md`, `template.html`, `example.html`.
 - `launch_video` (arguments `project_dir` and, optionally, `style`) is a prompt that walks the agent through the whole workflow.
 
 ## Develop

@@ -10,6 +10,7 @@ import { describeSync } from '../lib/syncscore.mjs';
 import { basename, dirname, relative, resolve } from 'node:path';
 import { analyzeMusic, scoreFromRef, describe } from '../lib/musicref.mjs';
 import { generateVoice, writeVoice, describeVoice, providers as voiceProviders } from '../lib/voice.mjs';
+import { readMotion, writeMotion, describeMotion } from '../lib/motion.mjs';
 
 const HELP = `trailerkit: launch videos from your codebase
 
@@ -45,6 +46,10 @@ Usage:
       Writes the page as a HyperFrames project: index.html, the runtime and the page's files, and
       the soundtrack mixed to WAV as <audio> clips. Open it with npx hyperframes preview or render
       it with npx hyperframes render. See docs/hyperframes.md.
+  trailerkit motion <spec.md|inspect.json|rows.json|capture-dir> [--out trailerkit/motion.js] [--name NAME]
+      Turns an animation captured from the product (reanimate's spec.md or inspect.json) into
+      timeline rows: window.TRAILERKIT_MOTION.<name>, for reel.motion(rows, at) in the page.
+      Other names already in the file are kept.
   trailerkit snap   <page.html> <seconds...> [--out-dir out]
   trailerkit snap   <page.html> --storyboard storyboard.json [--out-dir out]
       Stills at the start, middle and end of every beat, plus a contact sheet.
@@ -103,6 +108,7 @@ try {
       model: { type: 'string' },
       speed: { type: 'string' },
       dir: { type: 'string' },
+      name: { type: 'string' },
       list: { type: 'boolean' },
       force: { type: 'boolean' },
       help: { type: 'boolean', short: 'h' },
@@ -178,6 +184,14 @@ try {
         console.log(`\nIn the page: Trailerkit.create({ …, score: ${JSON.stringify(s.score)} })`);
       } else console.log('\nAdd --duration <video seconds> for a score, the storyboard music block and cut points.');
     }
+  } else if (cmd === 'motion') {
+    const out = values.out ?? 'trailerkit/motion.js';
+    const { motions, warnings } = readMotion(pagePath, { name: values.name });
+    writeMotion(out, motions);
+    console.log(describeMotion(motions));
+    for (const w of warnings) console.log(`motion: ${w}`);
+    const name = Object.keys(motions)[0];
+    console.log(`\nwrote ${out}. In the page: <script src="${basename(out)}"></script>, then reel.motion(window.TRAILERKIT_MOTION['${name}'], at, { map: { /* product selector: page selector */ } });`);
   } else if (cmd === 'voice') {
     let generated = 0, cached = 0;
     const speed = values.speed != null ? num('speed') : undefined;

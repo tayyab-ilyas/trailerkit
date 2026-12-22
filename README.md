@@ -139,6 +139,17 @@ It speaks every line with ElevenLabs and writes three files: `voice.wav`, the wh
 
 Each style reads differently (hype faster and pushed, keynote calm and low). The checks catch a line too long for its beat before anything is generated, and after it, a line spoken too fast, a cut in the middle of a word, or the drop landing mid-sentence. [examples/voice](examples/voice/index.html) is the classic Formwell sample cut to a voiceover. Without an ElevenLabs account, `--provider kokoro` uses a free local voice after `npm install kokoro-js` (about 400 MB; slower than real time on a CPU, and its word timings are estimated).
 
+## The product's real motion
+
+The rebuilt UI can move the way the product does. [reanimate](https://github.com/NiazMorshed2007/reanimate) records an animation on your live site (an entrance, a hover, a loader) and writes it down as a spec, one row per element per property; trailerkit turns that into tweens on the video's timeline:
+
+```sh
+trailerkit motion .reanimate/hero/ref/inspect.json --name hero --out trailerkit/motion.js
+trailerkit motion .reanimate/cta-hover/spec.md --out trailerkit/motion.js
+```
+
+The page plays them with `reel.motion(window.TRAILERKIT_MOTION.hero, 0.4, { map })`, and a hover with `reel.motion.hover('#cta', 3, rows, { cursor: 0.6, out: 4.2 })`: the cursor arrives, the button's own transition plays, and it runs back when the cursor leaves. Easings are read as CSS reads them (`cubic-bezier()`, `steps()`, `linear()`) or as springs, and everything sits on the timeline, so it scrubs and renders frame by frame. Use it on your own product only. The method is in [skill/motion.md](skill/motion.md).
+
 ## Roadmap
 
 1. Renderer CLI (cross-platform, contact sheets for review). ✅
