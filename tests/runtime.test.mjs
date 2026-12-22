@@ -153,3 +153,72 @@ test('voice(map): lines, words, pauses, captions and the report all read from th
     assert.match(r.emptyLine, /no voice line 0/);
   } finally { await browser.close(); }
 });
+
+test('motion(): captured rows land on the timeline, scrub back and forth to identical styles, and hovers run back like CSS', { skip: !hasBrowser && 'no Chrome/Edge/Chromium/Brave', timeout: 60000 }, async () => {
+  const browser = await puppeteer.launch({ executablePath: findBrowser(), headless: true });
+  try {
+    const page = await browser.newPage();
+    const runtime = pathToFileURL(join(ROOT, 'runtime', 'trailerkit.js')).href;
+    const file = join(mkdtempSync(join(tmpdir(), 'tk-motion-')), 'page.html');
+    writeFileSync(file, `<!doctype html><html><head><script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+      <script src="${runtime}"></script></head><body><div class="tk-stage"><div class="tk-world">
+      <h1 id="title">Title</h1><p id="lead">Lead</p><ul><li class="c">a</li><li class="c">b</li><li class="c">c</li></ul>
+      <a id="btn" style="display:inline-block;border:1px solid #3a3a3a">Go</a><i id="dot">.</i><b id="sp">s</b></div><div class="tk-hud"></div></div></body></html>`);
+    await page.goto(pathToFileURL(file).href, { waitUntil: 'load' });
+    const r = await page.evaluate(() => {
+      const reel = Trailerkit.create({ duration: 10, score: false, sfx: false, breathe: 0 });
+      const ez = 'cubic-bezier(0.2, 0.8, 0.2, 1)';
+      // as `trailerkit motion` writes them from the landing page's own hero entrance
+      const hero = { rows: [
+        { sel: 'h1#hero-h', prop: 'transform', from: 'translateY(18px)', to: 'none', delay: 0.06, dur: 0.9, ease: ez },
+        { sel: 'h1#hero-h', prop: 'opacity', from: 0, to: 1, delay: 0.06, dur: 0.9, ease: ez },
+        { sel: 'p.hero__lead', prop: 'opacity', from: 0, to: 1, delay: 0.14, dur: 0.9, ease: ez },
+        { sel: 'li.c', prop: 'translateX', from: '-20px', to: 0, delay: 0, dur: 0.4, ease: 'power2.out', stagger: 0.1 },
+        { sel: 'li.c', nth: 1, prop: 'opacity', from: 0.5, to: 1, delay: 0, dur: 0.4, ease: 'steps(4)' },
+      ] };
+      const end = reel.motion(hero, 1, { map: { 'h1#hero-h': '#title', 'p.hero__lead': '#lead' } });
+      const fast = reel.motion([{ sel: '#sp', prop: 'scale', from: 0.5, to: 1, ease: { stiffness: 300, damping: 20 } }], 2, { speed: 2 });
+      const loop = reel.motion([{ sel: '#dot', prop: 'opacity', from: 1, to: 0.4, dur: 0.5, ease: 'sine.inOut', repeat: -1, yoyo: true }], 6);
+      // the button's real hover: the cursor arrives at 4, leaves at 4.1 (mid-transition), and it runs back from there
+      const hov = [{ prop: 'translateY', from: '0px', to: '-1px', dur: 0.2, ease: ez }, { prop: 'border-color', from: '#3a3a3a', to: '#9a9894', dur: 0.2, ease: 'ease' }];
+      const hEnd = reel.motion.hover('#btn', 4, hov, { out: 4.1, cursor: 0.5 });
+      const full = reel.motion.hover('#btn', 5, hov, { out: 5.5 });
+      const errs = [];
+      for (const f of [() => reel.motion([{ sel: '#nope', prop: 'opacity', from: 0, to: 1, dur: 1 }], 0), () => reel.motion([{ sel: '#title', prop: 'opacity', from: 0, to: 1, dur: 1, ease: 'wobble' }], 0), () => reel.motion({}, 0)])
+        try { f(); errs.push(null); } catch (e) { errs.push(e.message); }
+      reel.tl.to({}, { duration: 0.01 }, 9.99);
+      const q = (s) => document.querySelector(s), cs = (s) => getComputedStyle(q(s));
+      const look = () => ({ t: cs('#title').transform, to: cs('#title').opacity, lo: cs('#lead').opacity, li: [...document.querySelectorAll('li.c')].map((e) => getComputedStyle(e).transform + '|' + getComputedStyle(e).opacity),
+        b: cs('#btn').transform, bc: cs('#btn').borderTopColor, sp: cs('#sp').transform, dot: cs('#dot').opacity });
+      const times = [0, 0.5, 1.03, 1.5, 1.95, 2.1, 2.4, 4.05, 4.1, 4.15, 4.3, 5.1, 5.25, 5.6, 6.2, 6.7, 9.9];
+      const fwd = times.map((t) => (trailerkit.seek(t), look()));
+      const back = [...times].reverse().map((t) => (trailerkit.seek(t), look())).reverse();
+      const jumps = [9.9, 0, 4.1, 1.5, 6.7, 1.03, 5.25].map((t) => [t, (trailerkit.seek(t), look())]);
+      const at = (t) => fwd[times.indexOf(t)];
+      const e = Trailerkit.ease(ez);
+      trailerkit.seek(1.5); const y15 = gsap.getProperty('#title', 'y'), o15 = +cs('#title').opacity;
+      return { end, fast, loop, hEnd, full, errs, fwd, back, jumps: jumps.map(([t, v]) => [v, at(t)]), want15: { y: 18 * (1 - e(0.44 / 0.9)), o: e(0.44 / 0.9) }, y15, o15,
+        before: at(0.5), atRest: at(9.9), b410: at(4.1), b415: at(4.15), b43: at(4.3), b525: at(5.25), dots: [at(6.2).dot, at(6.7).dot] };
+    });
+    assert.ok(Math.abs(r.end - 2.04) < 1e-9, `the entrance ends at 1 + 0.14 + 0.9: ${r.end}`);
+    assert.ok(r.fast > 2 && r.fast < 2.5, `a spring at double speed ends early: ${r.fast}`);
+    assert.ok(Math.abs(r.loop - 10) < 0.51, 'a loop is repeated on the timeline to the end of the video');
+    assert.ok(Math.abs(r.full - 5.7) < 1e-9, `a finished hover runs back over its whole duration: ${r.full}`);
+    assert.ok(r.hEnd > 4.1 && r.hEnd < 4.3, `an unfinished hover runs back over a shorter time: ${r.hEnd}`);
+    assert.match(r.errs[0], /no element matches "#nope"/);
+    assert.match(r.errs[1], /unknown ease "wobble"/);
+    assert.match(r.errs[2], /needs rows/);
+    assert.deepEqual(r.back, r.fwd, 'scrubbing backwards shows the same frames');
+    for (const [a, b] of r.jumps) assert.deepEqual(a, b, 'jumping around shows the same frames');
+    assert.ok(Math.abs(r.y15 - r.want15.y) < 0.05 && Math.abs(r.o15 - r.want15.o) < 1e-3, `cubic-bezier on the timeline: y ${r.y15} vs ${r.want15.y}, opacity ${r.o15} vs ${r.want15.o}`);
+    assert.equal(r.before.to, '0', 'before it starts, the element holds the captured from-state');
+    assert.equal(r.before.t, 'matrix(1, 0, 0, 1, 0, 18)');
+    assert.deepEqual([r.atRest.t, r.atRest.to, r.atRest.lo], ['matrix(1, 0, 0, 1, 0, 0)', '1', '1']);
+    assert.equal(r.atRest.bc, 'rgb(58, 58, 58)', 'the hover runs back to rest');
+    assert.notEqual(r.b410.bc, 'rgb(58, 58, 58)'); assert.notEqual(r.b410.bc, 'rgb(154, 152, 148)', 'it was half-way when the cursor left');
+    assert.equal(r.b415.bc === r.b410.bc, false, 'and from there it heads back');
+    assert.equal(r.b43.bc, 'rgb(58, 58, 58)');
+    assert.equal(r.b525.bc, 'rgb(154, 152, 148)', 'a hover that finishes holds its end state until the cursor leaves');
+    assert.notEqual(r.dots[0], r.dots[1], 'the loop moves');
+  } finally { await browser.close(); }
+});

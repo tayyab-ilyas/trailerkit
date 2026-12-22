@@ -18,7 +18,7 @@ Files you work with (all relative to the project root):
 | `trailerkit/runtime/` | The runtime (`trailerkit.js`, `trailerkit.css`). Don't edit it. |
 | `trailerkit/out/` | Stills, contact sheets and MP4s (git-ignored). |
 
-References, read when you reach that step: [style.md](style.md) (what makes it good, read before storyboarding), [styles.md](styles.md) (the style presets: classic, keynote, pitch, hype, studio), [components.md](components.md) (the API), [review.md](review.md) (the checklist), [voice.md](voice.md) (a voiceover the video is cut to), [example.html](example.html) (a complete 24-second video), [page-contract.md](page-contract.md) (music modes and the render contract).
+References, read when you reach that step: [style.md](style.md) (what makes it good, read before storyboarding), [styles.md](styles.md) (the style presets: classic, keynote, pitch, hype, studio), [components.md](components.md) (the API), [review.md](review.md) (the checklist), [voice.md](voice.md) (a voiceover the video is cut to), [motion.md](motion.md) (the product's real motion, captured with reanimate), [example.html](example.html) (a complete 24-second video), [page-contract.md](page-contract.md) (music modes and the render contract).
 
 ## Workflow
 
@@ -67,7 +67,8 @@ Copy [template.html](template.html) to `trailerkit/video.html` and fill it in:
 3. **Put it in a frame**: `tk-terminal` for CLIs, `tk-browser` for web apps and extensions (the extension's own UI goes on top of a page), `tk-window` for desktop apps, an editor-like `tk-window` plus `tk-terminal` for libraries and APIs.
 4. **Schedule the beats** inside `reel.start(() => { … })`, one commented block per beat, times from the storyboard. Use the blocks in [components.md](components.md); reach for raw GSAP on `reel.tl` only for product-specific motion.
 5. **Voice** (if the video has one): load `voicemap.js` and call `const vo = reel.voice(window.TRAILERKIT_VOICEMAP)`; take the times of scene changes, clicks and reveals from `vo.pause(k)`, `vo.word('…').at` and `vo.line(k)` rather than typing seconds, as [voice.md](voice.md) shows.
-6. **Score**: map beat moods to `score.sections` at the style's tempo (`tense` for the problem, `lift` for the product, `resolve` under the end card; `keynote` uses `air`, `hype` uses `build` then `drive`). With a reference track, paste the `score` object `{{CLI}} music` printed instead (it carries `bpm`, `key`, `scale`, `genre`, `sections` and `drop`), and schedule the big moments on the strong-beat times it listed. With a voice, put the score's `drop` in a pause between lines.
+6. **The product's own motion** (optional; only when reanimate is installed or the user asks, and only for the user's own product): capture its entrance, hover states and transitions from its live site or a screen recording, convert them with `{{CLI}} motion` and play them with `reel.motion()` and `reel.motion.hover()`, following [motion.md](motion.md). Otherwise the blocks above set the motion.
+7. **Score**: map beat moods to `score.sections` at the style's tempo (`tense` for the problem, `lift` for the product, `resolve` under the end card; `keynote` uses `air`, `hype` uses `build` then `drive`). With a reference track, paste the `score` object `{{CLI}} music` printed instead (it carries `bpm`, `key`, `scale`, `genre`, `sections` and `drop`), and schedule the big moments on the strong-beat times it listed. With a voice, put the score's `drop` in a pause between lines.
 
 ### 4. Review loop (at least once, at most three rounds)
 

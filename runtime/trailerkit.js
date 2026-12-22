@@ -23,6 +23,121 @@
       t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   }
 
+  // ---------------- easing for captured motion (reel.motion) ----------------
+  // Pure functions of progress, so a captured animation lands on the same frame in a scrub, a snap
+  // and a render. They take the forms reanimate's specs and CSS use.
+  /** CSS cubic-bezier(x1, y1, x2, y2) as an ease function, solved as browsers do (Newton, then bisection). */
+  function cubicBezier(x1, y1, x2, y2) {
+    if (![x1, y1, x2, y2].every(Number.isFinite) || x1 < 0 || x1 > 1 || x2 < 0 || x2 > 1) throw new Error(`trailerkit: cubic-bezier(${x1}, ${y1}, ${x2}, ${y2}) needs x1 and x2 between 0 and 1`);
+    if (x1 === y1 && x2 === y2) return (p) => p;
+    const cx = 3 * x1, bx = 3 * (x2 - x1) - cx, ax = 1 - cx - bx, cy = 3 * y1, by = 3 * (y2 - y1) - cy, ay = 1 - cy - by;
+    const sx = (u) => ((ax * u + bx) * u + cx) * u, sy = (u) => ((ay * u + by) * u + cy) * u, dx = (u) => (3 * ax * u + 2 * bx) * u + cx;
+    const solve = (x) => {
+      let u = x;
+      for (let i = 0; i < 8; i++) { const e = sx(u) - x; if (Math.abs(e) < 1e-7) return u; const d = dx(u); if (Math.abs(d) < 1e-6) break; u -= e / d; }
+      let lo = 0, hi = 1; u = x;
+      for (let i = 0; i < 64; i++) { const v = sx(u); if (Math.abs(v - x) < 1e-7) break; if (v < x) lo = u; else hi = u; u = (lo + hi) / 2; }
+      return u;
+    };
+    return (p) => (p <= 0 ? 0 : p >= 1 ? 1 : sy(solve(p)));
+  }
+  /** CSS steps(n, end | start | jump-none | jump-both). */
+  function stepsEase(n, pos = 'end') {
+    const at = { 'jump-end': 'end', end: 'end', 'jump-start': 'start', start: 'start', 'jump-none': 'none', 'jump-both': 'both' }[pos];
+    if (!at || !(n >= 1) || n % 1 || (at === 'none' && n < 2)) throw new Error(`trailerkit: bad steps(${n}, ${pos})`);
+    const jumps = at === 'both' ? n + 1 : at === 'none' ? n - 1 : n, lead = at === 'start' || at === 'both' ? 1 : 0;
+    return (p) => (p >= 1 ? 1 : Math.min(1, (Math.floor(Math.max(0, p) * n) + lead) / jumps));
+  }
+  /** CSS linear(0, 0.3 20%, 1): straight lines between stops (how sites write sampled springs). */
+  function linearEase(args) {
+    const pts = [];
+    for (const part of args.split(',')) {
+      const [v, ...xs] = part.trim().split(/\s+/);
+      if (!Number.isFinite(+v)) throw new Error(`trailerkit: bad linear() stop "${part.trim()}"`);
+      if (!xs.length) pts.push({ v: +v, x: null }); else for (const x of xs) pts.push({ v: +v, x: parseFloat(x) / 100 });
+    }
+    if (pts.length < 2) throw new Error('trailerkit: linear() needs at least two stops');
+    if (pts[0].x == null) pts[0].x = 0;
+    if (pts.at(-1).x == null) pts.at(-1).x = 1;
+    let m = -Infinity; for (const p of pts) if (p.x != null) { p.x = Math.max(p.x, m); m = p.x; }
+    for (let i = 1; i < pts.length; i++) if (pts[i].x == null) {
+      let j = i; while (pts[j].x == null) j++;
+      for (let k = i; k < j; k++) pts[k].x = pts[i - 1].x + ((pts[j].x - pts[i - 1].x) * (k - i + 1)) / (j - i + 1);
+      i = j;
+    }
+    return (p) => {
+      if (p <= pts[0].x) return pts[0].v;
+      for (let i = pts.length - 1; i > 0; i--) if (p >= pts[i - 1].x) {
+        const a = pts[i - 1], b = pts[i];
+        return p >= b.x ? b.v : a.v + ((b.v - a.v) * (p - a.x)) / (b.x - a.x);
+      }
+      return pts.at(-1).v;
+    };
+  }
+  /**
+   * A damped spring from 0 to 1, solved exactly: { stiffness, damping, mass, velocity } (Framer Motion's
+   * defaults 100, 10, 1, 0; velocity in travel per second), or a measured { overshoot, settle } (0.1 =
+   * 10 % past the target; settle: the seconds until it stays within 2 %, i.e. 4 / (zeta * omega)).
+   * `duration` on the result is the time until it stays within 0.1 % of the target; `ease(dur)` is the
+   * ease of a tween `dur` seconds long (default: duration) that plays the spring in real time and
+   * lands exactly on 1 at its end.
+   */
+  function spring(o = {}) {
+    let { stiffness = 100, damping = 10, mass = 1, velocity = 0 } = o;
+    if (o.overshoot != null || o.settle != null) {
+      const os = +(o.overshoot ?? 0), ts = +(o.settle ?? 0.6);
+      if (!(os >= 0 && os < 1) || !(ts > 0)) throw new Error('trailerkit: spring overshoot must be 0-1 (0.1 = 10 %) and settle a time in seconds');
+      const z = os > 0 ? -Math.log(os) / Math.sqrt(Math.PI ** 2 + Math.log(os) ** 2) : 1, w = 4 / (z * ts);
+      mass = 1; stiffness = w * w; damping = 2 * z * w;
+    }
+    if (!(stiffness > 0 && damping >= 0 && mass > 0 && Number.isFinite(+velocity))) throw new Error('trailerkit: a spring needs stiffness > 0, damping >= 0 and mass > 0');
+    const w0 = Math.sqrt(stiffness / mass), z = damping / (2 * Math.sqrt(stiffness * mass)), v0 = +velocity;
+    let d; // distance left to the target, 1 at the start
+    if (Math.abs(z - 1) < 1e-9) d = (t) => Math.exp(-w0 * t) * (1 + (w0 - v0) * t);
+    else if (z < 1) { const wd = w0 * Math.sqrt(1 - z * z), B = (z * w0 - v0) / wd; d = (t) => Math.exp(-z * w0 * t) * (Math.cos(wd * t) + B * Math.sin(wd * t)); }
+    else { const s = Math.sqrt(z * z - 1), r1 = -w0 * (z - s), r2 = -w0 * (z + s), C2 = (-v0 - r1) / (r2 - r1), C1 = 1 - C2; d = (t) => C1 * Math.exp(r1 * t) + C2 * Math.exp(r2 * t); }
+    let last = 0; for (let i = 0; i <= 30000; i++) if (Math.abs(d(i / 1000)) > 0.001) last = i;
+    const duration = (last + 1) / 1000, value = (t) => 1 - d(t);
+    return { stiffness, damping, mass, velocity: v0, zeta: z, duration, value, ease: (dur = duration) => (p) => (p >= 1 ? 1 : p <= 0 ? 0 : value(p * dur)) };
+  }
+  // CSS names, and the named curves reanimate's easing.ts reports
+  const CSS_EASES = { ease: [0.25, 0.1, 0.25, 1], 'ease-in': [0.42, 0, 1, 1], 'ease-out': [0, 0, 0.58, 1], 'ease-in-out': [0.42, 0, 0.58, 1],
+    easeoutexpo: [0.16, 1, 0.3, 1], easeoutquint: [0.22, 1, 0.36, 1], easeoutcubic: [0.33, 1, 0.68, 1], easeoutquart: [0.25, 1, 0.5, 1], easeoutquad: [0.5, 1, 0.89, 1],
+    easeoutcirc: [0.075, 0.82, 0.165, 1], easeoutback: [0.34, 1.56, 0.64, 1], easeinoutcubic: [0.65, 0, 0.35, 1], easeinoutquint: [0.83, 0, 0.17, 1],
+    easeinoutexpo: [0.87, 0, 0.13, 1], easeinoutquart: [0.76, 0, 0.24, 1], easeinoutquad: [0.45, 0, 0.55, 1], easeinoutback: [0.68, -0.6, 0.32, 1.6],
+    easeincubic: [0.32, 0, 0.67, 0], easeinexpo: [0.7, 0, 0.84, 0] };
+  /** A spring from an object, or from "spring(300, 20, 1)" / "spring(stiffness: 300, damping: 20)"; null for any other ease. */
+  function parseSpring(e) {
+    if (e && typeof e === 'object') return spring(e);
+    const m = typeof e === 'string' && /^\s*spring\((.*)\)\s*$/is.exec(e);
+    if (!m) return null;
+    const kv = {}, pos = [];
+    for (const part of m[1].split(',')) { const [a, b] = part.split(/[:=\s]+/).filter(Boolean); if (a == null) continue; if (b == null) pos.push(+a); else kv[a.toLowerCase()] = +b; }
+    return spring({ stiffness: pos[0] ?? kv.stiffness, damping: pos[1] ?? kv.damping, mass: pos[2] ?? kv.mass, velocity: kv.velocity, overshoot: kv.overshoot, settle: kv.settle });
+  }
+  const nums = (s) => s.split(',').map((x) => +x.trim());
+  /**
+   * An ease from a captured spec as a function of progress (0-1): a GSAP ease name, a CSS keyword,
+   * cubic-bezier(), steps(), linear(), spring(stiffness, damping, mass) or a spring object.
+   * `dur` is the tween's length, which a spring needs.
+   */
+  function easeFn(spec, dur) {
+    if (spec == null || spec === '' || spec === 'linear' || spec === 'none') return (p) => p;
+    if (typeof spec === 'function') return spec;
+    if (typeof spec === 'object') return spring(spec).ease(dur);
+    const s = String(spec).trim(), k = s.toLowerCase().replace(/[\s_]/g, ''), m = /^([a-z-]+)\((.*)\)$/is.exec(s);
+    if (CSS_EASES[k]) return cubicBezier(...CSS_EASES[k]);
+    if (k === 'step-start') return stepsEase(1, 'start');
+    if (k === 'step-end') return stepsEase(1, 'end');
+    if (m && /^cubic-bezier$/i.test(m[1])) { const v = nums(m[2]); if (v.length !== 4) throw new Error(`trailerkit: bad ease "${s}"`); return cubicBezier(...v); }
+    if (m && /^steps$/i.test(m[1])) { const [n, pos] = m[2].split(',').map((x) => x.trim()); return stepsEase(+n, pos || 'end'); }
+    if (m && /^linear$/i.test(m[1])) return linearEase(m[2]);
+    if (m && /^spring$/i.test(m[1])) return parseSpring(s).ease(dur);
+    const g = global.gsap && global.gsap.parseEase(s);
+    if (typeof g === 'function') return g;
+    throw new Error(`trailerkit: unknown ease "${s}" (use a GSAP ease, a CSS keyword, cubic-bezier(), steps(), linear() or a spring)`);
+  }
+
   /**
    * Styles: a directing preset chosen with create({ style }). Each sets the defaults of the blocks
    * (caption doors, camera ease, appear, wipe, backdrop, sound level) and of the score; anything
@@ -617,6 +732,175 @@
       return vo;
     }
 
+    // ---------------- the product's real motion ----------------
+    // A captured animation (reanimate's spec, `trailerkit motion` → window.TRAILERKIT_MOTION) as tweens
+    // on the timeline: one row per element per property, placed at a time, so it scrubs and renders.
+    // CSS transform functions a row can name as its property, and their GSAP names
+    const TPROP = { translatex: 'x', translatey: 'y', translatez: 'z', x: 'x', y: 'y', z: 'z', xpercent: 'xPercent', ypercent: 'yPercent', rotate: 'rotation', rotatez: 'rotation',
+      rotation: 'rotation', rotatex: 'rotationX', rotatey: 'rotationY', scale: 'scale', scalex: 'scaleX', scaley: 'scaleY', skewx: 'skewX', skewy: 'skewY' };
+    const T0 = { x: 0, y: 0, z: 0, xPercent: 0, yPercent: 0, scaleX: 1, scaleY: 1, rotation: 0, rotationX: 0, rotationY: 0, skewX: 0, skewY: 0 };
+    const angle = (v) => {
+      const m = /^(-?[\d.]+(?:e-?\d+)?)\s*(deg|rad|turn|grad)?$/i.exec(String(v).trim());
+      if (!m) throw new Error(`trailerkit: motion: "${v}" is not an angle`);
+      return +m[1] * ({ rad: 180 / Math.PI, turn: 360, grad: 0.9 }[(m[2] || '').toLowerCase()] ?? 1);
+    };
+    const len = (k, v, out) => { const s = String(v).trim(); if (s.endsWith('%') && (k === 'x' || k === 'y')) out[k + 'Percent'] = parseFloat(s); else out[k] = parseFloat(s); };
+    /** A CSS transform string as GSAP's parts (applied in GSAP's order: translate, rotate, skew, scale). */
+    function transformParts(v) {
+      const out = {}, s = String(v ?? 'none').trim();
+      if (s === 'none' || s === '') return out;
+      const re = /([a-z0-9]+)\(([^)]*)\)/gi; let m, any = false;
+      while ((m = re.exec(s))) {
+        any = true;
+        const fn = m[1].toLowerCase(), a = m[2].split(/[\s,]+/).filter(Boolean);
+        if (fn === 'translate' || fn === 'translate3d') { len('x', a[0], out); len('y', a[1] ?? 0, out); if (a[2] != null) out.z = parseFloat(a[2]); }
+        else if (fn === 'translatex' || fn === 'translatey' || fn === 'translatez') len(fn.slice(-1), a[0], out);
+        else if (fn === 'scale' || fn === 'scale3d') { out.scaleX = +a[0]; out.scaleY = +(a[1] ?? a[0]); }
+        else if (fn === 'scalex') out.scaleX = +a[0]; else if (fn === 'scaley') out.scaleY = +a[0];
+        else if (fn === 'rotate' || fn === 'rotatez') out.rotation = angle(a[0]);
+        else if (fn === 'rotatex') out.rotationX = angle(a[0]); else if (fn === 'rotatey') out.rotationY = angle(a[0]);
+        else if (fn === 'skew') { out.skewX = angle(a[0]); out.skewY = angle(a[1] ?? 0); }
+        else if (fn === 'skewx') out.skewX = angle(a[0]); else if (fn === 'skewy') out.skewY = angle(a[0]);
+        else if (fn === 'matrix' || fn === 'matrix3d') {
+          const n = a.map(Number), [A, B, C, D, E, F] = fn === 'matrix' ? n : [n[0], n[1], n[4], n[5], n[12], n[13]], sx = Math.hypot(A, B);
+          Object.assign(out, { x: E, y: F, scaleX: sx, scaleY: (A * D - B * C) / (sx || 1), rotation: (Math.atan2(B, A) * 180) / Math.PI, skewX: (Math.atan2(A * C + B * D, A * A + B * B) * 180) / Math.PI });
+          if (fn === 'matrix3d') out.z = n[14];
+        } else throw new Error(`trailerkit: motion: unknown transform function ${m[1]}()`);
+      }
+      if (!any) throw new Error(`trailerkit: motion: "${s}" is not a CSS transform`);
+      return out;
+    }
+    /** GSAP vars for one value of a spec property. */
+    function propVars(prop, v) {
+      const p = String(prop).trim(), k = p.toLowerCase().replace(/-/g, ''), g = TPROP[k];
+      if (k === 'transform') return transformParts(v);
+      if (k === 'translate') {
+        if (/\(/.test(String(v))) return transformParts(v);
+        const [a, b = 0, c] = String(v).trim().split(/\s+/), o = {}; len('x', a, o); len('y', b, o); if (c != null) o.z = parseFloat(c); return o;
+      }
+      if (g === 'x' || g === 'y') { const o = {}; len(g, v, o); return o; }
+      if (g === 'scale') { const [a, b = a] = String(v).trim().split(/\s+/); return { scaleX: +a, scaleY: +b }; }
+      if (/^(rotation|skew)/.test(g || '')) return { [g]: angle(v) };
+      if (g) return { [g]: parseFloat(v) };
+      return { [p.startsWith('--') ? p : p.replace(/-([a-z])/g, (_, c) => c.toUpperCase())]: v };
+    }
+    const rgba = (s) => {
+      s = String(s).trim(); let m = /^#([0-9a-f]{3,8})$/i.exec(s);
+      if (m) { let h = m[1]; if (h.length <= 4) h = [...h].map((c) => c + c).join(''); const n = (i) => parseInt(h.slice(i, i + 2), 16); return [n(0), n(2), n(4), h.length === 8 ? n(6) / 255 : 1]; }
+      m = /^rgba?\(([^)]*)\)$/i.exec(s); if (m) { const v = m[1].split(/[\s,/]+/).filter(Boolean).map(parseFloat); return [v[0], v[1], v[2], v[3] ?? 1]; }
+      return null;
+    };
+    /** The value a fraction `k` of the way from a to b: numbers, lengths in one unit, and colours. */
+    function between(a, b, k, what) {
+      if (k >= 1) return b;
+      if (typeof a === 'number' && typeof b === 'number') return a + (b - a) * k;
+      const na = /^(-?[\d.]+)([a-z%]*)$/i.exec(String(a).trim()), nb = /^(-?[\d.]+)([a-z%]*)$/i.exec(String(b).trim());
+      if (na && nb && (na[2] === nb[2] || !+na[1] || !+nb[1])) return +na[1] + (+nb[1] - +na[1]) * k + (na[2] || nb[2]);
+      const ca = rgba(a), cb = rgba(b);
+      if (ca && cb) { const c = ca.map((x, i) => x + (cb[i] - x) * k); return `rgba(${c.slice(0, 3).map(Math.round).join(', ')}, ${+c[3].toFixed(3)})`; }
+      throw new Error(`trailerkit: motion.hover: the cursor leaves while ${what} is still changing, and "${a}" to "${b}" can't be split; leave once it has finished, or pass leave rows`);
+    }
+    // element -> Map(prop -> time): each element shows the from-state of its earliest captured motion until it starts
+    const held = new Map();
+    function hold(e, vars, t) {
+      let m = held.get(e); if (!m) held.set(e, (m = new Map()));
+      const set = {};
+      for (const [k, v] of Object.entries(vars)) if (!(m.get(k) <= t)) { m.set(k, t); set[k] = v; }
+      if (Object.keys(set).length) gsap.set(e, set);
+    }
+    function targetsOf(sel, nth, o) {
+      if (sel instanceof Element) return [sel];
+      const s = typeof o.map === 'function' ? o.map(sel) ?? sel : o.map && o.map[sel] != null ? o.map[sel] : sel;
+      if (s instanceof Element) return [s];
+      const all = [...(o.root ? $(o.root) : document).querySelectorAll(s)], why = s !== sel ? ` (mapped from "${sel}")` : '';
+      if (!all.length) throw new Error(`trailerkit: motion: no element matches "${s}"${why}; point the product's selectors at the page's with opts.map`);
+      if (nth == null) return all;
+      if (!all[nth]) throw new Error(`trailerkit: motion: "${s}"${why} has ${all.length} matches, so no match ${nth}`);
+      return [all[nth]];
+    }
+    function rowsOf(spec) {
+      const rows = Array.isArray(spec) ? spec : spec && Array.isArray(spec.rows) ? spec.rows : null;
+      if (!rows) throw new Error('trailerkit: motion() needs rows [{ sel, prop, from, to, delay, dur, ease }], or { rows } such as window.TRAILERKIT_MOTION.<name>');
+      return rows;
+    }
+    /** Schedule rows from `at`. Returns { end, placed }. */
+    function place(rows, at, o = {}) {
+      const speed = o.speed ?? 1;
+      if (!(speed > 0)) throw new Error('trailerkit: motion: speed must be above 0');
+      if (!Number.isFinite(+at)) throw new Error('trailerkit: motion: at must be a time in seconds');
+      const placed = []; let end = +at;
+      rows.forEach((r, i) => {
+        const what = `motion row ${i}${r && r.prop ? ` (${r.sel ?? o.target} ${r.prop})` : ''}`;
+        if (!r || r.prop == null || r.to === undefined) throw new Error(`trailerkit: ${what} needs prop and to`);
+        const sel = r.sel ?? o.target;
+        if (sel == null) throw new Error(`trailerkit: ${what} needs sel`);
+        const sp = parseSpring(r.ease), raw = r.dur ?? (sp ? sp.duration : 0);
+        const dur = +raw / speed, delay = +(r.delay ?? 0) / speed, stagger = +(r.stagger ?? 0) / speed, gap = +(r.repeatDelay ?? 0) / speed;
+        if (!(dur >= 0) || !Number.isFinite(delay) || !(stagger >= 0) || !(gap >= 0)) throw new Error(`trailerkit: ${what}: dur, delay, stagger and repeatDelay are seconds`);
+        const ease = sp ? sp.ease(+raw) : easeFn(r.ease), els = targetsOf(sel, r.nth, o), start = +at + delay;
+        let repeat = r.repeat ?? 0;
+        // a loop runs on the timeline until `until` (the end of the video), never on its own clock
+        if (repeat === -1 || repeat === 'fill' || repeat === Infinity) repeat = Math.max(0, Math.ceil(((o.until ?? DURATION) - start) / Math.max(1e-3, dur + gap)) - 1);
+        if (!(repeat >= 0) || repeat % 1) throw new Error(`trailerkit: ${what}: repeat is a whole number, or -1 to loop to the end`);
+        const toV = propVars(r.prop, r.to), fromV = r.from == null ? null : propVars(r.prop, r.from);
+        if (fromV) for (const k of Object.keys({ ...fromV, ...toV })) if (k in T0) { fromV[k] ??= T0[k]; toV[k] ??= T0[k]; }
+        const vars = { ...toV, duration: dur, ease, ...(stagger ? { stagger } : {}), ...(repeat ? { repeat, yoyo: !!r.yoyo, repeatDelay: gap } : {}) };
+        if (fromV && (r.hold ?? o.hold) !== false) els.forEach((e, j) => hold(e, fromV, start + j * stagger));
+        if (o.cut == null || repeat) {
+          if (fromV) tl.fromTo(els, fromV, { ...vars, immediateRender: false }, start); else tl.to(els, vars, start);
+        } else {
+          // the hover ends at `cut` (the cursor leaves): a tween still running then stops where it got to,
+          // so it never overlaps the way back (overlapping tweens on one property don't scrub)
+          if (!fromV) throw new Error(`trailerkit: motion.hover: ${what} has no from, so the way back is unknown; give it a from, or pass leave rows`);
+          els.forEach((e, j) => {
+            const s = start + j * stagger, k = dur > 0 ? (o.cut - s) / dur : 1;
+            if (k <= 0) throw new Error(`trailerkit: motion.hover: the cursor leaves before ${what} starts to change; leave later, or pass leave rows`);
+            if (k >= 1) { tl.fromTo(e, fromV, { ...toV, duration: dur, ease, immediateRender: false }, s); return; }
+            const v = ease(k), cur = {};
+            for (const key of Object.keys(toV)) cur[key] = between(fromV[key], toV[key], v, r.prop);
+            tl.fromTo(e, fromV, { ...cur, duration: o.cut - s, ease: (q) => (v ? ease(q * k) / v : 0), immediateRender: false }, s);
+          });
+        }
+        end = Math.max(end, start + stagger * (els.length - 1) + dur * (repeat + 1) + gap * repeat);
+        placed.push({ r, els, start, dur, delay, stagger, ease, fromV, toV });
+      });
+      return { end, placed };
+    }
+    /**
+     * Place a captured animation on the timeline at `at`: rows { sel, prop, from, to, delay, dur,
+     * ease } (seconds; ease a GSAP name, CSS keyword, cubic-bezier(), steps(), linear() or a spring)
+     * from `trailerkit motion` or written by hand. opts: map (product selector -> page selector, or a
+     * function), speed (2 = twice as fast), root, until (where loops stop), hold (false: no from-state
+     * before it starts). Returns the time the last row ends.
+     */
+    function motion(spec, at = 0, o = {}) { return place(rowsOf(spec), at, o).end; }
+    /**
+     * The product's own hover transition on `target` at `at` (when the cursor arrives); rows without
+     * sel apply to the target. opts.out: the cursor leaves, and the transition runs back the way CSS
+     * runs it (from where it got to, the same ease, shortened if it hadn't finished); opts.leave: rows
+     * for the way back instead. opts.cursor: glide the cursor onto the target first, arriving at `at`
+     * (seconds, or { dur, dx, dy, ease }). Returns the time the last tween ends.
+     */
+    motion.hover = (target, at, spec, o = {}) => {
+      if (o.cursor) { const c = typeof o.cursor === 'object' ? o.cursor : { dur: +o.cursor }; cursor.move(at - c.dur, c.dur, target, c); }
+      if (o.out != null && !(o.out > at)) throw new Error('trailerkit: motion.hover: out must come after at');
+      const { end, placed } = place(rowsOf(spec), at, { ...o, target, cut: o.out != null && !o.leave ? o.out : undefined });
+      if (o.out == null) return end;
+      if (o.leave) return Math.max(end, place(rowsOf(o.leave), o.out, { ...o, target }).end);
+      let last = o.out;
+      for (const p of placed) p.els.forEach((e, j) => {
+        // CSS runs a transition back from where it got to, with the same ease, over the same share of its duration
+        const s = p.start + j * p.stagger, k = p.dur > 0 ? Math.min(1, (o.out - s) / p.dur) : 1;
+        const v = p.ease(k), back = Math.min(1, Math.max(0, v)), cur = {};
+        for (const key of Object.keys(p.toV)) cur[key] = between(p.fromV[key], p.toV[key], v, p.r.prop);
+        tl.fromTo(e, cur, { ...p.fromV, duration: p.dur * back, ease: p.ease, immediateRender: false }, o.out + p.delay);
+        last = Math.max(last, o.out + p.delay + p.dur * back);
+      });
+      return last;
+    };
+    motion.ease = easeFn;
+    motion.spring = spring;
+
     /**
      * The timeline's hard cuts: instant changes (a set, or a move shorter than a frame) to an element
      * covering a fifth of the frame or more: scene swaps, slams, blackouts, camera cuts. Motion blur
@@ -726,7 +1010,7 @@
       W, H, DURATION, tl, stage, world, hud, rng, sfx, onFrame, rect, pt, start, beat, bar, clip, style: STYLE,
       camera, cursor, caption, title, kinetic, splitChars, blurTween,
       type, text, blink, pop, appear, vanish, press, marker, stream, count, draw, terminal,
-      wipe, flash, backdrop, react, voice,
+      wipe, flash, backdrop, react, voice, motion,
     };
   }
 
@@ -1234,5 +1518,5 @@
     return btoa(s);
   }
 
-  global.Trailerkit = { create, rng, MOODS, GENRES, STYLES: Object.keys(STYLES), version: '0.9.1' };
+  global.Trailerkit = { create, rng, ease: easeFn, spring, MOODS, GENRES, STYLES: Object.keys(STYLES), version: '0.9.1' };
 })(window);
