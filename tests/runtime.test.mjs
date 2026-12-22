@@ -153,3 +153,68 @@ test('voice(map): lines, words, pauses, captions and the report all read from th
     assert.match(r.emptyLine, /no voice line 0/);
   } finally { await browser.close(); }
 });
+
+test('in HyperFrames: the stage is the composition root, the timeline is registered, and seeking it directly draws the frame', { skip: !hasBrowser && 'no Chrome/Edge/Chromium/Brave', timeout: 60000 }, async () => {
+  const browser = await puppeteer.launch({ executablePath: findBrowser(), headless: true });
+  try {
+    const page = await browser.newPage();
+    const runtime = pathToFileURL(join(ROOT, 'runtime', 'trailerkit.js')).href;
+    const file = join(mkdtempSync(join(tmpdir(), 'tk-hf-')), 'page.html');
+    // HyperFrames' runtime makes window.__timelines before the page's scripts run
+    writeFileSync(file, `<!doctype html><html><head><script>window.__timelines = {};</script><script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+      <script src="${runtime}"></script></head><body><div class="tk-stage"><div class="tk-world"><div id="a" style="position:absolute;left:100px;top:100px;width:50px;height:50px"></div></div><div class="tk-hud"></div></div>
+      <script>const reel = Trailerkit.create({ width: 800, height: 450, duration: 4, score: false, sfx: false });
+      window.seen = []; reel.onFrame((t) => window.seen.push(+t.toFixed(3)));
+      reel.start(() => { reel.camera.move(1, 2, { x: 600, y: 300 }, { zoom: 2 }); reel.tl.to('#a', { x: 200, duration: 4, ease: 'none' }, 0); });</script></body></html>`);
+    await page.goto(pathToFileURL(file).href, { waitUntil: 'load' });
+    await page.waitForFunction(() => !!(window.trailerkit?.ready && window.__timelines.trailerkit), { polling: 100 });
+    const r = await page.evaluate(async () => {
+      const tl = window.__timelines.trailerkit, stage = document.querySelector('.tk-stage'), world = document.querySelector('.tk-world');
+      const attrs = Object.fromEntries(['data-composition-id', 'data-start', 'data-duration', 'data-width', 'data-height'].map((k) => [k, stage.getAttribute(k)]));
+      const paused = tl.paused();
+      await new Promise((r) => setTimeout(r, 300)); // no preview: nothing plays by itself
+      const still = tl.time();
+      // an eventful seek, as HyperFrames' render makes
+      window.seen = []; tl.totalTime(3, false);
+      const eventful = { seen: window.seen.at(-1), world: world.style.transform };
+      // a silent seek, then the hf-seek event HyperFrames dispatches once the timeline is on the frame
+      window.seen = []; tl.totalTime(2, true);
+      const silentSeen = window.seen.length;
+      let waited = null;
+      window.dispatchEvent(new CustomEvent('hf-seek', { detail: { time: 2, waitUntil: (p) => { waited = p; } } }));
+      const viaEvent = { seen: window.seen.at(-1), world: world.style.transform };
+      // the event can arrive before the timeline has moved
+      window.dispatchEvent(new CustomEvent('hf-seek', { detail: { time: 0.5, waitUntil: () => {} } }));
+      return { attrs, isTl: tl === window.trailerkit.tl, paused, still, eventful, silentSeen, viaEvent, waited, early: { time: tl.time(), seen: window.seen.at(-1) }, ui: !!document.querySelector('.tk-ui') };
+    });
+    assert.deepEqual(r.attrs, { 'data-composition-id': 'trailerkit', 'data-start': '0', 'data-duration': '4', 'data-width': '800', 'data-height': '450' });
+    assert.ok(r.isTl && r.paused, 'the paused master timeline is on window.__timelines under the composition id');
+    assert.equal(r.still, 0, 'the page does not play itself');
+    assert.equal(r.ui, false, 'no preview controls');
+    assert.equal(r.eventful.seen, 3, 'onFrame follows an eventful seek');
+    assert.match(r.eventful.world, /scale\(2/, 'the camera has zoomed in by 3 s');
+    assert.equal(r.silentSeen, 0, 'a silent seek fires no callbacks');
+    assert.equal(r.viaEvent.seen, 2, 'hf-seek draws the frame');
+    assert.notEqual(r.viaEvent.world, r.eventful.world, 'the camera is mid-move at 2 s');
+    assert.equal(r.waited, null, 'nothing to wait for without video clips');
+    assert.deepEqual(r.early, { time: 0.5, seen: 0.5 });
+  } finally { await browser.close(); }
+});
+
+test('outside HyperFrames the timeline is registered too, and render mode is unchanged', { skip: !hasBrowser && 'no Chrome/Edge/Chromium/Brave', timeout: 60000 }, async () => {
+  const browser = await puppeteer.launch({ executablePath: findBrowser(), headless: true });
+  try {
+    const page = await browser.newPage();
+    const runtime = pathToFileURL(join(ROOT, 'runtime', 'trailerkit.js')).href;
+    const file = join(mkdtempSync(join(tmpdir(), 'tk-hf-')), 'page.html');
+    writeFileSync(file, `<!doctype html><html><head><script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+      <script src="${runtime}"></script></head><body><div class="tk-stage" data-composition-id="intro"><div class="tk-world"></div><div class="tk-hud"></div></div>
+      <script>const reel = Trailerkit.create({ duration: 2, score: false, sfx: false }); reel.start(() => {});</script></body></html>`);
+    await page.goto(pathToFileURL(file).href + '?render=1', { waitUntil: 'load' });
+    await page.waitForFunction(() => window.trailerkit?.ready);
+    const r = await page.evaluate(() => ({ ids: Object.keys(window.__timelines ?? {}), same: window.__timelines?.intro === window.trailerkit.tl, onUpdate: !!window.trailerkit.tl.eventCallback('onUpdate') }));
+    assert.deepEqual(r.ids, ['intro'], 'an id the page set is kept');
+    assert.ok(r.same);
+    assert.equal(r.onUpdate, false, 'trailerkit\'s own renderer still draws through seek()');
+  } finally { await browser.close(); }
+});

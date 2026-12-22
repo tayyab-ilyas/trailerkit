@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { parseArgs } from 'node:util';
 import { render, snap } from '../lib/render.mjs';
+import { exportHyperFrames } from '../lib/hyperframes.mjs';
 import { init } from '../lib/init.mjs';
 import { storyboardSnaps } from '../lib/storyboard.mjs';
 import { RIGHTS_NOTICE } from '../lib/sync.mjs';
@@ -39,6 +40,11 @@ Usage:
       kokoro is local and free (npm install kokoro-js).
   trailerkit voice  --list [--provider elevenlabs|kokoro]
       The voices you can use.
+  trailerkit export <page.html> --hyperframes <dir> [--music generate|none|<file>] [--music-ref <song>]
+                    [--music-start S] [--music-gain X] [--no-sfx] [--voice <voice.wav>|none] [--voice-gain X]
+      Writes the page as a HyperFrames project: index.html, the runtime and the page's files, and
+      the soundtrack mixed to WAV as <audio> clips. Open it with npx hyperframes preview or render
+      it with npx hyperframes render. See docs/hyperframes.md.
   trailerkit snap   <page.html> <seconds...> [--out-dir out]
   trailerkit snap   <page.html> --storyboard storyboard.json [--out-dir out]
       Stills at the start, middle and end of every beat, plus a contact sheet.
@@ -72,6 +78,7 @@ try {
     options: {
       out: { type: 'string' },
       'out-dir': { type: 'string', default: 'out' },
+      hyperframes: { type: 'string' },
       fps: { type: 'string', default: '30' },
       frames: { type: 'string' },
       'motion-blur': { type: 'string' },
@@ -113,6 +120,22 @@ const num = (k) => {
   if (!Number.isFinite(v) || v < 0) throw new Error(`--${k} must be a non-negative number`);
   return v;
 };
+// --music, --music-ref, --music-start, --music-gain, --no-sfx, --voice and --voice-gain, as render() and export take them
+function soundOptions() {
+  const m = values.music, ref = values['music-ref'];
+  if (ref && m && m !== 'generate') throw new Error('--music-ref re-shapes the generated score, so it can\'t be used with --music none or a track');
+  const music = { start: ref ? undefined : num('music-start'), gain: num('music-gain') };
+  if (m === 'generate' || m === 'none') music.mode = m;
+  else if (m) Object.assign(music, { mode: 'track', src: m });
+  if (ref) music.mode = 'generate';
+  return {
+    music,
+    musicRef: ref ? { src: ref, start: num('music-start'), genre: values.genre, bpm: num('bpm') } : undefined,
+    sfx: !values['no-sfx'],
+    voice: values.voice === 'none' ? false : values.voice || values['voice-gain'] ? { src: values.voice, gain: num('voice-gain') } : undefined,
+  };
+}
+
 try {
   if (cmd === 'mcp' && !values.help) {
     const { serve } = await import('../lib/mcp.mjs');
@@ -170,19 +193,26 @@ try {
     const mapFromPage = 'voicemap.js';
     console.log(`\nIn the page (next to ${mapFromPage}): <script src="${mapFromPage}"></script>, then const vo = reel.voice(window.TRAILERKIT_VOICEMAP);` +
       `\nCut in vo.pause(k), land moments on vo.word('…').at, and vo.captions({ mode: 'words' }) for spoken subtitles.`);
+  } else if (cmd === 'export') {
+    if (!values.hyperframes) throw new Error('export needs --hyperframes <dir>: the folder to write the HyperFrames project to');
+    for (const k of ['sync', 'motion-blur', 'shutter', 'frames']) if (values[k] != null) throw new Error(`--${k} doesn't carry over to HyperFrames (see docs/hyperframes.md)`);
+    const res = await exportHyperFrames(pagePath, { dir: values.hyperframes, ...soundOptions() });
+    const what = res.music === 'track' ? 'your track' : res.music === 'generate' ? 'generated music' : 'no music';
+    console.log(`wrote a HyperFrames project to ${res.dir} (${res.width}×${res.height}, ${res.duration} s, ${what}):`);
+    for (const f of res.files) console.log(`  ${f}`);
+    for (const n of res.notes) console.log(`note: ${n}`);
+    const where = relative(process.cwd(), res.dir);
+    console.log(`\nPreview it: cd "${!where || where.startsWith('..') ? res.dir : where}" && npx hyperframes preview\nRender it:  npx hyperframes render --output video.mp4`);
+    if (res.music === 'track') console.log(`\nNote: ${RIGHTS_NOTICE}`);
   } else if (cmd === 'render') {
     const fps = Number(values.fps);
-    const m = values.music, ref = values['music-ref'];
-    if (ref && m && m !== 'generate') throw new Error('--music-ref re-shapes the generated score, so it can\'t be used with --music none or a track');
-    const music = { start: ref ? undefined : num('music-start'), gain: num('music-gain') };
-    if (m === 'generate' || m === 'none') music.mode = m;
-    else if (m) Object.assign(music, { mode: 'track', src: m });
-    if (ref) music.mode = 'generate';
+    const ref = values['music-ref'];
+    const { music, musicRef, sfx, voice } = soundOptions();
     const res = await render(pagePath, {
       music,
-      musicRef: ref ? { src: ref, start: num('music-start'), genre: values.genre, bpm: num('bpm') } : undefined,
-      sfx: !values['no-sfx'],
-      voice: values.voice === 'none' ? false : values.voice || values['voice-gain'] ? { src: values.voice, gain: num('voice-gain') } : undefined,
+      musicRef,
+      sfx,
+      voice,
       out: values.out ?? 'out/video.mp4',
       fps,
       frames: values.frames ? Number(values.frames) : undefined,
