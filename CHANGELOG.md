@@ -6,6 +6,20 @@ Each version is released when a PR that bumps `version` in `package.json` is mer
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-22
+
+### Added
+- **Voiceover.** A video can speak, and it is cut to the voice. Each speaking beat in the storyboard gets a `vo` line. `trailerkit voice trailerkit/storyboard.json --voice NAME` (MCP: `generate_voice`) speaks them with ElevenLabs, and `--provider kokoro` uses a free local voice. It writes three files: `voice.wav`, already placed in video time; `voicemap.js`, the time of every line and word; and `voice.srt`. Lines are cached, so changing one regenerates only that one. Checks run before generating (a line too long for its beat) and after (a line spoken too fast, the drop landing mid-line).
+- `reel.voice(map)` cuts the page to the voice. `vo.pause(k)` gives the silences to cut in, `vo.word('share').at` the word to land a click on, and `vo.captions({ mode: 'words' })` spoken subtitles, word by word. `vo.report()` flags a cut inside a word or a line running into the next. The render ducks the music under each line and writes subtitles next to the MP4; `--voice` and `--voice-gain` override the page's voice.
+- **The product's real motion.** [reanimate](https://github.com/NiazMorshed2007/reanimate) captures an animation on your live site. `trailerkit motion <spec.md|inspect.json>` turns the capture into timeline rows (`window.TRAILERKIT_MOTION`), and `reel.motion(rows, at)` plays them in the video. Easings are read as CSS reads them (`cubic-bezier()`, `steps()`, `linear()`) or as springs. `reel.motion.hover(target, at, rows, { out, cursor })` plays a hover state: the cursor arrives, the transition runs, and it runs back when the cursor leaves. `Trailerkit.ease` and `Trailerkit.spring` give hand-written tweens the same easing. `skill/motion.md` is the method; use it on your own product only.
+- **HyperFrames.** Every trailerkit page is also a [HyperFrames](https://github.com/heygen-com/hyperframes) composition. `trailerkit export page.html --hyperframes dir` (MCP: `render` with `hyperframes`) writes a project that `npx hyperframes preview` and `npx hyperframes render` open. It contains the page, the runtime, the page's files and the soundtrack mixed to WAV. Video clips are baked to the full timeline, so HyperFrames draws them frame for frame. [docs/hyperframes.md](docs/hyperframes.md) says what carries over.
+- **Guides.** [docs/setup.md](docs/setup.md) covers requirements, install, the MCP server, the optional pieces (voice, reanimate, your own song, HyperFrames) and troubleshooting. [docs/voice.md](docs/voice.md) covers writing, generating and mixing a voiceover. [docs/hero.md](docs/hero.md) walks through how the hero video was made. The README has a list of the docs.
+- [examples/hero](examples/hero/index.html), trailerkit's new hero video: "the video makes itself". It runs on trailerkit's generated trap score, with an ElevenLabs voice, the landing page's captured motion and a HyperFrames export scene. It is the video on the README and the website.
+
+### Changed
+- The voice sits where a produced voiceover does. The speech is measured without the pauses between lines and set 4 dB over the music it sits on: −13 LUFS over your own track, and the score's own level plus 4 dB over a generated score. Before, one-pass loudnorm counted the pauses and left the speech about 7 dB short, so it sank under a hot generated score. `render` and the HyperFrames export both use the new level.
+- `init` adds `voice-cache/` to `trailerkit/.gitignore`, next to `out/`.
+
 ## [0.9.1] - 2026-12-21
 
 ### Added
@@ -165,7 +179,8 @@ First release to use (0.1.0 was published by mistake with a wrong `npx` command)
 ### Fixed
 - `init` takes the `npx` command it writes into the skill from `package.json`, so agents always run this package. 0.1.0 wrote `npx trailerkit`, a name this project doesn't own; don't use 0.1.0.
 
-[Unreleased]: https://github.com/tayyab-ilyas/trailerkit/compare/v0.9.1...HEAD
+[Unreleased]: https://github.com/tayyab-ilyas/trailerkit/compare/v0.10.0...HEAD
+[0.10.0]: https://github.com/tayyab-ilyas/trailerkit/compare/v0.9.1...v0.10.0
 [0.9.1]: https://github.com/tayyab-ilyas/trailerkit/compare/v0.9.0...v0.9.1
 [0.9.0]: https://github.com/tayyab-ilyas/trailerkit/compare/v0.8.1...v0.9.0
 [0.8.1]: https://github.com/tayyab-ilyas/trailerkit/compare/v0.8.0...v0.8.1

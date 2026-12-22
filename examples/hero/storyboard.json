@@ -1,0 +1,123 @@
+{
+  "style": "hype",
+  "product": {
+    "name": "trailerkit",
+    "promise": "Launch videos from your codebase"
+  },
+  "format": {
+    "width": 1920,
+    "height": 1080,
+    "duration": 44.478
+  },
+  "music": {
+    "mode": "generate",
+    "score": "score.js",
+    "bpm": 155.94,
+    "drop": 2.924,
+    "notes": "trailerkit's own trap score on the old song's grid: build to the drop at 2.92, drive, a one-bar build at 38.32, drive again at 39.86, resolve at 42.95"
+  },
+  "voice": {
+    "provider": "elevenlabs",
+    "voice": "Charlie",
+    "speed": 0.95
+  },
+  "beats": [
+    {
+      "at": 0,
+      "end": 2.924,
+      "role": "hook",
+      "caption": "",
+      "vo": "Ask your agent for a launch video."
+    },
+    {
+      "at": 2.924,
+      "end": 4.463,
+      "role": "name",
+      "caption": "trailerkit"
+    },
+    {
+      "at": 4.463,
+      "end": 7.541,
+      "role": "moment",
+      "caption": "It reads your repo",
+      "vo": "It reads your repo, colours and all."
+    },
+    {
+      "at": 7.541,
+      "end": 9.08,
+      "role": "moment",
+      "caption": "Plans every beat",
+      "vo": "Then it plans every beat."
+    },
+    {
+      "at": 9.08,
+      "end": 15.236,
+      "role": "moment",
+      "caption": "Rebuilds your UI / With its real motion",
+      "vo": [
+        "It rebuilds your UI in HTML.",
+        "With the real motion from your site."
+      ]
+    },
+    {
+      "at": 15.236,
+      "end": 21.392,
+      "role": "moment",
+      "caption": "Its own score / Every cut on a hit",
+      "vo": [
+        "It writes its own score. Or bring your song.",
+        "Every cut lands on a hit."
+      ]
+    },
+    {
+      "at": 21.392,
+      "end": 25.241,
+      "role": "moment",
+      "caption": "Five styles"
+    },
+    {
+      "at": 25.241,
+      "end": 27.548,
+      "role": "moment",
+      "caption": "Effects on the beat",
+      "vo": "Five styles, and effects on the beat."
+    },
+    {
+      "at": 27.548,
+      "end": 30.626,
+      "role": "moment",
+      "caption": "Gives it a voice",
+      "vo": "Your repo in. A launch video out."
+    },
+    {
+      "at": 30.626,
+      "end": 33.703,
+      "role": "proof",
+      "caption": "Checks its own work",
+      "vo": "Then it checks its own work."
+    },
+    {
+      "at": 33.703,
+      "end": 38.32,
+      "role": "proof",
+      "caption": "Renders this video / Opens in HyperFrames",
+      "vo": [
+        "It renders this video, frame by frame.",
+        "Or opens it in HyperFrames."
+      ]
+    },
+    {
+      "at": 38.32,
+      "end": 39.859,
+      "role": "break",
+      "caption": "every frame is HTML"
+    },
+    {
+      "at": 39.859,
+      "end": 44.478,
+      "role": "end",
+      "caption": "trailerkit",
+      "vo": "Trailerkit. Launch videos from your codebase."
+    }
+  ]
+}
