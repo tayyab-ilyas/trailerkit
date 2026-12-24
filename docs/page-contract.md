@@ -17,7 +17,10 @@ The page sets `window.trailerkit`:
 | `voice` | object (optional) | The voiceover, `{ src, gain }` (`reel.voice(map)` sets it). `src` is relative to the page. The renderer mixes it and ducks the music under it; `--voice none` leaves it out. |
 | `voiceMap` | object (optional) | The voice map (`voicemap.js`): the renderer writes subtitles from it next to the MP4. |
 | `voiceReport()` | function (optional) | The page's checks on its voice (cuts inside words, the drop mid-line); the renderer prints them. |
+| `scenes()` | function (optional) | The page's scenes, `[{ id, at, end }]` in time order (`reel.scene` adds them): one per storyboard beat, by the beat's `id`. `trailerkit beats`, `snap --beat` and `render --beat` find a beat's times here first, then in the storyboard. |
 | `syncMap` | object (optional) | The beat map the page was built on (`reel.react(map)` sets it); the renderer then measures the finished video against it. |
+
+With `render --beat <id>` the renderer seeks only that beat's frames and mixes the whole soundtrack as usual, then keeps the beat's slice of it (with a 20 ms fade at each end), so the preview sounds as the beat will in the full video. It writes no subtitles.
 
 With `?render=1` the page must not autoplay or show controls, and it should not build audio until a stem is asked for. Without it, the page can play itself in a browser for previews.
 

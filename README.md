@@ -18,11 +18,21 @@ A trailerkit video is one HTML page: your product's UI rebuilt with its real sty
 
 ## Make a video for your project
 
+In your project's root:
+
 ```sh
-npx @txyyxb/trailerkit init     # in your project's root
+curl -fsSL https://raw.githubusercontent.com/tayyab-ilyas/trailerkit/main/install.sh | sh     # macOS, Linux
 ```
 
+```powershell
+irm https://raw.githubusercontent.com/tayyab-ilyas/trailerkit/main/install.ps1 | iex           # Windows
+```
+
+The script checks for Node 22.12+, runs `npx @txyyxb/trailerkit init`, then `trailerkit doctor`, which checks the browser and ffmpeg and says how to fix anything missing. Or skip the script: `npx @txyyxb/trailerkit init`.
+
 This installs a skill for your coding agent in `.claude/skills/trailerkit/` and the runtime in `trailerkit/runtime/`. Then ask the agent: *"make a launch video for this project"*. It reads your code, writes a storyboard (`trailerkit/storyboard.json`) for you to approve, builds `trailerkit/video.html` from your product's real UI and styles, checks its own frames, and renders `trailerkit/out/video.mp4`.
+
+**Change one scene in plain words**: *"make the pricing scene punchier"* or *"scene 3: show the dark mode instead"*. The agent redoes only that beat (`reel.scene`), re-voices only its line, previews it with `trailerkit snap --beat <id>` and renders once at the end.
 
 The skill is written for Claude Code; other agents can follow `.claude/skills/trailerkit/SKILL.md` directly. Requirements, the MCP setup, the API key for a voice and troubleshooting are in [docs/setup.md](docs/setup.md).
 

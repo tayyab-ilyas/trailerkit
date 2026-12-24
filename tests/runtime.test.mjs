@@ -287,3 +287,33 @@ test('motion(): captured rows land on the timeline, scrub back and forth to iden
     assert.notEqual(r.dots[0], r.dots[1], 'the loop moves');
   } finally { await browser.close(); }
 });
+
+test('reel.scene runs a beat\'s block on its own span and the page reports its scenes in time order', { skip: !hasBrowser && 'no Chrome/Edge/Chromium/Brave', timeout: 60000 }, async () => {
+  const browser = await puppeteer.launch({ executablePath: findBrowser(), headless: true });
+  try {
+    const page = await browser.newPage();
+    const runtime = pathToFileURL(join(ROOT, 'runtime', 'trailerkit.js')).href;
+    const file = join(mkdtempSync(join(tmpdir(), 'tk-scene-')), 'page.html');
+    writeFileSync(file, `<!doctype html><html><head><script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+      <script src="${runtime}"></script></head><body><div class="tk-stage"><div class="tk-world"><div id="a"></div></div><div class="tk-hud"></div></div></body></html>`);
+    await page.goto(pathToFileURL(file).href, { waitUntil: 'load' });
+    const r = await page.evaluate(() => {
+      const reel = Trailerkit.create({ duration: 6, score: false, sfx: false });
+      const seen = [];
+      // written out of order: the page still reports them in time order
+      reel.scene('demo', 2, 5, (s) => { seen.push(s); reel.tl.to('#a', { x: 100, duration: s.dur }, s.at); });
+      const hook = reel.scene('hook', 0, 2);
+      const errs = [];
+      for (const f of [() => reel.scene('demo', 5, 6), () => reel.scene('big scene', 5, 6), () => reel.scene('end', 6, 5), () => reel.scene('end', 5, 6, () => { throw new Error('no element #x'); })])
+        try { f(); errs.push(null); } catch (e) { errs.push(e.message); }
+      return { seen, hook, scenes: trailerkit.scenes(), errs };
+    });
+    assert.deepEqual(r.seen, [{ id: 'demo', at: 2, end: 5, dur: 3, mid: 3.5 }]);
+    assert.deepEqual(r.hook, { id: 'hook', at: 0, end: 2, dur: 2, mid: 1 });
+    assert.deepEqual(r.scenes.map((s) => s.id), ['hook', 'demo', 'end'], 'the failed build still counts as declared');
+    assert.match(r.errs[0], /two scenes "demo"/);
+    assert.match(r.errs[1], /scene id "big scene" should be a short name/);
+    assert.match(r.errs[2], /scene "end" needs numbers at < end/);
+    assert.equal(r.errs[3], 'scene "end": no element #x', 'an error inside a scene names it');
+  } finally { await browser.close(); }
+});
