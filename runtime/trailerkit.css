@@ -99,6 +99,27 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#0e0f13}
 .tk-style-hype .tk-vo{font-weight:800;letter-spacing:-.02em}
 .tk-style-keynote .tk-vo{letter-spacing:-.02em}
 
+/* spoken captions: reel.captions(). A few words of the voice at a time on a dark plate, so they read
+   on any scene; the runtime sets the size, width and place (phone-sized, title-safe, the lower third
+   on a vertical video). The spoken word takes --tk-cc-accent (default --tk-accent); upcoming words
+   wait dimmed. The type follows --tk-display and the style. */
+.tk-cc{position:absolute;left:50%;transform:translateX(-50%);width:max-content;z-index:55;opacity:0;pointer-events:none;
+  text-align:center;font:700 64px/1.16 var(--tk-display);letter-spacing:-.015em;color:#fff;--tk-cc-hl:var(--tk-cc-accent,var(--tk-accent))}
+.tk-cc-chunk{display:none;position:relative;isolation:isolate;padding:.12em .45em .16em}
+.tk-cc-chunk::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:.3em;background:rgba(10,11,15,.74);box-shadow:0 .1em .5em rgba(0,0,0,.25)}
+.tk-cc-row{display:block;width:max-content;margin:0 auto;white-space:nowrap}
+.tk-cc .w{text-shadow:0 1px 2px rgba(0,0,0,.35)}
+.tk-cc-hl .w{opacity:.5}
+.tk-cc-hl .w.on{opacity:1}
+.tk-cc-hl .w.now{opacity:1;color:var(--tk-cc-hl)}
+.tk-style-keynote .tk-cc{font-weight:600;letter-spacing:-.025em}
+.tk-style-keynote .tk-cc-chunk::before{background:rgba(10,11,15,.58);border-radius:.5em}
+.tk-style-pitch .tk-cc-chunk::before{border-radius:.1em}
+.tk-style-hype .tk-cc,.tk-style-studio .tk-cc{font-weight:800;letter-spacing:-.02em}
+.tk-style-hype .tk-cc{text-transform:uppercase}
+/* hype and studio: the spoken word on an accent plate, like the caption plates */
+.tk-style-hype .tk-cc-hl .w.now,.tk-style-studio .tk-cc-hl .w.now{color:#0f1012;background:var(--tk-cc-hl);border-radius:.12em;padding:0 .07em;margin:0 -.07em;text-shadow:none}
+
 /* preview controls (?debug=1 or press H) */
 .tk-ui{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);display:none;align-items:center;gap:14px;padding:11px 18px;border-radius:16px;
   background:rgba(14,16,22,.9);font:13px system-ui,sans-serif;color:#a0a6b4;z-index:999}
