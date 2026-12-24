@@ -51,6 +51,7 @@ Paths are absolute or relative to the server's working directory. Claude Code an
 | Tool | What it does |
 | --- | --- |
 | `init` | Installs the skill (`.claude/skills/trailerkit/`) and runtime (`trailerkit/runtime/`) into a project. Leaves files you changed alone unless `force` is true. |
+| `doctor` | Checks Node 22.12+, a browser, ffmpeg and the skill in `project_dir` (default: the server's working directory), and the optional voice pieces: kokoro-js, and whether `ELEVENLABS_API_KEY` is set (never its value). One line per check, `ok` or `missing`, with the fix. The same as `trailerkit doctor`. |
 | `guide` | Returns the instructions. `workflow` is the full process (with the CLI steps mapped to these tools); `style`, `styles` (the five style presets), `storyboard`, `review`, `music` (cutting a video to the user's own song), `voice` (a voiceover the video is cut to), `motion` (the product's real motion, captured with reanimate), `components`, `page-contract`, `template` and `example` are its references. |
 | `check_storyboard` | Checks a `storyboard.json`: gaps between beats, unknown roles, moods, style or music genre; the video, beat and caption lengths the style allows; banned words, full stops and repeated captions; `moment` and `proof` beats without a camera note; a short end card. |
 | `snap` | Renders stills of the video page at every storyboard beat and/or given times, and **returns the contact sheet as an image** for the agent to review. Reports page errors. Sends progress. |

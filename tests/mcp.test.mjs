@@ -46,7 +46,7 @@ test('identifies itself and lists its tools, resources and prompt', async () => 
   assert.equal(client.getServerVersion().version, PKG.version);
   assert.match(client.getInstructions() ?? '', /launch videos/);
   const { tools } = await client.listTools();
-  assert.deepEqual(tools.map((t) => t.name).sort(), ['analyze_music', 'check_storyboard', 'generate_voice', 'guide', 'init', 'render', 'render_status', 'snap']);
+  assert.deepEqual(tools.map((t) => t.name).sort(), ['analyze_music', 'check_storyboard', 'doctor', 'generate_voice', 'guide', 'init', 'render', 'render_status', 'snap']);
   const { resources } = await client.listResources();
   assert.ok(resources.some((r) => r.uri === 'trailerkit://docs/SKILL.md'));
   const { prompts } = await client.listPrompts();
@@ -64,6 +64,13 @@ test('init installs the skill and runtime, and is idempotent', async () => {
   assert.ok(existsSync(join(proj, 'trailerkit', 'runtime', 'trailerkit.js')));
   const again = await client.callTool({ name: 'init', arguments: { project_dir: proj } });
   assert.match(textOf(again), /unchanged\s+\.claude\/skills\/trailerkit\/SKILL\.md/);
+});
+
+test('doctor lists each check and finds the skill init installed', async () => {
+  const res = await client.callTool({ name: 'doctor', arguments: { project_dir: 'proj' } });
+  assert.ok(!res.isError, textOf(res));
+  for (const label of ['Node', 'Browser', 'ffmpeg', 'Skill', 'kokoro-js', 'ELEVENLABS_API_KEY']) assert.match(textOf(res), new RegExp(`^(ok|missing) +${label} `, 'm'));
+  assert.match(textOf(res), /^ok +Skill /m);
 });
 
 test('init explains a symlink that git checked out as a file, and writes nothing', async () => {
