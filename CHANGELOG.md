@@ -6,6 +6,38 @@ Each version is released when a PR that bumps `version` in `package.json` is mer
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-24
+
+### Added
+- **One-line install.** In your project's root, `curl -fsSL https://raw.githubusercontent.com/tayyab-ilyas/trailerkit/main/install.sh | sh` (macOS, Linux) or `irm https://raw.githubusercontent.com/tayyab-ilyas/trailerkit/main/install.ps1 | iex` (Windows).
+  - It checks for Node 22.12+, runs `init`, then `doctor`, and prints the `claude mcp add` line when Claude Code is installed.
+  - It never installs Node and never uses sudo.
+- **`trailerkit doctor [dir] [--json]`** (MCP: `doctor`) checks Node, a browser, ffmpeg and the installed skill, plus kokoro-js and the ElevenLabs key as optional pieces. Each check prints one line, `ok` or `missing`, with the fix. The key is only ever reported as set or not set.
+- **Captions burned into the video.** `reel.captions()` draws the spoken line from the voice map, a few words at a time.
+  - The word being said is lit, the words to come are dimmed, and each style has its own look.
+  - The text is phone-sized and set in a portrait layout on a vertical frame.
+  - `render`, `snap` and `export` take `--captions` (add them to any page with a voice) and `--no-captions`. MCP: `captions` on `render` and `snap`.
+  - `Trailerkit.captionChunks()` is the cutting logic as a pure function.
+- **Change one scene in plain words.** Each beat's code is one block, `reel.scene(id, at, end, (s) => { … })`, with times from the storyboard, the voice map or the beat grid, so one scene can be rewritten without moving the others. Storyboard beats get an `id`.
+  - `trailerkit beats <page|storyboard>` lists them.
+  - `snap --beat <id>` gives five stills and a sheet of one beat.
+  - `render --beat <id>` renders that beat alone, with its slice of the mix.
+  - MCP: `list_beats`, `preview_beat`, and `beat` on `render`.
+  - [skill/revise.md](skill/revise.md) is the method: map the request to one beat, edit only it, check it, then render once. The hero and starter examples are written this way.
+- **Vertical and square cuts from the same page.** `render` and `snap` take `--vertical` (1080×1920), `--size` (`1:1`, `4:5`, `WxH`) and `--formats 16:9,9:16`, which renders each in turn.
+  - Other shapes get a suffix (`video-vertical.mp4`), so the 16:9 file is never overwritten.
+  - `reel.portrait`, `reel.pick(landscape, portrait, square)`, `reel.safe` (the area clear of TikTok, Reels and Shorts' own UI), `camera.fit()` and `.tk-split` let a page lay itself out for the frame.
+  - Built-in captions, subtitles, backdrops and frames adapt by themselves.
+  - MCP: `size` on `render` and `snap`. The starter and the skill's template work in both shapes.
+- **Packs** (optional; [docs/packs.md](docs/packs.md)): premium style and score packs, distributed separately from the MIT core.
+  - `trailerkit pack add <zip|dir|url> [--key KEY]`, `pack list`, `pack remove` and `pack score <preset>`. MCP: `list_packs`.
+  - `init` copies installed packs into the project, so renders stay reproducible.
+  - `Trailerkit.defineStyle()` lets a pack's style build on a built-in one, and `score.mix` sets the drums, music and space levels.
+  - A paid pack's licence key is checked once, at `pack add`, through Lemon Squeezy. Nothing is checked at render time.
+
+### Changed
+- `package-lock.json` carries the package's own version again; it had been left at 0.9.1.
+
 ## [0.10.0] - 2026-12-22
 
 ### Added
@@ -179,7 +211,8 @@ First release to use (0.1.0 was published by mistake with a wrong `npx` command)
 ### Fixed
 - `init` takes the `npx` command it writes into the skill from `package.json`, so agents always run this package. 0.1.0 wrote `npx trailerkit`, a name this project doesn't own; don't use 0.1.0.
 
-[Unreleased]: https://github.com/tayyab-ilyas/trailerkit/compare/v0.10.0...HEAD
+[Unreleased]: https://github.com/tayyab-ilyas/trailerkit/compare/v0.11.0...HEAD
+[0.11.0]: https://github.com/tayyab-ilyas/trailerkit/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/tayyab-ilyas/trailerkit/compare/v0.9.1...v0.10.0
 [0.9.1]: https://github.com/tayyab-ilyas/trailerkit/compare/v0.9.0...v0.9.1
 [0.9.0]: https://github.com/tayyab-ilyas/trailerkit/compare/v0.8.1...v0.9.0
