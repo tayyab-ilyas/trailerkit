@@ -844,7 +844,7 @@
           }
           const drop = score?.drop;
           if (drop != null) { const i = lines.findIndex((l) => drop >= l.at && drop <= l.end); if (i >= 0) notes.push(`the drop at ${f2(drop)} s lands while line ${i} is spoken; put it in a pause${near(drop)}`); }
-          const cap = VO_RATE[STYLE];
+          const cap = VO_RATE[STYLE] ?? ST.voRate ?? VO_RATE[ST.base];
           if (cap) lines.forEach((l, i) => {
             const len = l.end - l.at, wps = len > 0 ? l.words.length / len : 0;
             // judged as printed (one decimal), so a note never reads "4.3 words/s (at most 4.3)"
@@ -1357,8 +1357,13 @@
       RUNUP = [r0, g0];
     }
     const verb = ctx.createConvolver(); verb.buffer = ir; const vg = ctx.createGain(); vg.gain.value = 0.32; verb.connect(vg); vg.connect(gate);
-    const bus = (g, wet, dest = gate) => { const n = ctx.createGain(); n.gain.value = g; n.connect(dest); if (wet) { const w = ctx.createGain(); w.gain.value = wet; n.connect(w); w.connect(verb); } return n; };
-    const musicBus = bus(1, 0.6), beatBus = bus(1, 0), fxBus = bus(fx, 0.25, master);
+    // score.mix (a score pack's preset, docs/packs.md): the balance of the score's drums, the rest of
+    // the band and its reverb send, as multipliers. Without it every level is exactly as before.
+    const MIX = stem !== 'sfx' && score && score.mix && typeof score.mix === 'object' ? score.mix : null;
+    const mixOf = (k) => { const v = MIX ? +MIX[k] : NaN; return Number.isFinite(v) ? Math.min(2, Math.max(0, v)) : 1; };
+    const bus = (g, wet, dest = gate, role = 'music') => { const n = ctx.createGain(); n.gain.value = MIX && dest === gate ? g * mixOf(role) : g; n.connect(dest);
+      if (wet) { const w = ctx.createGain(); w.gain.value = MIX && dest === gate ? wet * mixOf('space') : wet; n.connect(w); w.connect(verb); } return n; };
+    const musicBus = bus(1, 0.6), beatBus = bus(1, 0, gate, 'drums'), fxBus = bus(fx, 0.25, master);
     const env = (g, t, a, hold, rel, peak) => { g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(peak, t + a); g.gain.setValueAtTime(peak, t + a + hold); g.gain.exponentialRampToValueAtTime(0.0001, t + a + hold + rel); };
     const noiseSrc = (t, dur) => { const s = ctx.createBufferSource(); s.buffer = noise; s.loop = true; s.start(t, r() * 1.5); s.stop(t + dur + 0.05); return s; };
     const N = (m) => 440 * Math.pow(2, (m - 69) / 12);

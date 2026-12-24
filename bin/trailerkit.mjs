@@ -192,6 +192,37 @@ try {
     const vs = await P.voices();
     for (const v of vs) console.log(`${v.id.padEnd(22)} ${v.name}${Object.values(v.labels ?? {}).filter(Boolean).length ? '  (' + Object.values(v.labels).filter(Boolean).join(', ') + ')' : ''}`);
     console.log(`\n${vs.length} voices. Use one with: trailerkit voice storyboard.json --provider ${P.name} --voice <name or id>`);
+  } else if (cmd === 'pack' && !values.help && pagePath) {
+    const [arg] = rest;
+    if (pagePath === 'list') {
+      console.log(describePacks(listPacks()));
+      console.log(`\npacks folder: ${packsDir()}`);
+    } else if (pagePath === 'add') {
+      if (!arg) throw new Error('pack add needs a pack: a .zip, a folder or an https URL');
+      const r = await addPack(arg, { key: values.key });
+      console.log(`${r.replaced ? 'updated' : 'installed'} ${r.name} ${r.version} (${r.title}) in ${r.dir}`);
+      if (r.license) console.log(`license: activated with ${r.license.provider}, key ${r.license.key}${r.license.product ? ` (${r.license.product})` : ''}`);
+      for (const w of r.warnings) console.log(`warning: ${w}`);
+      console.log('\nRun trailerkit init in your project (again) to copy it into trailerkit/packs/.');
+    } else if (pagePath === 'remove') {
+      if (!arg) throw new Error('pack remove needs the pack\'s name (see trailerkit pack list)');
+      const r = await removePack(arg);
+      console.log(`removed ${r.name}${r.deactivated ? '; its license activation was released' : ''}`);
+      if (r.note) console.log(`note: ${r.note}`);
+      console.log('Projects keep their copy in trailerkit/packs/ until you delete it.');
+    } else if (pagePath === 'score') {
+      if (!arg) throw new Error('pack score needs a preset name (see trailerkit pack list)');
+      const duration = num('duration');
+      if (!duration) throw new Error('pack score needs --duration <video seconds>');
+      const s = scoreFromPreset(findPreset(arg), { duration, bpm: num('bpm'), key: values.key });
+      if (values.json) console.log(JSON.stringify(s, null, 2));
+      else {
+        console.log(`${arg}: ${s.score.genre}, ${s.score.bpm} bpm, ${s.score.key} ${s.score.scale ?? 'major'}${s.score.drop != null ? `, drop at ${s.score.drop} s` : ''}`);
+        console.log(`sections: ${s.score.sections.map((x) => `${x.at} s ${x.mood}`).join(' → ')}`);
+        console.log(`\nstoryboard "music": ${JSON.stringify(s.music)}`);
+        console.log(`\nIn the page: Trailerkit.create({ …, score: ${JSON.stringify(s.score)} })`);
+      }
+    } else throw new Error(`Unknown pack command "${pagePath}" (use add, list, remove or score)`);
   } else if (values.help || !cmd || !pagePath) {
     console.log(HELP);
     process.exit(values.help ? 0 : 1);

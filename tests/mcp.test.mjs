@@ -33,7 +33,8 @@ window.trailerkit.seek(0); window.trailerkit.ready = true;
 
 before(async () => {
   client = new Client({ name: 'trailerkit-tests', version: '0.0.0' });
-  await client.connect(new StdioClientTransport({ command: process.execPath, args: [join(ROOT, 'bin', 'trailerkit.mjs'), 'mcp'], cwd: tmp, stderr: 'ignore' }));
+  // an empty packs folder, so packs installed on this machine don't change what init installs
+  await client.connect(new StdioClientTransport({ command: process.execPath, args: [join(ROOT, 'bin', 'trailerkit.mjs'), 'mcp'], cwd: tmp, stderr: 'ignore', env: { ...process.env, TRAILERKIT_PACKS: join(tmp, 'no-packs') } }));
 });
 
 after(async () => {

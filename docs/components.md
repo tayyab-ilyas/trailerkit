@@ -112,6 +112,8 @@ Laying a page out for both: write the 16:9 layout, then a block of `.tk-portrait
 
 `Trailerkit.STYLES` lists the names; `reel.style` is the page's style.
 
+`Trailerkit.defineStyle(name, { extends, … })` registers a style from a pack ([docs/packs.md](https://github.com/tayyab-ilyas/trailerkit/blob/main/docs/packs.md)): the defaults of the built-in style it `extends`, with the ones it names replaced. Its look is the pack's CSS on `.tk-style-<name>`.
+
 ## Text
 
 | Call | What it does |
@@ -283,6 +285,8 @@ How close it gets, measured on trailerkit's own generated scores in all five gen
 | `lofi` | `pitch` | swung boom-bap beat (from the second bar), Rhodes ninth chords with a tape wobble, vinyl crackle |
 | `trap` | `hype` | half-time snare on 3, saturated 808s that glide up an octave every 4th bar, hi-hat triplet and 32nd rolls, a dark bell lead in `drive`; `build` ends on a half-beat of silence before the drop |
 | `garage` | `studio` | UK garage 2-step: shuffled kick and clap, rim ghosts, organ-stab chords, hopping sub bass, chopped "oh/ah" vocals in `drive`; filter-swept organ in `build` |
+
+**Mix.** `score: { mix: { drums, music, space } }` balances the band: the drums, everything else, and the reverb send, each a multiplier from 0 to 2 (a score pack's presets set it; see [docs/packs.md](https://github.com/tayyab-ilyas/trailerkit/blob/main/docs/packs.md)). Without `mix` the score is the default one.
 
 **Cut on the beat.** `beat(n, from)` and `bar(n, from)` return the time of the n-th beat or bar after `from`, on the score's tempo: `wipe(bar(10))` lands the wipe on the downbeat of bar 10. At 118 bpm a bar is 2.03 s. After `reel.react(map)` they count the song's actual beats instead, and `kinetic()` spaces its words at the song's tempo.
 
