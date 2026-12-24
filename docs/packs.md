@@ -95,7 +95,7 @@ A pack is a folder (or a .zip of one, optionally inside a single top folder) wit
   "kind": "style",
   "title": "trailerkit Styles Pro",
   "license": "proprietary",
-  "min_trailerkit": "0.11.0",
+  "min_trailerkit": "0.11.1",
   "licensing": { "provider": "polar", "required": true, "store_id": "<organization id>", "product_ids": ["<license-key benefit id>"] },
   "styles": [
     {

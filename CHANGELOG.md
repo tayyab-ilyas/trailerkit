@@ -6,6 +6,15 @@ Each version is released when a PR that bumps `version` in `package.json` is mer
 
 ## [Unreleased]
 
+## [0.11.1] - 2026-12-25
+
+### Changed
+- **Pack licence keys are checked with Polar.** `lib/license-polar.mjs` uses Polar's customer-portal licence endpoints, which take no access token: the buyer's key is the credential. It is now the default provider.
+  - A Polar key belongs to a licence-key benefit, so a pack's `licensing.product_ids` are benefit ids and `store_id` is the organisation id. A bundle with both benefits gives one key per pack.
+  - A benefit without device activations is accepted on validation alone.
+  - Lemon Squeezy stays for keys already sold there; it takes no new sellers and stops processing payments on 31 March 2027.
+  - Packs that use Polar need trailerkit 0.11.1 or later. See [docs/packs.md](docs/packs.md).
+
 ## [0.11.0] - 2026-12-24
 
 ### Added
@@ -211,7 +220,8 @@ First release to use (0.1.0 was published by mistake with a wrong `npx` command)
 ### Fixed
 - `init` takes the `npx` command it writes into the skill from `package.json`, so agents always run this package. 0.1.0 wrote `npx trailerkit`, a name this project doesn't own; don't use 0.1.0.
 
-[Unreleased]: https://github.com/tayyab-ilyas/trailerkit/compare/v0.11.0...HEAD
+[Unreleased]: https://github.com/tayyab-ilyas/trailerkit/compare/v0.11.1...HEAD
+[0.11.1]: https://github.com/tayyab-ilyas/trailerkit/compare/v0.11.0...v0.11.1
 [0.11.0]: https://github.com/tayyab-ilyas/trailerkit/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/tayyab-ilyas/trailerkit/compare/v0.9.1...v0.10.0
 [0.9.1]: https://github.com/tayyab-ilyas/trailerkit/compare/v0.9.0...v0.9.1
