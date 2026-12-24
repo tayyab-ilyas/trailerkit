@@ -18,13 +18,25 @@
 const reel = Trailerkit.create({ duration: 24 });
 reel.backdrop();
 reel.start(() => {
-  // schedule everything here, in seconds
-  reel.caption('#c1', 0.4, 2.5);
+  // schedule everything here, in seconds: one scene per storyboard beat
+  reel.scene('hook', 0, 3, (s) => {
+    reel.caption('#c1', s.at + 0.4, s.end - 0.5);
+  });
 });
 </script>
 ```
 
 Both files are classic scripts, not modules, so the page also works when opened straight from disk. All timings are absolute seconds on one GSAP timeline (`reel.tl`); anything GSAP can do, you can add to it.
+
+## Scenes
+
+| Call | What it does |
+| --- | --- |
+| `scene(id, at, end, build)` | One storyboard beat's block: `id` is the beat's `id` in storyboard.json, `at` and `end` its times. `build(s)` runs at once with `s = { id, at, end, dur, mid }` and schedules the beat. Call it inside `start()`. Returns `s`. |
+
+Give every beat its own scene, and take every time inside it from `s.at` and `s.end`, the voice map (`vo.word('…').at`, `vo.pause(k)`) or the beat grid (`beat()`, `bar()`, a beat map), never from where the previous scene stopped. Then one scene can be rewritten, made longer or moved without shifting the others ([skill/revise.md](../skill/revise.md)). Something two scenes share (an element list both animate, a measured rect) goes above the scenes, inside `start()`.
+
+The renderer reads the scenes (`window.trailerkit.scenes()`): `trailerkit beats page.html` lists them next to the storyboard's beats and says where the two disagree, `snap page.html --beat <id>` takes five stills across one scene (three under a second) and a sheet of it (`sheet-<id>.png`), and `render page.html --beat <id>` renders just that scene, with its slice of the soundtrack, to `<out>-<id>.mp4`. A beat can be named by its id, its number, or words from its caption or line. Pages without scenes still render; their beats come from the storyboard.
 
 **Rules that keep renders identical:** schedule everything on `reel.tl` (no `setTimeout`, CSS animations or `Math.random`; use `reel.rng(seed)`), and measure layout with `reel.rect()` inside the `start()` callback, where the camera is at rest.
 
@@ -34,7 +46,7 @@ Both files are classic scripts, not modules, so the page also works when opened 
 | --- | --- | --- |
 | `duration` | required | Length in seconds. |
 | `style` | `classic` | The directing preset: `classic`, `keynote`, `pitch` or `hype`. See [Styles](#styles). |
-| `width`, `height` | `1920`, `1080` | Frame size. Use `1080`×`1920` for vertical video. |
+| `width`, `height` | `1920`, `1080`, or the renderer's `?size=` | Frame size. Leave them out so `render --vertical` (or `--size`, `--formats`) can choose the frame; passing either pins the page to that size. See [Vertical and square](#vertical-and-square). |
 | `breathe` | the style's (`0.006` for classic) | Slow camera "breathing" (scale wobble); `0` turns it off. |
 | `score` | the style's tempo and mood, then resolve for the last 5.5 s | Generated music, or `false` for none. See [Score](#score). |
 | `music` | `{ mode: 'generate' }` | Default music choice; see [page-contract.md](page-contract.md#music-and-effects). `{ mode: 'track', src, start }` plays the user's song (the preview plays it too). |
@@ -50,6 +62,27 @@ Both files are classic scripts, not modules, so the page also works when opened 
 | `camera.move(at, dur, target, {zoom, dx, dy, ease})` | Move/zoom the camera to `target`. |
 | `camera.reset(at, dur)` | Back to the whole stage. |
 | `camera.punch(at, target, {zoom, dur, sound})` | A fast punch-in that lands hard (zoom 1.3, 0.35 s, `expo.out`); for `hype`. |
+| `camera.fit(at, dur, target, {pad, min, max, zoom, dx, dy, ease})` | Frame `target` so it fills the safe area (`reel.safe`) with `pad` (0.04) to spare, centred in it; `dur` 0 sets it. Returns the zoom (clamped to `min` 1 … `max` 2.4). The same call frames the same element on a 16:9 and a 9:16 frame. |
+| `fitZoom(target, {pad, min, max})` | The zoom `camera.fit` would use, to pass to `move` or `punch`. |
+
+## Vertical and square
+
+One page makes every cut. `trailerkit render page.html --vertical` renders it at 1080×1920 for TikTok, Reels and Shorts (to `video-vertical.mp4`); `--size 1080x1080` (or `9:16`, `1:1`, `4:5`) picks any frame, and `--formats 16:9,9:16` renders both in turn. `snap` takes the same flags. For this to work, `create()` must not pin `width` and `height`.
+
+| | What it is |
+| --- | --- |
+| `reel.portrait`, `reel.square` | `true` when the frame is taller than wide (9:16, 4:5), or square. |
+| `reel.shape`, `reel.aspect` | `'landscape'`, `'portrait'` or `'square'`; `W / H`. |
+| `reel.pick(landscape, portrait, square = portrait)` | The value for this frame's shape: `camera.move(at, 1, pick({ x: 1060, y: 250 }, '#prompt'), { zoom: pick(1.4, 1.2) })`. |
+| `reel.safe` | Where key content stays clear of the platform's own UI, in px: `{ top, bottom, left, right, x, y, w, h, cx, cy }`. On a tall frame the top 12% (status bar, account line) and the bottom 20% (caption, buttons, progress bar) are left out, plus 6% at the sides; on other frames a 5% margin. Also on the stage as `--tk-safe-top`, `--tk-safe-bottom`, `--tk-safe-left`, `--tk-safe-right`, with `--tk-w` and `--tk-h`. |
+| `reel.fit(el, {x, y, width, height, max})` | Scales a frame (or any element) laid out at its own size to fit a box, centred in it: by default the safe area, never above its own size (`max` 1). It uses the CSS `scale` property, so `appear`, `pop` and GSAP transforms still compose with it. Call it in `start()` before measuring. |
+| `.tk-portrait`, `.tk-square`, `.tk-landscape` | On `.tk-stage`: branch the page's CSS on the shape, e.g. `.tk-portrait #app{left:90px;top:300px;width:900px;height:1240px}`. |
+| `.tk-split` | Side by side on a wide frame, stacked on a tall or square one (`--tk-gap`, 48px). |
+| `.tk-caption.top`, `.tk-caption.bottom` | Puts a caption at the top (or bottom) edge of the safe area. |
+
+What adapts by itself on a tall or square frame (a 16:9 frame is unchanged): captions wrap inside the safe width with balanced lines instead of running off the side, and `center` stays centred; on 9:16 the caption sizes step down (80, `sm` 60, `lg` 96, `xl` 120 px), which still reads larger on a phone than 16:9 type does. Voiceover subtitles (`vo.captions`) sit above the bottom safe area. The accent `wipe` and the `backdrop` light pools cover the tall frame. A top-level `tk-browser`, `tk-window` or `tk-terminal` that is still laid out wider than the frame (a page written for 16:9 only) is scaled with `fit()` so it is at least whole; `data-fit="none"` keeps it as laid out, for a camera that pans across it. Screen effects (`fx.*`) and `camera.reset` already use the frame's size.
+
+Laying a page out for both: write the 16:9 layout, then a block of `.tk-portrait` rules that rebuild it tall: drop sidebars and chrome no beat touches, make the window about 880–900 px wide so the camera can still zoom in (UI text 18 px or more after the zoom), stack panels that sat side by side (`.tk-split`), and move captions to `top: var(--tk-safe-top)` with the action below them. In `start()`, use `pick()` (or `if (reel.portrait)`) for camera targets, zooms, `dy` offsets and fixed points, and aim at elements rather than coordinates where you can, since they move with the layout. Keep the end card's name and tagline inside `reel.safe` (stack the logo over the name). Then snap both shapes and read both sheets. [The starter](../examples/starter/index.html) does all of this. Preview the vertical cut in a browser with `?size=1080x1920`.
 
 ## Cursor
 
@@ -293,7 +326,7 @@ reel.start(() => {
   const p = vo.pause(0);                      // the silence after the first line
   reel.tl.set('#scene2', { autoAlpha: 1 }, p.mid);      // change scenes there, never mid-sentence
   reel.camera.punch(vo.word('export').at, '#export');   // the punch lands on the word
-  vo.captions({ mode: 'words' });
+  reel.captions();                                      // the spoken words burned in, the current one lit
 });
 </script>
 ```
@@ -311,13 +344,61 @@ Everything is read from the map, so it scrubs and renders frame by frame.
 | `vo.word(text, {line, nth})` | The first (or nth) word that matches, case and punctuation ignored, optionally in line k: `{ w, at, end, line }`. Throws if there is none. Land a punch, a click or a reveal on its `at`. |
 | `vo.pause(k)` | The silence after line k, `{ at, end, mid }`; the last one runs to the end of the video. Cut here. |
 | `vo.speaking(t)` | The line spoken at t, or -1. |
-| `vo.captions({mode, from, to, position, className})` | Subtitles on the hud, a line at a time. `mode: 'words'` lights each word as it is spoken: spoken words full, the current one in `--tk-vo-accent` (default `#ff5a1f`), the rest dimmed. `'line'` shows the whole line. `position: 'top'` moves them up. |
+| `vo.captions({mode, from, to, position, className})` | The older single-line subtitles (prefer `reel.captions`, below): a line at a time. `mode: 'words'` lights each word as it is spoken: spoken words full, the current one in `--tk-vo-accent` (default `#ff5a1f`), the rest dimmed. `'line'` shows the whole line. `position: 'top'` moves them up. |
 | `vo.report()` | Timing problems, as `{ notes }`: a hard cut inside a word, a line that runs into the next, the score's drop while a line is spoken, and a line of 6 or more words spoken faster than the style allows (words per second from its first sound to its last: classic 4.3, keynote 3.6, pitch 4.5, hype 4.8, studio 4.3). Line numbers are the indices `vo.line(k)` takes. |
 
 `snap` and `render` print the report (`window.trailerkit.voiceReport()`). Fix every note: a cut inside a
 word sounds like a mistake, and a drop under a line buries both. Captions are white on a soft dark
 scrim, so they read on light and dark scenes; style them with `.tk-vo` (`.tk-vo .w`, `.w.on`,
 `.w.now`) and set `--tk-vo-accent` on `.tk-stage`.
+
+### Captions
+
+`reel.captions(options)` burns the voice into the picture: the spoken line a few words at a time on
+the hud, with the word being said lit. It reads the map `reel.voice()` registered, so call it after
+that (in `start()`), and it is drawn from the frame's time alone, so it scrubs and renders frame by
+frame. Videos on social feeds autoplay muted: give every social cut and every vertical video captions.
+
+```js
+const vo = reel.voice(window.TRAILERKIT_VOICEMAP);
+reel.start(() => {
+  // ...the scenes...
+  reel.captions();                                   // phone-sized, bottom, current word lit
+  // reel.captions({ position: 'top', maxWords: 4 }); // or placed and cut shorter
+});
+```
+
+| Option | Default | What it does |
+| --- | --- | --- |
+| `position` | `'bottom'` | `'bottom'`, `'top'` or `'center'`. Bottom and top sit inside the title-safe area (9% of the height in from the edge). On a vertical video (height over width) `'bottom'` is in the lower third, 24% up, clear of the feed's own buttons and caption, and `'top'` is 14% down. |
+| `size` | `'md'` | `'sm'`, `'md'`, `'lg'`: 56, 64 or 80 px at 1080p; 64, 80 or 96 px on a 1080×1920 video (scaled with the frame's short side). A number is a size in px. Keep it at 56 px or more. |
+| `highlight` | `true` | Lights the word being said in `--tk-cc-accent` (default `--tk-accent`) and dims the words still to come. `false` shows the chunk plain. |
+| `maxWords` | 7 (5 vertical) | The most words on screen at once. |
+| `from`, `to` | `0`, end | Only show captions inside this window (skip the end card, say). |
+| `accent` | | A colour for the lit word, instead of `--tk-cc-accent`. |
+| `className` | | Extra classes on the caption box. |
+
+Chunks break where a reader expects: at the end of a sentence, at a pause in the voice, then into the
+fewest chunks that fit, balanced, at a comma or before "for", "with" or "and", never after "the" or
+"a". A chunk takes at most two rows; one too wide for the frame (a long word) shrinks to fit. A
+chunk appears just before its first word and holds half a second after its last, or until the next
+chunk takes over; in the pauses between lines the screen is clear. The text is the script's own
+(`vo` in the storyboard), with its punctuation and capitals.
+
+The type is the page's `--tk-display` on a dark plate, so it reads on light and dark scenes, and it
+follows the style: `keynote` is lighter and softer, `pitch` squarer, `hype` heavy capitals and
+`studio` heavy, both with the spoken word on an accent plate like a caption plate. Restyle it with
+`.tk-cc` (the box), `.tk-cc-chunk` (the plate is its `::before`), `.tk-cc-row`, and `.w`, `.w.on`
+(spoken) and `.w.now` (being said). Over beats that speak, drop the beat's own caption so the two
+don't stack.
+
+It returns `{ el, chunks, at(t) }`: the box, the chunks with their times
+(`{ line, words: [{ text, at, end }], br, in, out, joined }`) and the chunk on screen at `t` (or -1).
+`Trailerkit.captionChunks(map.lines, { maxWords, rowChars })` is the same cutting as a pure function.
+
+`render --captions` adds captions with these defaults to a page that has a voice but none of its
+own; `--no-captions` leaves out the page's own (`reel.captions` and `vo.captions`). They reach the
+page as `?captions=1` / `?captions=0`. The `.srt` next to the MP4 is written either way.
 
 ## The product's real motion
 

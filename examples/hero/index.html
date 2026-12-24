@@ -322,6 +322,7 @@ const D = rx.downbeats, B = rx.beats;
 // the k-th beat after bar line i (fractional k: between beats)
 const b = (i, k = 0) => { const j = B.findIndex((t) => Math.abs(t - D[i]) < 0.02) + Math.floor(k); return k % 1 ? B[j] + (B[j + 1] - B[j]) * (k % 1) : B[j]; };
 const DROP = D[1], DROP2 = D[25];  // the score's drop; the drive comes back after the one-bar build at D[24]
+const GRID = b(15, 2);             // the styles beat hands over to the effects beat: all five at once
 const show = (s, at) => tl.set(s, { opacity: 1 }, at), hide = (s, at) => tl.set(s, { opacity: 0 }, at);
 const cut = (at, target, zoom = 1) => camera.move(at, 0.001, target, { zoom });
 const flash = (at, o = 0.85, d = 0.28) => tl.fromTo('#flash', { opacity: o }, { opacity: 0, duration: d, ease: 'power2.out', immediateRender: false }, at);
@@ -373,25 +374,7 @@ reel.start(() => {
   tl.fromTo(['#ruler', '#tc'], { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.5, ease: 'expo.out', immediateRender: false }, 0.25);
   tl.set(['#ruler', '#tc'], { opacity: 0, y: 0 }, 0);
 
-  /* ===== 0: the prompt, typed into the agent before the bass comes in ===== */
-  appear('#ask', 0.45, { y: 30, scale: 1 });
-  tl.fromTo('#askhint', { opacity: 0 }, { opacity: 1, duration: 0.4, immediateRender: false }, 0.6);
-  type('#asktext', 'make a launch video for this repo', D[0] + 0.02, { cps: 26, hide: '#askph' });
-  tl.set('#askk', { attr: { class: 'k on' } }, b(0, 3));
-  tl.fromTo('#ask', { scale: 1 }, { scale: 0.97, duration: 0.08, yoyo: true, repeat: 1, immediateRender: false }, b(0, 3));
-  camera.move(0, DROP - BEAT / 2, C0, { zoom: 1.12, ease: 'sine.in' });
-  blackout(DROP - BEAT / 2, DROP);
-
-  /* ===== drop: the name; the repo bursts out of it ===== */
-  hide(['#ask', '#askhint'], DROP);
-  show('#title', DROP);
-  cut(DROP, C0, 1);
-  flash(DROP, 1, 0.35);
-  fx.shake(DROP, { dur: 0.55, amount: 26 });
-  fx.burst(DROP, { rays: 64, color: 'rgba(255,90,31,.95)', dur: 0.8 });
-  fx.expose(DROP, { dur: 0.4, peak: 2.2 });
-  slamIn('#tlogo', DROP, { scale: 2.4, rotate: -25, opacity: 0 });
-  slamIn('#tname', DROP, { scale: 1.5, x: 120, opacity: 0 });
+  /* ===== the repo's files: laid out once; the name scene scatters them out of the title, the repo scene gathers them ===== */
   const FILES = ['README.md', 'package.json', 'bin/trailerkit.mjs', 'lib/render.mjs', 'lib/audio.mjs', 'lib/voice.mjs', 'lib/motion.mjs', 'lib/hyperframes.mjs', 'lib/mcp.mjs',
     'lib/musicref.mjs', 'runtime/trailerkit.js', 'runtime/fx.js', 'runtime/trailerkit.css', 'skill/SKILL.md', 'skill/motion.md', 'skill/voice.md', 'skill/music.md',
     'skill/styles.md', 'docs/components.md', 'docs/hyperframes.md', 'examples/starter/index.html', 'tests/runtime.test.mjs', 'CHANGELOG.md', 'AGENTS.md'];
@@ -406,249 +389,296 @@ reel.start(() => {
     if (Math.abs(y - 540) < 170 && Math.abs(x - 960) < 760) y = 540 + Math.sign(y - 540 || 1) * (190 + R() * 60);
     el.style.left = x + 'px'; el.style.top = y + 'px';
     $('#files').appendChild(el);
-    tl.fromTo(el, { x: 960 - x, y: 540 - y, scale: 0.2, opacity: 0, rotate: (R() - 0.5) * 60 },
-      { x: 0, y: 0, scale: 1, opacity: 1, rotate: (R() - 0.5) * 6, duration: 0.7 + R() * 0.3, ease: 'expo.out', immediateRender: false }, DROP + 0.02 + i * 0.008);
-    return { el, x, y };
+    return { el, x, y, r: [R(), R(), R()] };   // the scatter's spin and speed, drawn in the order they always were
   });
-  rx.pulse('#tname', { band: 'mid', min: 0.5, amount: 0.035, from: DROP, to: D[2] });
-  camera.move(DROP + 0.05, D[2] - DROP - 0.1, C0, { zoom: 0.86, ease: 'power2.out' });
+
+  /* ===== 0: the prompt, typed into the agent before the bass comes in ===== */
+  reel.scene('prompt', 0, DROP, () => {
+    appear('#ask', 0.45, { y: 30, scale: 1 });
+    tl.fromTo('#askhint', { opacity: 0 }, { opacity: 1, duration: 0.4, immediateRender: false }, 0.6);
+    type('#asktext', 'make a launch video for this repo', D[0] + 0.02, { cps: 26, hide: '#askph' });
+    tl.set('#askk', { attr: { class: 'k on' } }, b(0, 3));
+    tl.fromTo('#ask', { scale: 1 }, { scale: 0.97, duration: 0.08, yoyo: true, repeat: 1, immediateRender: false }, b(0, 3));
+    camera.move(0, DROP - BEAT / 2, C0, { zoom: 1.12, ease: 'sine.in' });
+    blackout(DROP - BEAT / 2, DROP);
+  });
+
+  /* ===== drop: the name; the repo bursts out of it ===== */
+  reel.scene('name', DROP, D[2], () => {
+    hide(['#ask', '#askhint'], DROP);
+    show('#title', DROP);
+    cut(DROP, C0, 1);
+    flash(DROP, 1, 0.35);
+    fx.shake(DROP, { dur: 0.55, amount: 26 });
+    fx.burst(DROP, { rays: 64, color: 'rgba(255,90,31,.95)', dur: 0.8 });
+    fx.expose(DROP, { dur: 0.4, peak: 2.2 });
+    slamIn('#tlogo', DROP, { scale: 2.4, rotate: -25, opacity: 0 });
+    slamIn('#tname', DROP, { scale: 1.5, x: 120, opacity: 0 });
+    fileEls.forEach(({ el, x, y, r }, i) => tl.fromTo(el, { x: 960 - x, y: 540 - y, scale: 0.2, opacity: 0, rotate: (r[0] - 0.5) * 60 },
+      { x: 0, y: 0, scale: 1, opacity: 1, rotate: (r[1] - 0.5) * 6, duration: 0.7 + r[2] * 0.3, ease: 'expo.out', immediateRender: false }, DROP + 0.02 + i * 0.008));
+    rx.pulse('#tname', { band: 'mid', min: 0.5, amount: 0.035, from: DROP, to: D[2] });
+    camera.move(DROP + 0.05, D[2] - DROP - 0.1, C0, { zoom: 0.86, ease: 'power2.out' });
+  });
 
   /* ===== it reads the repo: a light sweeps the files on the kicks, then the brand kit fills ===== */
-  tl.to('#title', { opacity: 0, scale: 0.8, duration: 0.25, ease: 'power2.in' }, D[2] - 0.12);
-  // the scatter snaps into a file list; a light runs down it, a row on every eighth note
-  cut(D[2], C0, 1);
-  camera.move(D[2] + 0.01, D[3] - D[2] - 0.05, { x: 960, y: 560 }, { zoom: 1.08, ease: 'sine.inOut' });
-  fileEls.forEach((f, i) => {
-    const col = i % 3, row = Math.floor(i / 3), gx = 960 + (col - 1) * 540, gy = 560 + (row - 3.5) * 84;
-    tl.to(f.el, { x: gx - f.x, y: gy - f.y, rotate: 0, duration: 0.42, ease: 'expo.inOut' }, D[2] - 0.2 + row * 0.012);
-    const at = b(2, 0.25 + row * 0.5) - 0.02;
-    tl.to(f.el, { backgroundColor: '#ff5a1f', color: '#141414', borderColor: '#ff5a1f', duration: 0.04 }, at);
-    tl.to(f.el, { backgroundColor: '#1d1712', color: '#f5f3ee', borderColor: '#6b2f14', duration: 0.3 }, at + 0.14);
+  reel.scene('repo', D[2], D[4], () => {
+    tl.to('#title', { opacity: 0, scale: 0.8, duration: 0.25, ease: 'power2.in' }, D[2] - 0.12);
+    // the scatter snaps into a file list; a light runs down it, a row on every eighth note
+    cut(D[2], C0, 1);
+    camera.move(D[2] + 0.01, D[3] - D[2] - 0.05, { x: 960, y: 560 }, { zoom: 1.08, ease: 'sine.inOut' });
+    fileEls.forEach((f, i) => {
+      const col = i % 3, row = Math.floor(i / 3), gx = 960 + (col - 1) * 540, gy = 560 + (row - 3.5) * 84;
+      tl.to(f.el, { x: gx - f.x, y: gy - f.y, rotate: 0, duration: 0.42, ease: 'expo.inOut' }, D[2] - 0.2 + row * 0.012);
+      const at = b(2, 0.25 + row * 0.5) - 0.02;
+      tl.to(f.el, { backgroundColor: '#ff5a1f', color: '#141414', borderColor: '#ff5a1f', duration: 0.04 }, at);
+      tl.to(f.el, { backgroundColor: '#1d1712', color: '#f5f3ee', borderColor: '#6b2f14', duration: 0.3 }, at + 0.14);
+    });
+    caption('#c1', D[2] + 0.04, D[4] - 0.04);
+    const KIT = reel.rect('#kit');
+    fx.whip(null, { mid: D[3], dir: 'right', dur: 0.32 });
+    cut(D[3], { x: KIT.cx, y: KIT.cy - 60 }, 1.16);
+    const kh = hitsOr('low', D[3] + 0.05, D[4] - 0.2, 4, 0.4);
+    $$('.kr').forEach((r, i) => tl.fromTo(r, { opacity: 0, x: -40 }, { opacity: 1, x: 0, duration: 0.3, ease: 'expo.out', immediateRender: false }, kh[i]));
+    $$('.sw i').forEach((s, i) => tl.fromTo(s, { scale: 0 }, { scale: 1, duration: 0.35, ease: 'back.out(2.2)', immediateRender: false }, kh[0] + i * 0.06));
+    camera.move(D[3] + 0.02, D[4] - D[3] - 0.05, { x: KIT.cx, y: KIT.cy - 60 }, { zoom: 1.22, ease: 'sine.inOut' });
   });
-  caption('#c1', D[2] + 0.04, D[4] - 0.04);
-  const KIT = reel.rect('#kit');
-  fx.whip(null, { mid: D[3], dir: 'right', dur: 0.32 });
-  cut(D[3], { x: KIT.cx, y: KIT.cy - 60 }, 1.16);
-  const kh = hitsOr('low', D[3] + 0.05, D[4] - 0.2, 4, 0.4);
-  $$('.kr').forEach((r, i) => tl.fromTo(r, { opacity: 0, x: -40 }, { opacity: 1, x: 0, duration: 0.3, ease: 'expo.out', immediateRender: false }, kh[i]));
-  $$('.sw i').forEach((s, i) => tl.fromTo(s, { scale: 0 }, { scale: 1, duration: 0.35, ease: 'back.out(2.2)', immediateRender: false }, kh[0] + i * 0.06));
-  camera.move(D[3] + 0.02, D[4] - D[3] - 0.05, { x: KIT.cx, y: KIT.cy - 60 }, { zoom: 1.22, ease: 'sine.inOut' });
 
   /* ===== it plans every beat: the storyboard, approved; the plan appears on the ruler ===== */
-  const SB = reel.rect('#sb');
-  fx.whip(null, { mid: D[4], dir: 'down', dur: 0.3 });
-  cut(D[4], { x: SB.cx, y: SB.cy - 70 }, 1.12);
-  const sh = [0, 0.5, 1, 1.5, 2].map((k) => b(4, k) + 0.02);
-  $$('.sr').forEach((r, i) => tl.fromTo(r, { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: 0.22, ease: 'expo.out', immediateRender: false }, sh[i]));
-  pop('#approve', b(4, 2.5));
-  tl.fromTo('#approve', { scale: 1 }, { scale: 0.92, duration: 0.07, yoyo: true, repeat: 1, immediateRender: false }, PLANNED);
-  tl.fromTo('#ruler', { scale: 1 }, { scale: 1.035, duration: 0.12, yoyo: true, repeat: 1, ease: 'power2.out', immediateRender: false }, PLANNED);
-  camera.punch(PLANNED, { x: SB.x + SB.w - 170, y: SB.y + SB.h - 70 }, { zoom: 1.45, dur: 0.25 });
-  caption('#c2', D[4] + 0.04, D[5] - 0.04);
+  reel.scene('plan', D[4], D[5], () => {
+    const SB = reel.rect('#sb');
+    fx.whip(null, { mid: D[4], dir: 'down', dur: 0.3 });
+    cut(D[4], { x: SB.cx, y: SB.cy - 70 }, 1.12);
+    const sh = [0, 0.5, 1, 1.5, 2].map((k) => b(4, k) + 0.02);
+    $$('.sr').forEach((r, i) => tl.fromTo(r, { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: 0.22, ease: 'expo.out', immediateRender: false }, sh[i]));
+    pop('#approve', b(4, 2.5));
+    tl.fromTo('#approve', { scale: 1 }, { scale: 0.92, duration: 0.07, yoyo: true, repeat: 1, immediateRender: false }, PLANNED);
+    tl.fromTo('#ruler', { scale: 1 }, { scale: 1.035, duration: 0.12, yoyo: true, repeat: 1, ease: 'power2.out', immediateRender: false }, PLANNED);
+    camera.punch(PLANNED, { x: SB.x + SB.w - 170, y: SB.y + SB.h - 70 }, { zoom: 1.45, dur: 0.25 });
+    caption('#c2', D[4] + 0.04, D[5] - 0.04);
+  });
 
   /* ===== its real motion: the rebuild plays the site's captured entrance; then beside the live site ===== */
-  const RM = reel.rect('#rm'), RR = reel.rect('#rmR');
-  const MO = window.TRAILERKIT_MOTION;
-  fx.zoom(null, { mid: D[5], x: 960, y: 540, depth: 3.4 });
-  cut(D[5], { x: RR.cx, y: RR.cy + 8 }, 2.02);
-  reel.motion(MO.hero, D[5] + 0.05, { root: '#rmS' });
-  caption('#c3', D[5] + 0.04, D[6] - 0.04);
-  // pull back: the live recording beside the rebuild, the same entrance replayed in both
-  camera.move(D[6], 0.6, { x: RM.cx, y: RM.y + 420 }, { zoom: 0.98, ease: 'expo.inOut' });
-  reel.motion(MO.hero, D[6] + 0.1, { root: '#rmS' });
-  clip('#rmvid', D[6] + 0.1, { dur: 2.04 });
-  caption('#c4', D[6] + 0.04, D[9] - 0.04);
-  // the spec, and the curve it moves on, drawn with the real ease
-  camera.move(D[7], 0.5, { x: RM.cx, y: RM.y + 600 }, { zoom: 1.02, ease: 'expo.inOut' });
-  $$('#rmspec div').forEach((r, i) => tl.fromTo(r, { opacity: 0, x: -30 }, { opacity: 1, x: 0, duration: 0.25, ease: 'expo.out', immediateRender: false }, b(7, 0.5 + i)));
-  tl.fromTo('#curve', { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.3, ease: 'expo.out', immediateRender: false }, b(7, 0.5));
-  reel.draw('#cpath', b(7, 0.6), 0.5);
-  const ease = Trailerkit.ease('cubic-bezier(.2,.8,.2,1)', 0.9);
-  const dotP = { p: 0 };
-  tl.fromTo(dotP, { p: 0 }, { p: 1, duration: 0.9, ease: 'none', repeat: 1, repeatDelay: 0.15, immediateRender: false }, b(7, 1.2));
-  onFrame(() => { const p = dotP.p; $('#cdot').setAttribute('cx', (p * 380).toFixed(1)); $('#cdot').setAttribute('cy', (220 - ease(p) * 220).toFixed(1)); });
-  // into the rebuild: the cursor arrives on the button, and the site's own hover plays
-  // the button sits inside the rebuild's 0.61 scale, so measure it on screen and map that back to world px
-  const wrect = (q) => { const st = $('.tk-stage').getBoundingClientRect(), k = 1920 / st.width, w = $('.tk-world').getBoundingClientRect(), r = $(q).getBoundingClientRect();
-    return { cx: (r.left + r.width / 2 - w.left) * k, cy: (r.top + r.height / 2 - w.top) * k }; };
-  const GB = wrect('#rmS a.btn--ghost');
-  fx.whip(null, { mid: D[8], dir: 'up', dur: 0.28 });
-  cut(D[8], { x: GB.cx + 30, y: GB.cy + 20 }, 3.1);
-  reel.cursor.place(D[8], { x: GB.cx + 150, y: GB.cy + 110 });
-  reel.cursor.show(D[8] + 0.05);
-  reel.motion.hover('#rmS a.btn--ghost', b(8, 1.5), MO['ghost-hover'].rows.map(({ sel, ...r }) => r), { out: b(8, 3.3), cursor: 0.45 });
-  camera.move(b(8, 1.5), 0.3, { x: GB.cx + 30, y: GB.cy + 20 }, { zoom: 3.7, ease: 'expo.out' });
-  reel.cursor.hide(b(8, 3.4));
+  reel.scene('motion', D[5], D[9], () => {
+    const RM = reel.rect('#rm'), RR = reel.rect('#rmR');
+    const MO = window.TRAILERKIT_MOTION;
+    fx.zoom(null, { mid: D[5], x: 960, y: 540, depth: 3.4 });
+    cut(D[5], { x: RR.cx, y: RR.cy + 8 }, 2.02);
+    reel.motion(MO.hero, D[5] + 0.05, { root: '#rmS' });
+    caption('#c3', D[5] + 0.04, D[6] - 0.04);
+    // pull back: the live recording beside the rebuild, the same entrance replayed in both
+    camera.move(D[6], 0.6, { x: RM.cx, y: RM.y + 420 }, { zoom: 0.98, ease: 'expo.inOut' });
+    reel.motion(MO.hero, D[6] + 0.1, { root: '#rmS' });
+    clip('#rmvid', D[6] + 0.1, { dur: 2.04 });
+    caption('#c4', D[6] + 0.04, D[9] - 0.04);
+    // the spec, and the curve it moves on, drawn with the real ease
+    camera.move(D[7], 0.5, { x: RM.cx, y: RM.y + 600 }, { zoom: 1.02, ease: 'expo.inOut' });
+    $$('#rmspec div').forEach((r, i) => tl.fromTo(r, { opacity: 0, x: -30 }, { opacity: 1, x: 0, duration: 0.25, ease: 'expo.out', immediateRender: false }, b(7, 0.5 + i)));
+    tl.fromTo('#curve', { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.3, ease: 'expo.out', immediateRender: false }, b(7, 0.5));
+    reel.draw('#cpath', b(7, 0.6), 0.5);
+    const ease = Trailerkit.ease('cubic-bezier(.2,.8,.2,1)', 0.9);
+    const dotP = { p: 0 };
+    tl.fromTo(dotP, { p: 0 }, { p: 1, duration: 0.9, ease: 'none', repeat: 1, repeatDelay: 0.15, immediateRender: false }, b(7, 1.2));
+    onFrame(() => { const p = dotP.p; $('#cdot').setAttribute('cx', (p * 380).toFixed(1)); $('#cdot').setAttribute('cy', (220 - ease(p) * 220).toFixed(1)); });
+    // into the rebuild: the cursor arrives on the button, and the site's own hover plays
+    // the button sits inside the rebuild's 0.61 scale, so measure it on screen and map that back to world px
+    const wrect = (q) => { const st = $('.tk-stage').getBoundingClientRect(), k = 1920 / st.width, w = $('.tk-world').getBoundingClientRect(), r = $(q).getBoundingClientRect();
+      return { cx: (r.left + r.width / 2 - w.left) * k, cy: (r.top + r.height / 2 - w.top) * k }; };
+    const GB = wrect('#rmS a.btn--ghost');
+    fx.whip(null, { mid: D[8], dir: 'up', dur: 0.28 });
+    cut(D[8], { x: GB.cx + 30, y: GB.cy + 20 }, 3.1);
+    reel.cursor.place(D[8], { x: GB.cx + 150, y: GB.cy + 110 });
+    reel.cursor.show(D[8] + 0.05);
+    reel.motion.hover('#rmS a.btn--ghost', b(8, 1.5), MO['ghost-hover'].rows.map(({ sel, ...r }) => r), { out: b(8, 3.3), cursor: 0.45 });
+    camera.move(b(8, 1.5), 0.3, { x: GB.cx + 30, y: GB.cy + 20 }, { zoom: 3.7, ease: 'expo.out' });
+    reel.cursor.hide(b(8, 3.4));
+  });
 
   /* ===== cut to your song: dive into the ruler; the song scrolls past the playhead ===== */
-  const SG = reel.rect('#song');
-  fx.zoom(null, { mid: D[9], x: 960, y: 1015, depth: 3.6 });
-  cut(D[9], { x: SG.cx, y: SG.cy }, 1.02);
-  type('#songcmd', 'score.js · its own, or --music-ref your-song.mp3', D[9] + 0.03, { cps: 70 });
-  [['#st0', b(9, 1)], ['#st1', b(9, 2)], ['#st2', b(9, 3)], ['#st3', D[10]]].forEach(([s, t]) => pop(s, t));
-  caption('#c5', D[9] + 0.04, D[11] - 0.04);
-  caption('#c6', D[11] + 0.04, D[13] - 0.04);
-  camera.move(D[11], 0.35, { x: SG.x + 50 + 430 + 120, y: SG.cy + 40 }, { zoom: 1.55, ease: 'expo.out' });
-  camera.move(D[11] + 0.4, D[13] - D[11] - 0.5, { x: SG.x + 50 + 430 + 120, y: SG.cy + 40 }, { zoom: 1.75, ease: 'sine.inOut' });
-  camera.punch(D[12], { x: SG.x + 50 + 430, y: SG.cy + 40 }, { zoom: 1.12, dur: 0.25 });
-  // the waveform: drawn from the beat map for the frame's own time, so it is the song you hear
-  const wv = $('#wave').getContext('2d'), WW = 1720, WH = 690, PH = 430, PPS = 300, MID = 330;
-  const lowHits = rx.hits('low', { min: 0.35 }), midHits = rx.hits('mid', { min: 0.45 }), highHits = rx.hits('high', { min: 0.45 });
-  const lvl = (band, t) => { const a = MAP.env[band]; return a[Math.min(a.length - 1, Math.max(0, Math.round(t * MAP.fps)))] ?? 0; };
-  function drawWave(t) {
-    wv.clearRect(0, 0, WW, WH);
-    const t0 = t - PH / PPS, t1 = t + (WW - PH) / PPS, X = (s) => PH + (s - t) * PPS;
-    // bar lines with their numbers
-    wv.font = '500 20px "IBM Plex Mono", monospace'; wv.textBaseline = 'top';
-    rx.downbeats.forEach((d, i) => { if (d < t0 - 1 || d > t1 + 1) return; const x = X(d); wv.fillStyle = 'rgba(245,243,238,.12)'; wv.fillRect(x, 40, 2, 560); wv.fillStyle = 'rgba(245,243,238,.45)'; wv.fillText('bar ' + (i + 1), x + 8, 44); });
-    rx.beats.forEach((d) => { if (d < t0 || d > t1) return; wv.fillStyle = 'rgba(245,243,238,.06)'; wv.fillRect(X(d), 80, 1, 480); });
-    // the kick envelope, mirrored; the snares above it, thinner
-    for (let s = Math.floor(t0 * FPS) / FPS; s < t1; s += 1 / FPS) {
-      const x = X(s); if (x < -10 || x > WW + 10) continue;
-      const lo = lvl('low', s), mi = lvl('mid', s), past = s <= t;
-      wv.fillStyle = past ? '#ff5a1f' : '#5a2611'; const h = 6 + lo * 230; wv.fillRect(x - 3.5, MID - h / 2, 7, h);
-      wv.fillStyle = past ? 'rgba(245,243,238,.85)' : 'rgba(245,243,238,.18)'; const hm = 3 + mi * 80; wv.fillRect(x - 1, 140 - hm / 2, 2, hm);
+  reel.scene('score', D[9], D[13], () => {
+    const SG = reel.rect('#song');
+    fx.zoom(null, { mid: D[9], x: 960, y: 1015, depth: 3.6 });
+    cut(D[9], { x: SG.cx, y: SG.cy }, 1.02);
+    type('#songcmd', 'score.js · its own, or --music-ref your-song.mp3', D[9] + 0.03, { cps: 70 });
+    [['#st0', b(9, 1)], ['#st1', b(9, 2)], ['#st2', b(9, 3)], ['#st3', D[10]]].forEach(([s, t]) => pop(s, t));
+    caption('#c5', D[9] + 0.04, D[11] - 0.04);
+    caption('#c6', D[11] + 0.04, D[13] - 0.04);
+    camera.move(D[11], 0.35, { x: SG.x + 50 + 430 + 120, y: SG.cy + 40 }, { zoom: 1.55, ease: 'expo.out' });
+    camera.move(D[11] + 0.4, D[13] - D[11] - 0.5, { x: SG.x + 50 + 430 + 120, y: SG.cy + 40 }, { zoom: 1.75, ease: 'sine.inOut' });
+    camera.punch(D[12], { x: SG.x + 50 + 430, y: SG.cy + 40 }, { zoom: 1.12, dur: 0.25 });
+    // the waveform: drawn from the beat map for the frame's own time, so it is the song you hear
+    const wv = $('#wave').getContext('2d'), WW = 1720, WH = 690, PH = 430, PPS = 300, MID = 330;
+    const lowHits = rx.hits('low', { min: 0.35 }), midHits = rx.hits('mid', { min: 0.45 }), highHits = rx.hits('high', { min: 0.45 });
+    const lvl = (band, t) => { const a = MAP.env[band]; return a[Math.min(a.length - 1, Math.max(0, Math.round(t * MAP.fps)))] ?? 0; };
+    function drawWave(t) {
+      wv.clearRect(0, 0, WW, WH);
+      const t0 = t - PH / PPS, t1 = t + (WW - PH) / PPS, X = (s) => PH + (s - t) * PPS;
+      // bar lines with their numbers
+      wv.font = '500 20px "IBM Plex Mono", monospace'; wv.textBaseline = 'top';
+      rx.downbeats.forEach((d, i) => { if (d < t0 - 1 || d > t1 + 1) return; const x = X(d); wv.fillStyle = 'rgba(245,243,238,.12)'; wv.fillRect(x, 40, 2, 560); wv.fillStyle = 'rgba(245,243,238,.45)'; wv.fillText('bar ' + (i + 1), x + 8, 44); });
+      rx.beats.forEach((d) => { if (d < t0 || d > t1) return; wv.fillStyle = 'rgba(245,243,238,.06)'; wv.fillRect(X(d), 80, 1, 480); });
+      // the kick envelope, mirrored; the snares above it, thinner
+      for (let s = Math.floor(t0 * FPS) / FPS; s < t1; s += 1 / FPS) {
+        const x = X(s); if (x < -10 || x > WW + 10) continue;
+        const lo = lvl('low', s), mi = lvl('mid', s), past = s <= t;
+        wv.fillStyle = past ? '#ff5a1f' : '#5a2611'; const h = 6 + lo * 230; wv.fillRect(x - 3.5, MID - h / 2, 7, h);
+        wv.fillStyle = past ? 'rgba(245,243,238,.85)' : 'rgba(245,243,238,.18)'; const hm = 3 + mi * 80; wv.fillRect(x - 1, 140 - hm / 2, 2, hm);
+      }
+      // the hits: kick, snare and hat lanes; each flares as it crosses the playhead
+      [[lowHits, 520, '#ff5a1f', 'kick'], [midHits, 560, '#f5f3ee', 'snare'], [highHits, 600, '#8f8d88', 'hat']].forEach(([hits, y, c, name]) => {
+        wv.fillStyle = 'rgba(245,243,238,.35)'; wv.fillText(name, 8, y - 11);
+        for (const h of hits) { if (h.t < t0 || h.t > t1) continue; const x = X(h.t), d = t - h.t, near = d >= 0 && d < 0.18;
+          wv.globalAlpha = h.t <= t ? 1 : 0.35; wv.fillStyle = c; wv.beginPath(); wv.arc(x, y, 4 + h.v * 6 + (near ? (1 - d / 0.18) * 14 : 0), 0, 7); wv.fill(); wv.globalAlpha = 1; }
+      });
+      // this video's own cuts, and the drops
+      for (const c of CUTS) { if (c < t0 || c > t1) continue; const x = X(c); wv.fillStyle = '#f5f3ee'; wv.fillRect(x - 1, 74, 2, 20); wv.beginPath(); wv.roundRect(x - 2, 74, 54, 26, 6); wv.fill(); wv.fillStyle = '#141414'; wv.fillText('cut', x + 7, 77); }
+      for (const d of [DROP, DROP2]) { if (d < t0 || d > t1) continue; const x = X(d); wv.fillStyle = '#ff5a1f'; wv.beginPath(); wv.roundRect(x - 2, 104, 76, 26, 6); wv.fill(); wv.fillStyle = '#141414'; wv.fillText('drop', x + 8, 107); }
+      // the playhead
+      wv.fillStyle = '#ff5a1f'; wv.fillRect(PH - 2, 30, 4, 600); wv.beginPath(); wv.moveTo(PH - 12, 30); wv.lineTo(PH + 12, 30); wv.lineTo(PH, 46); wv.fill();
+      wv.shadowColor = 'rgba(255,90,31,.8)'; wv.shadowBlur = 24; wv.fillRect(PH - 1, 30, 2, 600); wv.shadowBlur = 0;
     }
-    // the hits: kick, snare and hat lanes; each flares as it crosses the playhead
-    [[lowHits, 520, '#ff5a1f', 'kick'], [midHits, 560, '#f5f3ee', 'snare'], [highHits, 600, '#8f8d88', 'hat']].forEach(([hits, y, c, name]) => {
-      wv.fillStyle = 'rgba(245,243,238,.35)'; wv.fillText(name, 8, y - 11);
-      for (const h of hits) { if (h.t < t0 || h.t > t1) continue; const x = X(h.t), d = t - h.t, near = d >= 0 && d < 0.18;
-        wv.globalAlpha = h.t <= t ? 1 : 0.35; wv.fillStyle = c; wv.beginPath(); wv.arc(x, y, 4 + h.v * 6 + (near ? (1 - d / 0.18) * 14 : 0), 0, 7); wv.fill(); wv.globalAlpha = 1; }
-    });
-    // this video's own cuts, and the drops
-    for (const c of CUTS) { if (c < t0 || c > t1) continue; const x = X(c); wv.fillStyle = '#f5f3ee'; wv.fillRect(x - 1, 74, 2, 20); wv.beginPath(); wv.roundRect(x - 2, 74, 54, 26, 6); wv.fill(); wv.fillStyle = '#141414'; wv.fillText('cut', x + 7, 77); }
-    for (const d of [DROP, DROP2]) { if (d < t0 || d > t1) continue; const x = X(d); wv.fillStyle = '#ff5a1f'; wv.beginPath(); wv.roundRect(x - 2, 104, 76, 26, 6); wv.fill(); wv.fillStyle = '#141414'; wv.fillText('drop', x + 8, 107); }
-    // the playhead
-    wv.fillStyle = '#ff5a1f'; wv.fillRect(PH - 2, 30, 4, 600); wv.beginPath(); wv.moveTo(PH - 12, 30); wv.lineTo(PH + 12, 30); wv.lineTo(PH, 46); wv.fill();
-    wv.shadowColor = 'rgba(255,90,31,.8)'; wv.shadowBlur = 24; wv.fillRect(PH - 1, 30, 2, 600); wv.shadowBlur = 0;
-  }
-  onFrame((t) => { if (t > D[8] && t < D[13] + 0.2) drawWave(t); });
+    onFrame((t) => { if (t > D[8] && t < D[13] + 0.2) drawWave(t); });
+  });
 
   /* ===== five styles, every cut its own screen effect, named as it lands ===== */
-  const MC = [D[13], b(13, 2), D[14], b(14, 2), D[15]], GRID = b(15, 2);
-  const FXN = ['fx.zoom', 'fx.whip', 'fx.glitch', 'fx.slices', 'fx.invert + fx.shake'];
-  tl.set('.tk-world', { opacity: 0 }, D[13]);
-  fx.zoom(null, { mid: D[13], x: 960, y: 540, depth: 3.2 });
-  fx.whip(null, { mid: MC[1], dir: 'left', dur: 0.3 });
-  fx.glitch(MC[2], { dur: 0.32, rgb: 26, slices: 40, jitter: 8, seed: 4 });
-  fx.slices(null, { mid: MC[3], seed: 6, dur: 0.5 });
-  fx.invert(MC[4]); fx.shake(MC[4], { dur: 0.45, amount: 22 });
-  MC.forEach((t, i) => {
-    const end = MC[i + 1] ?? GRID;
-    show('#s' + i, t); hide('#s' + i, end);
-    clip('#v' + i, t, { dur: end - t });
-    tl.fromTo('#s' + i, { scale: 1.06 }, { scale: 1, duration: end - t, ease: 'power1.out', immediateRender: false }, t);
-    reel.text('#fxtag', t, FXN[i]);
+  reel.scene('styles', D[13], GRID, () => {
+    const MC = [D[13], b(13, 2), D[14], b(14, 2), D[15]];
+    const FXN = ['fx.zoom', 'fx.whip', 'fx.glitch', 'fx.slices', 'fx.invert + fx.shake'];
+    tl.set('.tk-world', { opacity: 0 }, D[13]);
+    fx.zoom(null, { mid: D[13], x: 960, y: 540, depth: 3.2 });
+    fx.whip(null, { mid: MC[1], dir: 'left', dur: 0.3 });
+    fx.glitch(MC[2], { dur: 0.32, rgb: 26, slices: 40, jitter: 8, seed: 4 });
+    fx.slices(null, { mid: MC[3], seed: 6, dur: 0.5 });
+    fx.invert(MC[4]); fx.shake(MC[4], { dur: 0.45, amount: 22 });
+    MC.forEach((t, i) => {
+      const end = MC[i + 1] ?? GRID;
+      show('#s' + i, t); hide('#s' + i, end);
+      clip('#v' + i, t, { dur: end - t });
+      tl.fromTo('#s' + i, { scale: 1.06 }, { scale: 1, duration: end - t, ease: 'power1.out', immediateRender: false }, t);
+      reel.text('#fxtag', t, FXN[i]);
+    });
+    tl.set('#fxtag', { opacity: 1 }, D[13]);
+    MC.forEach((t) => tl.fromTo('#fxtag', { y: -14, opacity: 0 }, { y: 0, opacity: 1, duration: 0.18, ease: 'expo.out', immediateRender: false }, t));
+    caption('#c7', D[13] + 0.04, GRID - 0.04);
   });
-  tl.set('#fxtag', { opacity: 1 }, D[13]);
-  MC.forEach((t) => tl.fromTo('#fxtag', { y: -14, opacity: 0 }, { y: 0, opacity: 1, duration: 0.18, ease: 'expo.out', immediateRender: false }, t));
-  caption('#c7', D[13] + 0.04, GRID - 0.04);
-  // all five at once, a tile every half beat
-  show('#grid', GRID);
-  hide('#fxtag', GRID);
-  $$('#grid .g').forEach((g, i) => {
-    const at = GRID + i * BEAT * 0.4;
-    tl.fromTo(g, { opacity: 0, scale: 0.6, y: 50 }, { opacity: 1, scale: 1, y: 0, duration: 0.3, ease: 'back.out(1.8)', immediateRender: false }, at);
-    clip('#w' + i, at, { dur: D[17] - at });
+
+  /* ===== effects on the beat: all five at once, a tile every half beat ===== */
+  reel.scene('effects', GRID, D[17], () => {
+    show('#grid', GRID);
+    hide('#fxtag', GRID);
+    $$('#grid .g').forEach((g, i) => {
+      const at = GRID + i * BEAT * 0.4;
+      tl.fromTo(g, { opacity: 0, scale: 0.6, y: 50 }, { opacity: 1, scale: 1, y: 0, duration: 0.3, ease: 'back.out(1.8)', immediateRender: false }, at);
+      clip('#w' + i, at, { dur: D[17] - at });
+    });
+    caption('#c8', GRID + 0.04, D[17] - 0.04);
   });
-  caption('#c8', GRID + 0.04, D[17] - 0.04);
 
   /* ===== the voice: the line, word by word along its waveform ===== */
-  fx.stairs(null, { mid: D[17] });
-  hide('#grid', D[17]); tl.set('.tk-world', { opacity: 1 }, D[17]);
-  const VO = reel.rect('#voice');
-  cut(D[17], { x: VO.cx, y: VO.cy - 70 }, 0.97);
-  camera.move(D[17] + 0.02, D[19] - D[17] - 0.1, { x: VO.cx, y: VO.cy - 70 }, { zoom: 1.03, ease: 'sine.inOut' });
-  const words = $$('#vline span');
-  const VL = vo.lines.find((l) => l.text.startsWith('Your repo in'));
-  const wt = VL.words.map((w) => w.at);
-  const V0 = D[17], V1 = D[19] - 0.1, VX = (t) => ((t - V0) / (V1 - V0)) * 1608;
-  // the waveform: loud around each word, quiet between them (seeded, so every render is the same)
-  const vr = reel.rng(11), NB = 140;
-  for (let i = 0; i < NB; i++) {
-    const t = V0 + ((i + 0.5) / NB) * (V1 - V0);
-    const a = wt.reduce((m, w) => m + Math.exp(-(((t - w - 0.12) / 0.13) ** 2)), 0);
-    const bar = document.createElement('i'); bar.style.height = Math.max(4, Math.min(180, (0.08 + a * 0.9) * 180 * (0.55 + vr() * 0.45))) + 'px';
-    $('#vwave').appendChild(bar);
-    tl.set(bar, { backgroundColor: '#f5f3ee' }, t);
-  }
-  words.forEach((w, i) => {
-    const chip = document.createElement('span'); chip.textContent = w.textContent; chip.style.left = VX(wt[i] + 0.1) + 'px'; $('#vchips').appendChild(chip);
-    tl.to(w, { color: i === words.length - 1 ? '#ff5a1f' : '#f5f3ee', duration: 0.08 }, wt[i]);
-    tl.fromTo(w, { y: 10 }, { y: 0, duration: 0.25, ease: 'expo.out', immediateRender: false }, wt[i]);
-    tl.to(chip, { color: '#141414', backgroundColor: '#f5f3ee', borderColor: '#f5f3ee', duration: 0.06 }, wt[i]);
+  reel.scene('voice', D[17], D[19], () => {
+    fx.stairs(null, { mid: D[17] });
+    hide('#grid', D[17]); tl.set('.tk-world', { opacity: 1 }, D[17]);
+    const VO = reel.rect('#voice');
+    cut(D[17], { x: VO.cx, y: VO.cy - 70 }, 0.97);
+    camera.move(D[17] + 0.02, D[19] - D[17] - 0.1, { x: VO.cx, y: VO.cy - 70 }, { zoom: 1.03, ease: 'sine.inOut' });
+    const words = $$('#vline span');
+    const VL = vo.lines.find((l) => l.text.startsWith('Your repo in'));
+    const wt = VL.words.map((w) => w.at);
+    const V0 = D[17], V1 = D[19] - 0.1, VX = (t) => ((t - V0) / (V1 - V0)) * 1608;
+    // the waveform: loud around each word, quiet between them (seeded, so every render is the same)
+    const vr = reel.rng(11), NB = 140;
+    for (let i = 0; i < NB; i++) {
+      const t = V0 + ((i + 0.5) / NB) * (V1 - V0);
+      const a = wt.reduce((m, w) => m + Math.exp(-(((t - w - 0.12) / 0.13) ** 2)), 0);
+      const bar = document.createElement('i'); bar.style.height = Math.max(4, Math.min(180, (0.08 + a * 0.9) * 180 * (0.55 + vr() * 0.45))) + 'px';
+      $('#vwave').appendChild(bar);
+      tl.set(bar, { backgroundColor: '#f5f3ee' }, t);
+    }
+    words.forEach((w, i) => {
+      const chip = document.createElement('span'); chip.textContent = w.textContent; chip.style.left = VX(wt[i] + 0.1) + 'px'; $('#vchips').appendChild(chip);
+      tl.to(w, { color: i === words.length - 1 ? '#ff5a1f' : '#f5f3ee', duration: 0.08 }, wt[i]);
+      tl.fromTo(w, { y: 10 }, { y: 0, duration: 0.25, ease: 'expo.out', immediateRender: false }, wt[i]);
+      tl.to(chip, { color: '#141414', backgroundColor: '#f5f3ee', borderColor: '#f5f3ee', duration: 0.06 }, wt[i]);
+    });
+    tl.fromTo('#vhead', { x: 0 }, { x: 1608, duration: V1 - V0, ease: 'none', immediateRender: false }, V0);
+    const last = wt.at(-1);
+    camera.punch(last, { x: VO.x + 1100, y: VO.y + 230 }, { zoom: 1.3, dur: 0.25 });
+    fx.expose(last, { dur: 0.3, peak: 1.9 });
+    caption('#c9', D[17] + 0.04, D[19] - 0.04);
   });
-  tl.fromTo('#vhead', { x: 0 }, { x: 1608, duration: V1 - V0, ease: 'none', immediateRender: false }, V0);
-  const last = wt.at(-1);
-  camera.punch(last, { x: VO.x + 1100, y: VO.y + 230 }, { zoom: 1.3, dur: 0.25 });
-  fx.expose(last, { dur: 0.3, peak: 1.9 });
-  caption('#c9', D[17] + 0.04, D[19] - 0.04);
 
   /* ===== checks its own work: a contact sheet of this video, then a clean report ===== */
-  const SHEET_T = [0.9, 3.4, 5.2, 6.9, 8.3, 9.9, 11.4, 13.9, 17.4, 20.6, 23.0, 28.4];
-  const hats = rx.hits('high', { from: D[19], to: D[20] - 0.05, min: 0.3 }).map((h) => h.t);
-  SHEET_T.forEach((s, i) => {
-    const c = document.createElement('div'); c.innerHTML = `<img src="assets/sheet/f${i}.jpg"><span>${s.toFixed(1)} s</span>`; $('#sheet').appendChild(c);
-    tl.set(c.children, { opacity: 1 }, hats[i] ?? D[19] + 0.03 + i * 0.11);
+  reel.scene('check', D[19], D[21], () => {
+    const SHEET_T = [0.9, 3.4, 5.2, 6.9, 8.3, 9.9, 11.4, 13.9, 17.4, 20.6, 23.0, 28.4];
+    const hats = rx.hits('high', { from: D[19], to: D[20] - 0.05, min: 0.3 }).map((h) => h.t);
+    SHEET_T.forEach((s, i) => {
+      const c = document.createElement('div'); c.innerHTML = `<img src="assets/sheet/f${i}.jpg"><span>${s.toFixed(1)} s</span>`; $('#sheet').appendChild(c);
+      tl.set(c.children, { opacity: 1 }, hats[i] ?? D[19] + 0.03 + i * 0.11);
+    });
+    const SH = reel.rect('#sheet');
+    fx.whip(null, { mid: D[19], dir: 'right' });
+    cut(D[19], { x: SH.cx, y: SH.y + 350 }, 1.12);
+    caption('#c10', D[19] + 0.04, D[21] - 0.04);
+    const TS = reel.rect('#termS');
+    camera.move(D[20], 0.4, { x: TS.cx, y: TS.cy - 30 }, { zoom: 1.2, ease: 'expo.out' });
+    const ts = terminal('#termS');
+    ts.cmd(D[20] + 0.03, 'npx @txyyxb/trailerkit snap video.html --storyboard', { cps: 90 });
+    ts.out(b(20, 2), ['12 frames · every scene · cuts on the beat']);
+    ts.out(b(20, 3), ['<span class="tk-ok">✓ 0 notes</span>']);
+    camera.punch(b(20, 3), { x: TS.x + 320, y: TS.y + TS.h - 80 }, { zoom: 1.35, dur: 0.25 });
   });
-  const SH = reel.rect('#sheet');
-  fx.whip(null, { mid: D[19], dir: 'right' });
-  cut(D[19], { x: SH.cx, y: SH.y + 350 }, 1.12);
-  caption('#c10', D[19] + 0.04, D[21] - 0.04);
-  const TS = reel.rect('#termS');
-  camera.move(D[20], 0.4, { x: TS.cx, y: TS.cy - 30 }, { zoom: 1.2, ease: 'expo.out' });
-  const ts = terminal('#termS');
-  ts.cmd(D[20] + 0.03, 'npx @txyyxb/trailerkit snap video.html --storyboard', { cps: 90 });
-  ts.out(b(20, 2), ['12 frames · every scene · cuts on the beat']);
-  ts.out(b(20, 3), ['<span class="tk-ok">✓ 0 notes</span>']);
-  camera.punch(b(20, 3), { x: TS.x + 320, y: TS.y + TS.h - 80 }, { zoom: 1.35, dur: 0.25 });
 
   /* ===== renders this video: the counter is the frame you are watching ===== */
-  const TR = reel.rect('#termR');
-  fx.slices(null, { mid: D[21], seed: 9 });
-  cut(D[21], { x: TR.cx, y: TR.cy - 40 }, 1.08);
-  const tr = terminal('#termR');
-  tr.cmd(D[21] + 0.04, 'npx @txyyxb/trailerkit render video.html --motion-blur 4', { cps: 70 });
-  show('#rprog', b(21, 2));
-  tl.fromTo('#rprog', { y: 20 }, { y: 0, duration: 0.3, ease: 'expo.out', immediateRender: false }, b(21, 2));
-  onFrame((t) => {
-    if (t < D[21] || t > D[25]) return;
-    const f = Math.min(FRAMES, Math.round(t * FPS));
-    $('#rfill').style.transform = `scaleX(${(f / FRAMES).toFixed(4)})`;
-    $('#rnum').innerHTML = `frame ${String(f).padStart(4, '0')} / ${FRAMES}<small>← the one you're watching</small>`;
+  reel.scene('render', D[21], D[24], () => {
+    const TR = reel.rect('#termR');
+    fx.slices(null, { mid: D[21], seed: 9 });
+    cut(D[21], { x: TR.cx, y: TR.cy - 40 }, 1.08);
+    const tr = terminal('#termR');
+    tr.cmd(D[21] + 0.04, 'npx @txyyxb/trailerkit render video.html --motion-blur 4', { cps: 70 });
+    show('#rprog', b(21, 2));
+    tl.fromTo('#rprog', { y: 20 }, { y: 0, duration: 0.3, ease: 'expo.out', immediateRender: false }, b(21, 2));
+    onFrame((t) => {
+      if (t < D[21] || t > D[25]) return;
+      const f = Math.min(FRAMES, Math.round(t * FPS));
+      $('#rfill').style.transform = `scaleX(${(f / FRAMES).toFixed(4)})`;
+      $('#rnum').innerHTML = `frame ${String(f).padStart(4, '0')} / ${FRAMES}<small>← the one you're watching</small>`;
+    });
+    camera.move(D[22], 0.4, { x: TR.x + 560, y: TR.y + 290 }, { zoom: 1.5, ease: 'expo.out' });
+    caption('#c11', D[21] + 0.04, D[23] - 0.04);
+    camera.move(D[23], 0.4, { x: TR.cx, y: TR.cy + 20 }, { zoom: 1.1, ease: 'expo.inOut' });
+    const hx = hitsOr('mid', vo.word('hyperframes').at, D[24] - 0.1, 2, 0.45);
+    tr.cmd(vo.word('opens').at, 'npx @txyyxb/trailerkit export video.html --hyperframes hf', { cps: 110 });
+    tr.out(hx[1], ['<span class="tk-ok">✓ npx hyperframes render · the same frames</span>']);
+    caption('#c12', D[23] + 0.04, D[24] - 0.04);
   });
-  camera.move(D[22], 0.4, { x: TR.x + 560, y: TR.y + 290 }, { zoom: 1.5, ease: 'expo.out' });
-  caption('#c11', D[21] + 0.04, D[23] - 0.04);
-  camera.move(D[23], 0.4, { x: TR.cx, y: TR.cy + 20 }, { zoom: 1.1, ease: 'expo.inOut' });
-  const hx = hitsOr('mid', vo.word('hyperframes').at, D[24] - 0.1, 2, 0.45);
-  tr.cmd(vo.word('opens').at, 'npx @txyyxb/trailerkit export video.html --hyperframes hf', { cps: 110 });
-  tr.out(hx[1], ['<span class="tk-ok">✓ npx hyperframes render · the same frames</span>']);
-  caption('#c12', D[23] + 0.04, D[24] - 0.04);
 
   /* ===== the bass break: the timeline alone, four words ===== */
-  tl.to('.tk-world', { opacity: 0.1, duration: 0.15 }, D[24]);
-  hide('#tc', D[24]);
-  tl.to('#ruler', { y: -400, scale: 1.04, duration: 0.45, ease: 'expo.inOut' }, D[24]);
-  kinetic('#kbreak', D[24], DROP2 - BEAT / 2, { every: BEAT });
-  tl.set('#kbreak', { y: -250 }, 0);
-  for (let k = 0; k < 4; k++) fx.glitch(D[24] + k * BEAT, { dur: 0.22, rgb: 18, slices: 30, jitter: 5, seed: 3 + k });
-  blackout(DROP2 - BEAT / 2, DROP2);
+  reel.scene('break', D[24], DROP2, () => {
+    tl.to('.tk-world', { opacity: 0.1, duration: 0.15 }, D[24]);
+    hide('#tc', D[24]);
+    tl.to('#ruler', { y: -400, scale: 1.04, duration: 0.45, ease: 'expo.inOut' }, D[24]);
+    kinetic('#kbreak', D[24], DROP2 - BEAT / 2, { every: BEAT });
+    tl.set('#kbreak', { y: -250 }, 0);
+    for (let k = 0; k < 4; k++) fx.glitch(D[24] + k * BEAT, { dur: 0.22, rgb: 18, slices: 30, jitter: 5, seed: 3 + k });
+    blackout(DROP2 - BEAT / 2, DROP2);
+  });
 
   /* ===== drop 2: the end card, on paper ===== */
-  tl.set(['.tk-world', '#ruler'], { opacity: 0 }, DROP2);
-  flash(DROP2, 0.9, 0.35);
-  fx.shake(DROP2, { dur: 0.6, amount: 26 });
-  fx.burst(DROP2, { rays: 72, color: 'rgba(255,90,31,.95)', dur: 0.9, seed: 21 });
-  fx.expose(DROP2, { dur: 0.4, peak: 1.8 });
-  tl.set('#end', { visibility: 'visible' }, DROP2);
-  slamIn('#elogo', DROP2, { scale: 0.3, rotate: 25, opacity: 0 });
-  slamIn('#ename', DROP2, { scale: 1.4, x: 100, opacity: 0 });
-  title('#etag', b(25, 2));
-  appear('#einst', D[26]);
-  appear('#emeta', b(26, 2));
-  rx.pulse('#ename', { band: 'mid', min: 0.55, amount: 0.03, from: DROP2 });
-  rx.pulse('#elogo', { band: 'low', min: 0.4, amount: 0.12, from: DROP2 });
-  tl.fromTo('#end .row', { scale: 1 }, { scale: 1.04, duration: END - DROP2, ease: 'sine.inOut', immediateRender: false }, DROP2);
+  reel.scene('end', DROP2, END, () => {
+    tl.set(['.tk-world', '#ruler'], { opacity: 0 }, DROP2);
+    flash(DROP2, 0.9, 0.35);
+    fx.shake(DROP2, { dur: 0.6, amount: 26 });
+    fx.burst(DROP2, { rays: 72, color: 'rgba(255,90,31,.95)', dur: 0.9, seed: 21 });
+    fx.expose(DROP2, { dur: 0.4, peak: 1.8 });
+    tl.set('#end', { visibility: 'visible' }, DROP2);
+    slamIn('#elogo', DROP2, { scale: 0.3, rotate: 25, opacity: 0 });
+    slamIn('#ename', DROP2, { scale: 1.4, x: 100, opacity: 0 });
+    title('#etag', b(25, 2));
+    appear('#einst', D[26]);
+    appear('#emeta', b(26, 2));
+    rx.pulse('#ename', { band: 'mid', min: 0.55, amount: 0.03, from: DROP2 });
+    rx.pulse('#elogo', { band: 'low', min: 0.4, amount: 0.12, from: DROP2 });
+    tl.fromTo('#end .row', { scale: 1 }, { scale: 1.04, duration: END - DROP2, ease: 'sine.inOut', immediateRender: false }, DROP2);
+  });
 });
 </script>
 </body>

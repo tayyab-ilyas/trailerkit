@@ -34,7 +34,7 @@ Read this before storyboarding, and again before the review pass. These are rule
 - **Two typefaces at most**: a display face for captions and the product's UI face.
 - **Restraint**: no 3D spins, glitch effects (except as `hype` uses them: short hits on the music, see styles.md), rainbow gradients, lens flares, confetti, neon glows, or stock "tech" backgrounds. The backdrop stays quiet but never still: a soft gradient or light that drifts, with grain, never one flat colour. The product is the colour.
 - **Readable at phone size**: UI text 18 px or more at 1080p, captions 64 px or more.
-- **Vertical (1080×1920)**: stack frames vertically, captions in the top third, the UI larger and centred.
+- **Vertical (1080×1920)**: one page makes both cuts (`render --vertical`, or `--formats 16:9,9:16`). On the tall frame, stack what sat side by side, drop sidebars, make the window about 900 px wide so the camera can still close in, and put captions at the top of the safe area (`top: var(--tk-safe-top)`) with the action below them. Keep key content (captions, the moment, the end card's name and tagline) out of the top 12% and the bottom 20%, where TikTok, Reels and Shorts draw their own UI (`reel.safe`). A phone shows the vertical frame full width, so its type reads about 1.8× larger than the same pixels in a 16:9 video: captions of 80–96 px, UI text 18 px or more after the zoom. Pace it a little faster and hook in the first second; most people watch it muted, so a voiceover needs its subtitles (`vo.captions`).
 
 ## Sound
 

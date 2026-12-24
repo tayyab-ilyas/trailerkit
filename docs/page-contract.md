@@ -17,9 +17,18 @@ The page sets `window.trailerkit`:
 | `voice` | object (optional) | The voiceover, `{ src, gain }` (`reel.voice(map)` sets it). `src` is relative to the page. The renderer mixes it and ducks the music under it; `--voice none` leaves it out. |
 | `voiceMap` | object (optional) | The voice map (`voicemap.js`): the renderer writes subtitles from it next to the MP4. |
 | `voiceReport()` | function (optional) | The page's checks on its voice (cuts inside words, the drop mid-line); the renderer prints them. |
+| `scenes()` | function (optional) | The page's scenes, `[{ id, at, end }]` in time order (`reel.scene` adds them): one per storyboard beat, by the beat's `id`. `trailerkit beats`, `snap --beat` and `render --beat` find a beat's times here first, then in the storyboard. |
 | `syncMap` | object (optional) | The beat map the page was built on (`reel.react(map)` sets it); the renderer then measures the finished video against it. |
 
+With `render --beat <id>` the renderer seeks only that beat's frames and mixes the whole soundtrack as usual, then keeps the beat's slice of it (with a 20 ms fade at each end), so the preview sounds as the beat will in the full video. It writes no subtitles.
+
 With `?render=1` the page must not autoplay or show controls, and it should not build audio until a stem is asked for. Without it, the page can play itself in a browser for previews.
+
+## Frame size
+
+`render --vertical`, `--size WxH` and `--formats 16:9,9:16` (and `snap` with the same flags) ask the page for a frame size by adding `size=WxH` to the query, e.g. `?render=1&size=1080x1920`, and open the browser at that size. A page made with `Trailerkit.create()` uses it unless it pins its own size by passing `width` or `height`; it then sets `W` and `H` to match, adds `tk-portrait`, `tk-square` or `tk-landscape` to `.tk-stage`, and lays itself out for that shape (see "Vertical and square" in [components.md](components.md)). If `W` and `H` don't come back as asked, the renderer stops with an error rather than render a 16:9 frame under a vertical name. Without a size flag nothing is added to the query, so the page renders at its own size, as before.
+
+Names: `--out` (default `out/video.mp4`) names the 16:9 cut; other shapes get a suffix: `video-vertical.mp4` (9:16), `video-square.mp4` (1:1), `video-4x5.mp4`, `video-1280x720.mp4`. Snap writes `snaps-vertical/` and `sheet-vertical.png` next to the 16:9 stills. `--formats` renders each size in turn, one browser at a time. The MCP `render` and `snap` tools take the same sizes as `size`.
 
 A page made with `Trailerkit.create()` is also a HyperFrames composition: the `.tk-stage` element carries `data-composition-id`, `data-start`, `data-duration`, `data-width` and `data-height`, and the paused master timeline is registered as `window.__timelines[<composition id>]`. Inside HyperFrames the page does not play itself, and seeking that timeline draws the whole frame. See [hyperframes.md](hyperframes.md).
 

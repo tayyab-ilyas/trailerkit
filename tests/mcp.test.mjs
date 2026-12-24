@@ -47,7 +47,7 @@ test('identifies itself and lists its tools, resources and prompt', async () => 
   assert.equal(client.getServerVersion().version, PKG.version);
   assert.match(client.getInstructions() ?? '', /launch videos/);
   const { tools } = await client.listTools();
-  assert.deepEqual(tools.map((t) => t.name).sort(), ['analyze_music', 'check_storyboard', 'generate_voice', 'guide', 'init', 'list_packs', 'render', 'render_status', 'snap']);
+  assert.deepEqual(tools.map((t) => t.name).sort(), ['analyze_music', 'check_storyboard', 'doctor', 'generate_voice', 'guide', 'init', 'render', 'render_status', 'snap']);
   const { resources } = await client.listResources();
   assert.ok(resources.some((r) => r.uri === 'trailerkit://docs/SKILL.md'));
   const { prompts } = await client.listPrompts();
@@ -65,6 +65,13 @@ test('init installs the skill and runtime, and is idempotent', async () => {
   assert.ok(existsSync(join(proj, 'trailerkit', 'runtime', 'trailerkit.js')));
   const again = await client.callTool({ name: 'init', arguments: { project_dir: proj } });
   assert.match(textOf(again), /unchanged\s+\.claude\/skills\/trailerkit\/SKILL\.md/);
+});
+
+test('doctor lists each check and finds the skill init installed', async () => {
+  const res = await client.callTool({ name: 'doctor', arguments: { project_dir: 'proj' } });
+  assert.ok(!res.isError, textOf(res));
+  for (const label of ['Node', 'Browser', 'ffmpeg', 'Skill', 'kokoro-js', 'ELEVENLABS_API_KEY']) assert.match(textOf(res), new RegExp(`^(ok|missing) +${label} `, 'm'));
+  assert.match(textOf(res), /^ok +Skill /m);
 });
 
 test('init explains a symlink that git checked out as a file, and writes nothing', async () => {
@@ -92,7 +99,7 @@ test('guide returns the workflow with the MCP substitutions, and every reference
   assert.match(wf, /through its MCP server/);
   assert.match(wf, /## Workflow/);
   assert.doesNotMatch(wf, /^---\nname: trailerkit/, 'frontmatter is stripped');
-  for (const topic of ['style', 'styles', 'storyboard', 'review', 'music', 'components', 'page-contract', 'template', 'example']) {
+  for (const topic of ['style', 'styles', 'storyboard', 'review', 'music', 'revise', 'components', 'page-contract', 'template', 'example']) {
     const res = await client.callTool({ name: 'guide', arguments: { topic } });
     assert.ok(!res.isError && textOf(res).length > 500, topic);
   }
@@ -151,6 +158,64 @@ test('check_storyboard catches slideshow habits', async () => {
   }
 });
 
+// the tiny page in two scenes, with a storyboard next to it whose second beat the page has moved
+const TINY_SCENES = TINY.replace('DURATION: 1, ready: false,', "DURATION: 1, ready: false, scenes: () => [{ id: 'left', at: 0, end: 0.5 }, { id: 'right', at: 0.5, end: 1 }],");
+async function scenesPage() {
+  const { mkdirSync } = await import('node:fs');
+  const dir = join(tmp, 'scenes');
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, 'video.html'), TINY_SCENES);
+  writeFileSync(join(dir, 'storyboard.json'), JSON.stringify({ format: { duration: 1 }, beats: [
+    { id: 'left', at: 0, end: 0.5, role: 'hook', caption: 'Starts on the left' },
+    { id: 'right', at: 0.6, end: 1, role: 'end', caption: 'Ends on the right', vo: 'And it lands on the right.' },
+  ] }));
+  return join(dir, 'video.html');
+}
+test('list_beats lists a storyboard\'s beats by number and id', async () => {
+  const out = textOf(await client.callTool({ name: 'list_beats', arguments: { path: join(ROOT, 'examples', 'hero', 'storyboard.json') } }));
+  assert.match(out, /^ 3 {2}repo +4\.46–7\.54 +moment/m);
+  assert.match(out, /caption: It reads your repo/);
+  assert.match(out, /vo: It reads your repo, colours and all\./);
+  const bad = await client.callTool({ name: 'list_beats', arguments: { path: join(tmp, 'nope.json') } });
+  assert.ok(bad.isError);
+});
+
+test('list_beats reads the page\'s scenes and says where they and the storyboard disagree', { skip: !hasBrowser && 'no Chrome/Edge/Chromium/Brave' }, async () => {
+  const res = await client.callTool({ name: 'list_beats', arguments: { path: await scenesPage() } });
+  assert.ok(!res.isError, textOf(res));
+  assert.match(textOf(res), /^ 2 {2}right +0\.50–1\.00/m);
+  assert.match(textOf(res), /note: scene "right" runs 0\.50–1\.00 s in the page, but the storyboard has 0\.60–1\.00 s/);
+});
+
+test('preview_beat snaps one beat and returns its sheet', { skip: !hasBrowser && 'no Chrome/Edge/Chromium/Brave' }, async () => {
+  const page = await scenesPage();
+  const res = await client.callTool({ name: 'preview_beat', arguments: { page, beat: 'ends on the right' } });
+  assert.ok(!res.isError, textOf(res));
+  assert.match(textOf(res), /Beat 2 "right": 0\.50–1\.00 s \(end\)/);
+  assert.match(textOf(res), /Line: And it lands on the right\./);
+  assert.match(textOf(res), /3 stills/, 'a beat under a second: start, middle and end');
+  assert.ok(existsSync(join(dirname(page), 'out', 'sheet-right.png')));
+  assert.ok(res.content.some((c) => c.type === 'image' && c.data.length > 1000));
+  const miss = await client.callTool({ name: 'preview_beat', arguments: { page, beat: 'pricing' } });
+  assert.ok(miss.isError && /No beat matches "pricing"\. Beats: 1 left/.test(textOf(miss)), textOf(miss));
+});
+
+test('render with beat renders just that beat', { skip: (!hasBrowser && 'no Chrome/Edge/Chromium/Brave') || (!hasFfmpeg && 'no ffmpeg binary (installed with --ignore-scripts?)'), timeout: 120000 }, async () => {
+  const page = await scenesPage();
+  const started = textOf(await client.callTool({ name: 'render', arguments: { page, out: join(dirname(page), 'out', 'video.mp4'), fps: 12, beat: 'right' } }));
+  const id = started.match(/render-\d+/)[0];
+  let status;
+  for (let i = 0; i < 4; i++) {
+    status = await client.callTool({ name: 'render_status', arguments: { job_id: id, wait_seconds: 30 } });
+    if (!/is (starting|running)/.test(textOf(status))) break;
+  }
+  assert.ok(!status.isError, textOf(status));
+  assert.match(textOf(status), /Rendered .*video-right\.mp4/);
+  assert.match(textOf(status), /0\.5 s/);
+  assert.match(textOf(status), /beat 2 "right" alone \(0\.50–1\.00 s of the video\)/);
+  assert.ok(existsSync(join(dirname(page), 'out', 'video-right.mp4')));
+});
+
 test('launch_video prompt walks through the workflow', async () => {
   const p = await client.getPrompt({ name: 'launch_video', arguments: { project_dir: '/work/app' } });
   const t = p.messages[0].content.text;
@@ -170,6 +235,16 @@ test('snap returns the contact sheet as an image', { skip: !hasBrowser && 'no Ch
   assert.ok(['image/jpeg', 'image/png'].includes(img.mimeType));
   assert.ok(existsSync(join(tmp, 'out', 'sheet.png')));
   assert.match(textOf(res), /3 stills/);
+});
+
+test('snap and render take a size, and say so when the page pins its own', { skip: !hasBrowser && 'no Chrome/Edge/Chromium/Brave' }, async () => {
+  const page = join(tmp, 'tiny.html');
+  writeFileSync(page, TINY);
+  const res = await client.callTool({ name: 'snap', arguments: { page, times: [0.5], size: '9:16' } });
+  assert.ok(res.isError, 'the tiny page sets W and H itself');
+  assert.match(textOf(res), /pins its size/);
+  const bad = await client.callTool({ name: 'render', arguments: { page, size: '1081x1920' } });
+  assert.ok(bad.isError); assert.match(textOf(bad), /even/);
 });
 
 test('render runs as a job and reports the finished MP4', { skip: (!hasBrowser && 'no Chrome/Edge/Chromium/Brave') || (!hasFfmpeg && 'no ffmpeg binary (installed with --ignore-scripts?)'), timeout: 120000 }, async () => {

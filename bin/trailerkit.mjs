@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { parseArgs } from 'node:util';
-import { render, snap } from '../lib/render.mjs';
+import { render, snap, listBeats } from '../lib/render.mjs';
+import { describeBeats } from '../lib/scenes.mjs';
 import { exportHyperFrames } from '../lib/hyperframes.mjs';
 import { init } from '../lib/init.mjs';
 import { storyboardSnaps } from '../lib/storyboard.mjs';
@@ -11,7 +12,7 @@ import { basename, dirname, relative, resolve } from 'node:path';
 import { analyzeMusic, scoreFromRef, describe } from '../lib/musicref.mjs';
 import { generateVoice, writeVoice, describeVoice, providers as voiceProviders } from '../lib/voice.mjs';
 import { readMotion, writeMotion, describeMotion } from '../lib/motion.mjs';
-import { addPack, removePack, listPacks, describePacks, findPreset, scoreFromPreset, packsDir } from '../lib/packs.mjs';
+import { doctor, describeDoctor } from '../lib/doctor.mjs';
 
 const HELP = `trailerkit: launch videos from your codebase
 
@@ -19,12 +20,16 @@ Usage:
   trailerkit init   [project-dir] [--force]
       Installs the agent skill (.claude/skills/trailerkit) and the runtime (trailerkit/runtime).
       Then ask your coding agent: "make a launch video for this project".
+  trailerkit doctor [project-dir] [--json]
+      Checks Node, a browser, ffmpeg and the skill (and the optional voice pieces), with the fix for
+      each one missing. Exits 1 if a required piece is missing.
   trailerkit mcp
       Runs the MCP server over stdio, for Claude Desktop, Claude Code, Cursor, VS Code and other MCP clients.
       Client config: { "command": "npx", "args": ["-y", "@txyyxb/trailerkit", "mcp"] }
   trailerkit render <page.html> [--out out/video.mp4] [--fps 30] [--frames N]
                     [--music generate|none|<file>] [--music-ref <song>] [--music-start S] [--music-gain X] [--no-sfx]
                     [--motion-blur N] [--shutter 0.5] [--voice <voice.wav>|none] [--voice-gain X]
+                    [--captions|--no-captions]
       --motion-blur 6 blends 6 sub-frames into each frame, like a camera's motion blur on fast
       moves (2-16; renders take about N times as long). --shutter is how much of a frame it spans.
   trailerkit music  <song> [--duration S] [--start S] [--style STYLE] [--genre GENRE] [--bpm N] [--json]
@@ -44,6 +49,7 @@ Usage:
       The voices you can use.
   trailerkit export <page.html> --hyperframes <dir> [--music generate|none|<file>] [--music-ref <song>]
                     [--music-start S] [--music-gain X] [--no-sfx] [--voice <voice.wav>|none] [--voice-gain X]
+                    [--captions|--no-captions]
       Writes the page as a HyperFrames project: index.html, the runtime and the page's files, and
       the soundtrack mixed to WAV as <audio> clips. Open it with npx hyperframes preview or render
       it with npx hyperframes render. See docs/hyperframes.md.
@@ -51,15 +57,15 @@ Usage:
       Turns an animation captured from the product (reanimate's spec.md or inspect.json) into
       timeline rows: window.TRAILERKIT_MOTION.<name>, for reel.motion(rows, at) in the page.
       Other names already in the file are kept.
-  trailerkit snap   <page.html> <seconds...> [--out-dir out]
+  trailerkit snap   <page.html> <seconds...> [--out-dir out] [--captions|--no-captions]
   trailerkit snap   <page.html> --storyboard storyboard.json [--out-dir out]
       Stills at the start, middle and end of every beat, plus a contact sheet.
-  trailerkit pack   add <zip|dir|https-url> [--key KEY] | list | remove <name>
-      Premium style and score packs (optional; docs/packs.md). add checks a paid pack's license
-      key once and installs it to ~/.trailerkit/packs (TRAILERKIT_PACKS); init then copies the
-      installed packs into the project's trailerkit/packs/.
-  trailerkit pack   score <preset> --duration S [--bpm N] [--key K] [--json]
-      The score object and storyboard music block a score preset makes for a video S seconds long.
+  trailerkit snap   <page.html> --beat <id> [--storyboard storyboard.json] [--out-dir out]
+      Five stills across one beat (start, 1/4, middle, 3/4, end; three under a second) and its own
+      sheet, sheet-<id>.png. A beat is named by its id, its number, or words from its caption or line.
+  trailerkit beats  <page.html|storyboard.json> [--storyboard storyboard.json] [--json]
+      Lists the beats: number, id, times, role, caption and spoken line. Given the page, it reads
+      its reel.scene blocks too, and says where they and the storyboard disagree.
 
 Music (default: whatever the page sets, usually generate):
   --music generate     the page's own score, no license needed
@@ -81,7 +87,13 @@ Voice (default: whatever the page sets with reel.voice):
   --voice-gain 1.2     voice level relative to the default mix
   A page with a voice gets subtitles too: video.srt next to video.mp4.
 
-Env: BROWSER_PATH (Chrome/Edge/Chromium binary), FFMPEG_PATH, ELEVENLABS_API_KEY, TRAILERKIT_PACKS (packs folder)`;
+Captions (burned into the picture, from the voice map):
+  --captions           add the spoken words on screen, a few at a time with the current word lit
+                       (reel.captions with its defaults), to a page with a voice but no captions
+                       of its own. Use it for social cuts and vertical videos, which play muted.
+  --no-captions        leave the page's own captions out. video.srt is written either way.
+
+Env: BROWSER_PATH (Chrome/Edge/Chromium binary), FFMPEG_PATH, ELEVENLABS_API_KEY`;
 
 let values, positionals;
 try {
@@ -108,7 +120,10 @@ try {
       bpm: { type: 'string' },
       json: { type: 'boolean' },
       'no-sfx': { type: 'boolean' },
+      captions: { type: 'boolean' },
+      'no-captions': { type: 'boolean' },
       storyboard: { type: 'string' },
+      beat: { type: 'string' },
       provider: { type: 'string' },
       voice: { type: 'string' },
       'voice-gain': { type: 'string' },
@@ -118,7 +133,9 @@ try {
       name: { type: 'string' },
       list: { type: 'boolean' },
       force: { type: 'boolean' },
-      key: { type: 'string' },
+      vertical: { type: 'boolean' },
+      size: { type: 'string' },
+      formats: { type: 'string' },
       help: { type: 'boolean', short: 'h' },
     },
   }));
@@ -150,6 +167,12 @@ function soundOptions() {
   };
 }
 
+// --captions / --no-captions: true, false, or undefined for whatever the page does
+function captionsOption() {
+  if (values.captions && values['no-captions']) throw new Error('--captions and --no-captions: pick one');
+  return values.captions ? true : values['no-captions'] ? false : undefined;
+}
+
 try {
   if (cmd === 'mcp' && !values.help) {
     const { serve } = await import('../lib/mcp.mjs');
@@ -159,6 +182,10 @@ try {
     for (const r of res) console.log(`${r.status.padEnd(9)} ${r.path}`);
     if (res.some((r) => r.status === 'skipped')) console.log('\nSome files already existed and differ; rerun with --force to update them.');
     console.log('\nNext: ask your coding agent to "make a launch video for this project".');
+  } else if (cmd === 'doctor' && !values.help) {
+    const res = doctor({ dir: pagePath ?? '.' });
+    console.log(values.json ? JSON.stringify(res, null, 2) : describeDoctor(res));
+    process.exitCode = res.ok ? 0 : 1;
   } else if (cmd === 'voice' && values.list && !values.help) {
     const P = voiceProviders[values.provider ?? 'elevenlabs'];
     if (!P) throw new Error(`Unknown voice provider "${values.provider}". Use ${Object.keys(voiceProviders).join(' or ')}.`);
@@ -199,6 +226,13 @@ try {
   } else if (values.help || !cmd || !pagePath) {
     console.log(HELP);
     process.exit(values.help ? 0 : 1);
+  } else if (cmd === 'beats') {
+    const res = await listBeats(pagePath, { storyboard: values.storyboard });
+    if (values.json) console.log(JSON.stringify({ beats: res.beats, notes: res.notes, storyboard: res.storyboard ?? null }, null, 2));
+    else {
+      console.log(describeBeats(res.beats, res.notes));
+      for (const e of [...new Set(res.errors ?? [])]) console.log(`page error: ${e}`);
+    }
   } else if (cmd === 'music' && values.map) {
     // a beat map for a page that moves with the user's own track (reel.react)
     const m = beatMap(pagePath, { start: num('start'), duration: num('duration') });
@@ -245,11 +279,11 @@ try {
     for (const n of res.notes) console.log(`voice: ${n}`);
     const mapFromPage = 'voicemap.js';
     console.log(`\nIn the page (next to ${mapFromPage}): <script src="${mapFromPage}"></script>, then const vo = reel.voice(window.TRAILERKIT_VOICEMAP);` +
-      `\nCut in vo.pause(k), land moments on vo.word('…').at, and vo.captions({ mode: 'words' }) for spoken subtitles.`);
+      `\nCut in vo.pause(k), land moments on vo.word('…').at, and reel.captions() to burn in captions of the spoken words.`);
   } else if (cmd === 'export') {
     if (!values.hyperframes) throw new Error('export needs --hyperframes <dir>: the folder to write the HyperFrames project to');
     for (const k of ['sync', 'motion-blur', 'shutter', 'frames']) if (values[k] != null) throw new Error(`--${k} doesn't carry over to HyperFrames (see docs/hyperframes.md)`);
-    const res = await exportHyperFrames(pagePath, { dir: values.hyperframes, ...soundOptions() });
+    const res = await exportHyperFrames(pagePath, { dir: values.hyperframes, ...soundOptions(), captions: captionsOption() });
     const what = res.music === 'track' ? 'your track' : res.music === 'generate' ? 'generated music' : 'no music';
     console.log(`wrote a HyperFrames project to ${res.dir} (${res.width}×${res.height}, ${res.duration} s, ${what}):`);
     for (const f of res.files) console.log(`  ${f}`);
@@ -272,12 +306,14 @@ try {
       motionBlur: num('motion-blur') ?? 0,
       shutter: num('shutter') ?? 0.5,
       sync: !!values.sync,
+      captions: captionsOption(),
       onProgress: (f, n) => {
         if (f % fps === 0 || f === n) process.stdout.write(`\rframe ${f}/${n}`);
       },
     });
     const what = res.music === 'track' ? `your track (${res.track})` : res.music === 'generate' ? (res.ref ? `generated music shaped on ${ref} (${res.ref.score.bpm} bpm, ${res.ref.score.key} ${res.ref.score.scale}, ${res.ref.score.genre})` : 'generated music') : 'no music';
     console.log(`\nwrote ${res.out} with ${what}${res.sfx ? ' + effects' : ''}`);
+    if (res.beat) console.log(`beat ${res.beat.n} "${res.beat.id}": ${res.beat.at.toFixed(2)}–${res.beat.end.toFixed(2)} s of the video (${res.beat.seconds.toFixed(2)} s). Render the whole video once you're done with the scene.`);
     if (res.sync) {
       const s = res.sync;
       console.log(`synced: the page plays at ${s.songBpm} bpm (${s.rate === 1 ? 'unchanged' : `×${s.rate.toFixed(3)}`}), ${s.duration.toFixed(2)} s long; the song starts at ${s.start} s` +
@@ -286,20 +322,26 @@ try {
     }
     if (res.voice) console.log(`voice: ${res.voice}${res.subtitles ? `; subtitles in ${res.subtitles}` : ''}`);
     for (const n of res.voiceNotes ?? []) console.log(`voice: ${n}`);
+    if (res.captions) console.log(`captions: ${res.captions.chunks} burned in (${res.captions.size} px, ${res.captions.position}${res.captions.portrait ? ', vertical' : ''})`);
+    if (res.captionNote) console.log(`captions: ${res.captionNote}`);
     if (res.beatSync) console.log(describeSync(res.beatSync));
     if (res.music === 'track') console.log(`\nNote: ${RIGHTS_NOTICE}`);
   } else if (cmd === 'snap') {
     let times = rest;
-    if (values.storyboard) {
+    if (values.storyboard && !values.beat) {
       const sb = storyboardSnaps(values.storyboard);
       for (const w of sb.warnings) console.log(`storyboard: ${w}`);
       times = [...sb.times, ...rest.map(Number)];
     }
     if (!times.length) throw new Error('snap needs times in seconds (snap page.html 1 5 12) or --storyboard storyboard.json');
-    const { sheet, errors, voiceNotes } = await snap(pagePath, times, { outDir: values['out-dir'] });
+    const { sheet, errors, voiceNotes } = await snap(pagePath, times, { outDir: values['out-dir'], captions: captionsOption() });
     for (const e of [...new Set(errors)]) console.log(`page error: ${e}`);
     for (const n of voiceNotes) console.log(`voice: ${n}`);
-    console.log(`wrote ${times.length} stills and ${sheet}`);
+    if (beat) {
+      console.log(`beat ${beat.n} "${beat.id}": ${beat.at.toFixed(2)}–${beat.end.toFixed(2)} s${beat.caption?.length ? ` · ${beat.caption.join(' / ')}` : ''}`);
+      for (const n of beatNotes) console.log(`note: ${n}`);
+    }
+    console.log(`wrote ${stills.length} stills and ${sheet}`);
   } else {
     console.log(HELP);
     process.exit(1);

@@ -158,38 +158,112 @@
       wipe: 'slam', breathe: 0.008, grain: 0.05, bpm: 120, mood: 'drive', genre: 'garage', fx: 1 },
   };
 
+  // ---------------- spoken captions: the voice map cut into chunks for the screen ----------------
+  // words a chunk (or a row) should not end on: "the | form" reads worse than "the form |"
+  const WEAK = new Set('a an the to of in on at for with and or but nor from by as into onto than that this your our my their its his her is are was were be so if'.split(' '));
+  // words a chunk reads well starting on
+  const LEAD = new Set('and or but so for with from to in on at by into than because when while'.split(' '));
+  const SENTENCE_END = /[.!?\u2026]["'\u201d\u2019)\]]*$/, SOFT_END = /[,;:\u2013\u2014]["'\u201d\u2019)\]]*$/;
   /**
-   * A style from a pack (docs/packs.md): its pack's style.js registers it, after trailerkit.js and
-   * before create(). It starts from a built-in style's defaults (`extends`, default classic) and
-   * replaces the ones it names; its look is its own CSS on .tk-style-<name>. Built-ins can't be
-   * redefined. `voRate` is the fastest a voiced line may be spoken, in words per second.
+   * The voice map's lines as on-screen chunks: at most `maxWords` words and `rows` rows of about
+   * `rowChars` characters. A line is split at its sentence ends and pauses (over `pause` s) first,
+   * then into the fewest chunks that fit, balanced, preferring a comma and never ending on "the",
+   * "a", "to" and the like. Each chunk is `{ line, words: [{ text, at, end }], br, in, out, joined }`:
+   * `br` is the index of the first word on the second row (null for one row), `in`/`out` when it is
+   * on screen (from `lead` s before its first word until `hold` s after its last, or the next chunk),
+   * and `joined` whether the next chunk follows straight on. A pure function of the map.
    */
-  const BUILTIN = Object.keys(STYLES);
-  function defineStyle(name, def = {}) {
-    if (!/^[a-z][a-z0-9-]{1,31}$/.test(String(name))) throw new Error(`trailerkit: a style name is 2-32 lowercase letters, digits and dashes (got "${name}")`);
-    if (BUILTIN.includes(name)) throw new Error(`trailerkit: "${name}" is a built-in style and can't be redefined`);
-    const base = def.extends ?? 'classic', B = STYLES[base];
-    if (!BUILTIN.includes(base)) throw new Error(`trailerkit: style "${name}" extends "${base}", which is not a built-in style (use ${BUILTIN.join(', ')})`);
-    if (def.genre != null && !GENRES.includes(def.genre)) throw new Error(`trailerkit: style "${name}" uses unknown score genre "${def.genre}" (use ${GENRES.join(', ')})`);
-    if (def.mood != null && !MOODS.includes(def.mood)) throw new Error(`trailerkit: style "${name}" uses unknown mood "${def.mood}"`);
-    const { extends: _x, caption, appear, ...rest } = def;
-    STYLES[name] = { ...B, ...rest, caption: { ...B.caption, ...(caption || {}) }, appear: { ...B.appear, ...(appear || {}) }, base };
-    return name;
+  function captionChunks(lines, { maxWords = 7, rowChars = 42, rows = 2, pause = 0.35, lead = 0.12, hold = 0.5 } = {}) {
+    maxWords = Math.max(1, Math.floor(maxWords)); rows = Math.max(1, Math.floor(rows)); rowChars = Math.max(8, rowChars);
+    const chars = (ws, a, b) => { let n = b - a - 1; for (let i = a; i < b; i++) n += ws[i].text.length; return n; };
+    const bare = (s) => s.toLowerCase().replace(/[^\p{L}\p{N}']+/gu, '');
+    // the cost of ending a chunk (or a row) after word i: cheap after a comma or before "for", "with",
+    // "and"; dear after "the" or "a", or either side of "it" ("Then it | plans", "opens | it")
+    const endCost = (ws, i) => {
+      const w = bare(ws[i].text), n = ws[i + 1] ? bare(ws[i + 1].text) : '';
+      return (SOFT_END.test(ws[i].text) ? -1.5 : 0) + (WEAK.has(w) ? 3 : 0) + (LEAD.has(n) ? -1 : 0) + (w === 'it' || n === 'it' ? 1.5 : 0);
+    };
+    /**
+     * Split ws[a..b) into parts that fit, balanced: the start index of every part after the first.
+     * The fewest parts, or one more where that buys much better breaks.
+     */
+    const split = (ws, a, b) => {
+      const N = b - a, fits = (i, j) => j - i <= maxWords && (j - i === 1 || chars(ws, i, j) <= rows * rowChars);
+      let pick = null, n0 = 0;
+      for (let n = Math.max(1, Math.ceil(N / maxWords)); n <= N && (!pick || n <= n0 + 1); n++) {
+        const avg = N / n, best = [], from = [];
+        // best[k][j]: the cheapest way to cut ws[a..a+j) into k parts
+        for (let k = 0; k <= n; k++) { best.push(new Array(N + 1).fill(Infinity)); from.push(new Array(N + 1).fill(-1)); }
+        best[0][0] = 0;
+        for (let k = 1; k <= n; k++) for (let j = 1; j <= N; j++) for (let i = k - 1; i < j; i++) {
+          if (best[k - 1][i] === Infinity || !fits(a + i, a + j)) continue;
+          const c = best[k - 1][i] + (j - i - avg) ** 2 + (j < N ? endCost(ws, a + j - 1) : 0);
+          if (c < best[k][j] - 1e-9) { best[k][j] = c; from[k][j] = i; }
+        }
+        if (best[n][N] === Infinity) continue;
+        if (!pick) n0 = n;
+        const cost = best[n][N] + 2 * (n - n0);
+        if (pick && cost >= pick.cost - 1e-9) continue;
+        const cuts = []; for (let k = n, j = N; k > 1; k--) { j = from[k][j]; cuts.unshift(a + j); }
+        pick = { cost, cuts };
+      }
+      return pick ? pick.cuts : Array.from({ length: N - 1 }, (_, i) => a + i + 1);
+    };
+    /** Where the second row of ws[a..b) starts, or null if it fits on one row. */
+    const rowBreak = (ws, a, b) => {
+      if (rows < 2 || b - a < 2 || chars(ws, a, b) <= rowChars) return null;
+      let best = null, bc = Infinity;
+      for (let k = a + 1; k < b; k++) {
+        const c1 = chars(ws, a, k), c2 = chars(ws, k, b);
+        const c = Math.abs(c1 - c2) / 5 + Math.max(0, Math.max(c1, c2) - rowChars) + endCost(ws, k - 1);
+        if (c < bc - 1e-9) { bc = c; best = k; }
+      }
+      return best - a;
+    };
+    const out = [];
+    lines.forEach((l, li) => {
+      const timed = l.words ?? [], toks = String(l.text ?? '').trim().split(/\s+/);
+      // the script's own spelling and punctuation, when its words line up with the timed ones
+      const ws = timed.map((w, j) => ({ text: toks.length === timed.length ? toks[j] : String(w.w), at: +w.at, end: +w.end }));
+      if (!ws.length) return;
+      const hard = [0];
+      for (let j = 0; j + 1 < ws.length; j++) if (SENTENCE_END.test(ws[j].text) || ws[j + 1].at - ws[j].end > pause) hard.push(j + 1);
+      hard.push(ws.length);
+      for (let s = 0; s + 1 < hard.length; s++) {
+        const starts = [hard[s], ...split(ws, hard[s], hard[s + 1]), hard[s + 1]];
+        for (let c = 0; c + 1 < starts.length; c++) out.push({ line: li, words: ws.slice(starts[c], starts[c + 1]), br: rowBreak(ws, starts[c], starts[c + 1]) });
+      }
+    });
+    for (const c of out) { c.in = Math.max(0, c.words[0].at - lead); c.out = c.words[c.words.length - 1].end + hold; }
+    out.forEach((c, i) => { const n = out[i + 1]; if (n && c.out > n.in) c.out = n.in; c.joined = !!n && c.out >= n.in - 1e-6; });
+    return out.filter((c) => c.out > c.in);
   }
 
   function create(opts = {}) {
     if (!global.gsap) throw new Error('trailerkit: load GSAP before trailerkit.js');
-    const W = opts.width ?? 1920, H = opts.height ?? 1080, DURATION = opts.duration;
-    if (!(DURATION > 0)) throw new Error('trailerkit: create({ duration }) needs the length in seconds');
-    const STYLE = opts.style ?? 'classic', ST = STYLES[STYLE];
-    if (!ST) throw new Error(`trailerkit: unknown style "${STYLE}" (use ${Object.keys(STYLES).join(', ')}; a pack's style loads its style.js after trailerkit.js)`);
     const Q = new URLSearchParams(location.search);
     const RENDER = Q.has('render');
+    // the frame: the page's own width and height pin it; otherwise ?size=WxH (render --vertical,
+    // --size, --formats) picks it, and 1920x1080 is the default
+    const PINNED = opts.width != null || opts.height != null, ASKED = PINNED ? null : sizeParam(Q.get('size'));
+    const W = opts.width ?? ASKED?.w ?? 1920, H = opts.height ?? ASKED?.h ?? 1080, DURATION = opts.duration;
+    if (!(DURATION > 0)) throw new Error('trailerkit: create({ duration }) needs the length in seconds');
+    const STYLE = opts.style ?? 'classic', ST = STYLES[STYLE];
+    if (!ST) throw new Error(`trailerkit: unknown style "${STYLE}" (use ${Object.keys(STYLES).join(', ')})`);
+    // the frame's shape: page layouts branch on these (reel.portrait, reel.pick) or on the stage's
+    // class (.tk-portrait, .tk-square, .tk-landscape), and the built-in blocks adapt to them
+    const PORTRAIT = H > W, SQUARE = H === W, ASPECT = W / H, SHAPE = PORTRAIT ? 'portrait' : SQUARE ? 'square' : 'landscape';
+    const SAFE = safeArea(W, H);
+    /** A value for this frame's shape: `landscape` on wide frames, `portrait` on tall ones, `square` (default: portrait) on square ones. */
+    const pick = (landscape, portrait = landscape, square = portrait) => (PORTRAIT ? portrait : SQUARE ? square : landscape);
 
     // ---------------- stage and layers ----------------
     const stage = $('.tk-stage');
     if (!stage) throw new Error('trailerkit: the page needs a <div class="tk-stage">');
     Object.assign(stage.style, { width: W + 'px', height: H + 'px' });
+    stage.classList.add('tk-' + SHAPE);
+    for (const [k, v] of [['--tk-w', W], ['--tk-h', H], ['--tk-safe-top', SAFE.top], ['--tk-safe-bottom', SAFE.bottom], ['--tk-safe-left', SAFE.left], ['--tk-safe-right', SAFE.right]])
+      stage.style.setProperty(k, v + 'px');
     // HyperFrames: the stage is the composition root (docs/hyperframes.md). Attributes the page
     // (or trailerkit export) already wrote are kept.
     const COMP_ID = stage.getAttribute('data-composition-id') || 'trailerkit';
@@ -231,7 +305,26 @@
       if (target && typeof target === 'object' && 'x' in target && !(target instanceof Element)) return { x: target.x + dx, y: target.y + dy };
       const r = rect(target); return { x: r.cx + dx, y: r.cy + dy };
     }
+    /**
+     * The zoom at which `target` fills the safe area (reel.safe) with `pad` (a fraction) to spare:
+     * the width on a tall frame, whichever side is tighter on a wide one. Clamped to min..max.
+     */
+    function fitZoom(target, { pad = 0.04, min = 1, max = 2.4 } = {}) {
+      const r = rect(target), k = Math.min((SAFE.w * (1 - 2 * pad)) / r.w, (SAFE.h * (1 - 2 * pad)) / r.h);
+      return Math.min(max, Math.max(min, k));
+    }
+    // the camera point that puts world point p at the safe area's centre at zoom s
+    const safeAim = (p, s) => ({ x: p.x - (SAFE.cx - W / 2) / s, y: p.y - (SAFE.cy - H / 2) / s });
     const camera = {
+      /**
+       * Move the camera so `target` fills the safe area (fitZoom), centred in it, over `dur` seconds
+       * (0 sets it). Works the same on every frame shape, so one call serves the 16:9 and 9:16 cuts.
+       */
+      fit(at, dur, target, { pad, min, max, zoom, dx = 0, dy = 0, ease = ST.ease } = {}) {
+        const s = zoom ?? fitZoom(target, { pad, min, max }), p = safeAim(pt(target, { dx, dy }), s);
+        if (dur > 0) tl.to(CAM, { s, x: p.x, y: p.y, duration: dur, ease }, at); else tl.set(CAM, { s, x: p.x, y: p.y }, at);
+        return s;
+      },
       /** Frame `target` (element or {x,y}) at zoom `zoom` from the start. */
       set(target, { zoom = 1, dx = 0, dy = 0 } = {}) { const p = pt(target, { dx, dy }); tl.set(CAM, { s: zoom, x: p.x, y: p.y }, 0); },
       /** Move the camera to `target` over `dur` seconds. */
@@ -366,6 +459,19 @@
       tl.fromTo(o, { i: 0 }, { i: text.length, duration: dur, ease: 'none', immediateRender: false, onUpdate() { e.textContent = text.slice(0, Math.round(o.i)); } }, at);
       if (sound) for (let k = 0; k < text.length; k++) if (text[k] !== ' ') sfx('key', at + (k * dur) / text.length, { k });
       return at + dur;
+    }
+    /**
+     * Scale an element (a browser, window or terminal laid out at its own size) to fit a box on the
+     * frame, centred in it: by default the safe area (reel.safe), never larger than its own size.
+     * It uses the CSS `scale` property, so appear(), pop() and GSAP transforms still compose with it.
+     * Call it before measuring (in start(), before rect()), or in CSS for a fixed layout.
+     */
+    function fitFrame(target, { x = SAFE.cx, y = SAFE.cy, width = SAFE.w, height = SAFE.h, max = 1 } = {}) {
+      const e = $(target); if (!e) throw new Error('trailerkit: no element ' + target);
+      e.style.scale = '';
+      const w = e.offsetWidth, h = e.offsetHeight, k = Math.min(max, width / w, height / h);
+      Object.assign(e.style, { left: (x - w / 2).toFixed(1) + 'px', top: (y - h / 2).toFixed(1) + 'px', scale: String(+k.toFixed(4)) });
+      return { scale: k, w: w * k, h: h * k };
     }
     /** Change an element's text at `at` (a status, a number, a label). Scrubbing back restores it. */
     function text(target, at, value) {
@@ -688,7 +794,8 @@
          */
         captions({ mode = 'words', from = 0, to = Infinity, position = 'bottom', className = '' } = {}) {
           if (mode !== 'words' && mode !== 'line') throw new Error(`trailerkit: unknown captions mode "${mode}" (use words, line)`);
-          if (!lines.length) return vo;
+          CAP.drawn = true; // render --captions doesn't add a second set
+          if (!lines.length || CAP.off) return vo;
           const box = el('div', `tk-vo tk-vo-${position === 'top' ? 'top' : 'bottom'} tk-vo-${mode} ${className}`.trim(), hud);
           const rows = lines.map((l) => {
             const row = el('div', 'tk-vo-line', box), toks = String(l.text ?? '').trim().split(/\s+/);
@@ -747,6 +854,7 @@
         },
       };
       if (!lines.length) return vo; // nothing to play, mix or check
+      CAP.map = map;
       VOICE = { src: map.src, gain, duck, speaking };
       api.voice = { src: map.src, gain, duck };
       api.voiceMap = map;
@@ -759,6 +867,78 @@
         if (track && MUSIC.mode === 'track') track.volume = Math.min(1, 0.5 * MUSIC.gain * f);
       });
       return vo;
+    }
+
+    // ---------------- spoken captions ----------------
+    // render --captions / --no-captions reach the page as ?captions=1 / ?captions=0 (an exported
+    // HyperFrames project as window.__trailerkitCaptions)
+    const capQ = Q.get('captions') ?? (global.__trailerkitCaptions == null ? null : String(global.__trailerkitCaptions));
+    const CAP = { map: null, drawn: false, force: /^(1|true|on)$/i.test(capQ ?? ''), off: /^(0|false|off)$/i.test(capQ ?? '') };
+    const CC_SIZE = { sm: 56, md: 64, lg: 80 }, CC_SIZE_V = { sm: 64, md: 80, lg: 96 };
+    /**
+     * Captions burned into the video from the voice map (reel.voice): the spoken line a few words at
+     * a time on the hud, the current word lit. Chunks break at sentence ends, pauses and commas, at
+     * most `maxWords` words on at most two rows (see captionChunks). Everything is read from the map
+     * and the frame's time, so it scrubs and renders frame by frame. Defaults suit a phone: 64 px at
+     * 1080p (80 px on a vertical video), inside the title-safe area; on a vertical video (H > W)
+     * 'bottom' sits in the lower third, above the feed's own buttons. The type follows the style
+     * (tk-style-*) and --tk-display; the lit word takes --tk-cc-accent (default --tk-accent).
+     */
+    function captions({ map = CAP.map, position = 'bottom', size = 'md', highlight = true, maxWords, from = 0, to = Infinity, accent, className = '' } = {}) {
+      if (!map || !Array.isArray(map.lines)) throw new Error('trailerkit: captions() needs a voice map: call reel.voice(window.TRAILERKIT_VOICEMAP) first, or pass { map }');
+      if (!['bottom', 'top', 'center'].includes(position)) throw new Error(`trailerkit: unknown captions position "${position}" (use bottom, top, center)`);
+      CAP.drawn = true;
+      const portrait = H > W, unit = Math.min(W, H) / 1080;
+      const px = typeof size === 'number' ? size : (portrait ? CC_SIZE_V : CC_SIZE)[size] * unit;
+      if (!(px > 0)) throw new Error(`trailerkit: unknown captions size "${size}" (use sm, md, lg or a size in px)`);
+      const maxW = (portrait ? 0.86 : 0.8) * W;
+      // characters per row, from the width and the style's type (hype is in capitals, wider)
+      const rowChars = Math.min(42, Math.floor(maxW / (px * (STYLE === 'hype' ? 0.64 : 0.54))));
+      const chunks = captionChunks(map.lines, { maxWords: maxWords ?? (portrait ? 5 : 7), rowChars })
+        .map((c) => ({ ...c, in: Math.max(c.in, from), out: Math.min(c.out, to) })).filter((c) => c.out > c.in);
+      const ctl = { el: null, chunks, at: (t) => chunks.findIndex((c) => t >= c.in && t < c.out) };
+      if (CAP.off || !chunks.length) { api.captions = { chunks: 0, off: CAP.off }; return ctl; }
+      const box = el('div', `tk-cc tk-cc-${position}${portrait ? ' tk-cc-portrait' : ''}${highlight ? ' tk-cc-hl' : ''} ${className}`.trim(), hud);
+      ctl.el = box;
+      const edge = (portrait ? (position === 'bottom' ? 0.24 : 0.14) : 0.09) * H;
+      Object.assign(box.style, { fontSize: px.toFixed(1) + 'px', maxWidth: maxW.toFixed(0) + 'px' }, position === 'top' ? { top: edge + 'px' } : position === 'bottom' ? { bottom: edge + 'px' } : { top: '50%' });
+      if (accent) box.style.setProperty('--tk-cc-accent', accent);
+      const views = chunks.map((c) => {
+        const chunk = el('div', 'tk-cc-chunk', box), spans = [];
+        const rowsOf = c.br == null ? [c.words] : [c.words.slice(0, c.br), c.words.slice(c.br)];
+        for (const ws of rowsOf) {
+          const row = el('span', 'tk-cc-row', chunk);
+          ws.forEach((w, j) => { const s = el('span', 'w', row); s.textContent = w.text; spans.push(s); if (j < ws.length - 1) row.appendChild(document.createTextNode(' ')); });
+        }
+        return { chunk, spans, cls: spans.map(() => 'w'), fit: false };
+      });
+      const y0 = position === 'center' ? '-50%' : '0px', dir = position === 'top' ? -1 : 1;
+      let shown = -1;
+      onFrame((t) => {
+        const k = ctl.at(t);
+        if (k !== shown) { if (shown >= 0) views[shown].chunk.style.display = 'none'; if (k >= 0) views[k].chunk.style.display = 'block'; shown = k; }
+        if (k < 0) { box.style.opacity = '0'; return; }
+        const c = chunks[k], v = views[k];
+        if (!v.fit) {
+          // a row wider than the safe area (a long word, a wide face) shrinks to fit; measured once
+          const wide = Math.max(...[...v.chunk.children].map((r) => r.offsetWidth));
+          if (wide > maxW) v.chunk.style.fontSize = ((px * maxW) / wide).toFixed(1) + 'px';
+          v.fit = true;
+        }
+        // fade in after a silence, out into one; a chunk followed straight on is just replaced
+        const prev = chunks[k - 1], cont = prev && prev.joined && prev.out >= c.in - 1e-6;
+        const fin = cont ? 1 : Math.min(1, (t - c.in) / 0.18), fout = c.joined ? 1 : Math.min(1, (c.out - t) / 0.14);
+        const p = 1 - Math.pow(1 - Math.max(0, Math.min(fin, fout)), 3);
+        box.style.opacity = p.toFixed(3);
+        box.style.transform = `translate(-50%,calc(${y0} + ${((1 - fin) * dir * 14 * unit).toFixed(2)}px))`;
+        if (!highlight) return;
+        c.words.forEach((w, j) => {
+          const cl = t >= w.at && t < w.end ? 'w now' : t >= w.at ? 'w on' : 'w';
+          if (v.cls[j] !== cl) { v.spans[j].className = cl; v.cls[j] = cl; }
+        });
+      });
+      api.captions = { chunks: chunks.length, position, size: +px.toFixed(1), portrait };
+      return ctl;
     }
 
     // ---------------- the product's real motion ----------------
@@ -968,7 +1148,7 @@
     const seek = (t) => { tl.pause(); tl.time(t, false); if (gsap.ticker.tick) gsap.ticker.tick(); render(t); return seekClips(t); };
     let musicBuf = null, sfxBuf = null;
     const api = {
-      W, H, DURATION, tl, seek, ready: false, music: MUSIC, style: STYLE, syncReport: (m, o) => syncReport(m, o), cuts: () => hardCuts(),
+      W, H, DURATION, tl, seek, ready: false, music: MUSIC, style: STYLE, shape: SHAPE, syncReport: (m, o) => syncReport(m, o), cuts: () => hardCuts(),
       // the video clips, for export --hyperframes: each <video>'s id and src, and its place on the timeline
       clips: () => clips.map((c) => ({ id: c.v.id || null, src: c.v.getAttribute('src'), at: c.at, from: c.from, dur: c.dur, rate: c.rate })),
       // the beat grid the page was built on, so the renderer can fit it to the user's own track (--sync)
@@ -1002,11 +1182,39 @@
       });
     }
 
+    // ---------------- scenes: one block per storyboard beat ----------------
+    const SCENES = [];
+    /**
+     * One storyboard beat's block. `id` is the beat's `id` in storyboard.json, `at` and `end` its
+     * times (from the storyboard, the voice map or the beat map: never from where the previous block
+     * stopped), so rewriting one scene moves nothing else. `build(s)` schedules the beat, with
+     * s = { id, at, end, dur, mid }. Call it inside start(). The renderer reads the scenes
+     * (`trailerkit beats`, `snap --beat id`, `render --beat id`).
+     */
+    function scene(id, at, end, build) {
+      if (typeof id !== 'string' || !/^[A-Za-z0-9][\w.-]*$/.test(id)) throw new Error(`trailerkit: scene id "${id}" should be a short name of letters, digits, - or _ (the beat's id in storyboard.json)`);
+      if (SCENES.some((s) => s.id === id)) throw new Error(`trailerkit: there are two scenes "${id}"`);
+      if (!(Number.isFinite(at) && Number.isFinite(end) && end > at)) throw new Error(`trailerkit: scene "${id}" needs numbers at < end (got ${at}, ${end})`);
+      const s = { id, at, end, dur: end - at, mid: (at + end) / 2 };
+      SCENES.push({ id, at, end });
+      if (build) {
+        try { build(s); } catch (e) { if (e instanceof Error && !e.message.includes(`scene "${id}"`)) e.message = `scene "${id}": ${e.message}`; throw e; }
+      }
+      return s;
+    }
+    api.scenes = () => SCENES.map((s) => ({ ...s })).sort((a, b) => a.at - b.at);
+
     /** Build the video: `build` schedules everything on the timeline. Call once, last. */
     function start(build) {
       document.fonts.ready.then(async () => {
         world.style.transform = 'none';
+        // on a tall or square frame, a browser, window or terminal still laid out wider than the frame
+        // (a page written for 16:9 only) is scaled to fit the safe area, so it is at least whole;
+        // data-fit="none" keeps it as laid out (for a camera that pans across it)
+        if (PORTRAIT || SQUARE) for (const f of $$(':scope > .tk-browser, :scope > .tk-window, :scope > .tk-terminal', world))
+          if (f.dataset.fit !== 'none' && (f.offsetLeft < 0 || f.offsetLeft + f.offsetWidth > W)) fitFrame(f);
         build();
+        if (CAP.force && !CAP.drawn && CAP.map) captions();
         tl.to({}, { duration: 0.01 }, DURATION - 0.01);
         await Promise.all(clips.map((c) => (c.v.readyState >= 2 ? 0 : new Promise((r) => { c.v.addEventListener('loadeddata', r, { once: true }); c.v.addEventListener('error', r, { once: true }); }))));
         for (const c of clips) { if (c.v.error) throw new Error('trailerkit: cannot load video ' + c.v.currentSrc); if (!(c.dur > 0)) c.dur = Math.max(0, (c.v.duration - c.from) / c.rate); }
@@ -1066,10 +1274,11 @@
     }
 
     return {
-      W, H, DURATION, tl, stage, world, hud, rng, sfx, onFrame, rect, pt, start, beat, bar, clip, style: STYLE,
+      W, H, DURATION, tl, stage, world, hud, rng, sfx, onFrame, rect, pt, start, scene, beat, bar, clip, style: STYLE,
       camera, cursor, caption, title, kinetic, splitChars, blurTween,
       type, text, blink, pop, appear, vanish, press, marker, stream, count, draw, terminal,
       wipe, flash, backdrop, react, voice, motion,
+      captions,
     };
   }
 
@@ -1582,5 +1791,6 @@
     return btoa(s);
   }
 
-  global.Trailerkit = { create, defineStyle, rng, ease: easeFn, spring, MOODS, GENRES, STYLES: Object.keys(STYLES), version: '0.10.0' };
+  global.Trailerkit = { create, rng, ease: easeFn, spring, MOODS, GENRES, STYLES: Object.keys(STYLES), version: '0.10.0' };
+  global.Trailerkit.captionChunks = captionChunks;
 })(window);

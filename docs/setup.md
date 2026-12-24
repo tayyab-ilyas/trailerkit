@@ -14,11 +14,29 @@ voiceover, the product's captured motion, your own song and a HyperFrames export
 
 ## 1. Install it in your project
 
+In your project's root:
+
 ```sh
-npx @txyyxb/trailerkit init     # in your project's root
+curl -fsSL https://raw.githubusercontent.com/tayyab-ilyas/trailerkit/main/install.sh | sh     # macOS, Linux
 ```
 
-This writes two things:
+```powershell
+irm https://raw.githubusercontent.com/tayyab-ilyas/trailerkit/main/install.ps1 | iex           # Windows
+```
+
+The script checks that Node is 22.12 or newer and stops with how to get it if not; it never installs
+Node or asks for sudo or admin rights. Then it runs `npx @txyyxb/trailerkit@latest init`, prints the
+`claude mcp add` line if Claude Code is installed (it doesn't run it), and runs `trailerkit doctor`.
+`TRAILERKIT_DIR` installs into another folder instead of the current one. To read the script before
+running it, open [install.sh](../install.sh) or [install.ps1](../install.ps1).
+
+Without the script, the same install is:
+
+```sh
+npx @txyyxb/trailerkit init
+```
+
+Either way, `init` writes two things:
 
 - the agent skill, in `.claude/skills/trailerkit/`;
 - the runtime, in `trailerkit/runtime/`. These are the building blocks a video page is made of.
@@ -58,7 +76,16 @@ Config for VS Code, Windows and environment variables, and the list of tools, ar
 
 ## 3. Check that rendering works
 
-From a clone of the repository:
+```sh
+npx @txyyxb/trailerkit doctor          # in your project's root; --json for a script
+```
+
+`doctor` prints one line per piece, `ok` or `missing`, with the fix for each one missing: Node, a
+browser, ffmpeg and the skill in this project, which are needed, and kokoro-js and
+`ELEVENLABS_API_KEY`, which are only for a voiceover. It says whether the key is set and never
+prints it. It exits 1 if something needed is missing. Over MCP it is the `doctor` tool.
+
+To try a real render, from a clone of the repository:
 
 ```sh
 npm install
@@ -123,12 +150,17 @@ doctor` checks them. On a machine with little memory, render with `npx hyperfram
 
 ## Troubleshooting
 
+Start with `npx @txyyxb/trailerkit doctor`: it finds most of these and prints the fix.
+
 | What happens | What to do |
 | --- | --- |
-| `No Chrome, Edge, Chromium or Brave found` | Install one of them, or set `BROWSER_PATH` to its binary. |
+| Anything is missing, or you're not sure what is | Run `doctor` in your project's root and follow the fix on each `missing` line. |
+| `No Chrome, Edge, Chromium or Brave found` | Install one of them, or set `BROWSER_PATH` to its binary. `doctor` shows which one it found. |
+| `ffmpeg not found` | The bundled ffmpeg wasn't downloaded (an install with `--ignore-scripts`). `doctor` prints the fix: `npm rebuild ffmpeg-static`, or set `FFMPEG_PATH`. |
+| The install script stops at Node | It needs Node 22.12 or newer and prints where to get it. Install Node, open a new terminal and run it again. |
 | Text renders in a fallback font | The render is offline, or the font is blocked. Check the page loads in a normal browser. |
 | An MCP client can't start the server on Windows | Use `"command": "cmd", "args": ["/c", "npx", "-y", "@txyyxb/trailerkit", "mcp"]`. |
-| `ElevenLabs needs an API key` | Set it in the shell that runs `trailerkit`, or in the MCP client's `env` block, then start the client again. |
+| `ElevenLabs needs an API key` | Set it in the shell that runs `trailerkit`, or in the MCP client's `env` block, then start the client again. `doctor` says whether it is set. |
 | The voice reads a line too fast | `trailerkit voice` prints it. Cut words from the line, or pass `--speed 0.95`. Only that line is generated again. |
 | `snap` or `render` prints the page's errors | The page threw while seeking. Fix the first error; the rest usually follow from it. |
 | A render is slow | Motion blur multiplies the time by its sub-frames. Leave it off while iterating and turn it on for the final render. |
