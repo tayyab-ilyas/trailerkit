@@ -236,6 +236,16 @@ test('snap returns the contact sheet as an image', { skip: !hasBrowser && 'no Ch
   assert.match(textOf(res), /3 stills/);
 });
 
+test('snap and render take a size, and say so when the page pins its own', { skip: !hasBrowser && 'no Chrome/Edge/Chromium/Brave' }, async () => {
+  const page = join(tmp, 'tiny.html');
+  writeFileSync(page, TINY);
+  const res = await client.callTool({ name: 'snap', arguments: { page, times: [0.5], size: '9:16' } });
+  assert.ok(res.isError, 'the tiny page sets W and H itself');
+  assert.match(textOf(res), /pins its size/);
+  const bad = await client.callTool({ name: 'render', arguments: { page, size: '1081x1920' } });
+  assert.ok(bad.isError); assert.match(textOf(bad), /even/);
+});
+
 test('render runs as a job and reports the finished MP4', { skip: (!hasBrowser && 'no Chrome/Edge/Chromium/Brave') || (!hasFfmpeg && 'no ffmpeg binary (installed with --ignore-scripts?)'), timeout: 120000 }, async () => {
   const page = join(tmp, 'tiny.html');
   writeFileSync(page, TINY);

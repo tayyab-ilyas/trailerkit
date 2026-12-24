@@ -25,11 +25,15 @@
 
 /* 2. Frames: position and size (world coordinates, 1920×1080) */
 #app{left:190px;top:110px;width:1540px;height:860px}
+/* The vertical cut (render --vertical, 1080×1920): the same page, laid out tall. Captions go in
+   the safe area's top (var(--tk-safe-top)), clear of the platform's UI; panels stack. */
+.tk-portrait #app{left:90px;top:300px;width:900px;height:1240px}
+.tk-portrait #c1{top:var(--tk-safe-top)}
 
 /* 3. Product UI, rebuilt from the real components */
 
 /* 4. Captions: positions */
-#c1{left:50%;top:420px;transform:translateX(-50%)}
+#c1{top:420px}   /* .center centres it, and keeps it centred and wrapping on a tall frame */
 
 /* 5. End card */
 #end{position:absolute;inset:0;z-index:51;display:flex;flex-direction:column;align-items:center;justify-content:center;visibility:hidden;color:var(--tk-ink)}
@@ -47,7 +51,7 @@
   </div>
 
   <div class="tk-hud">
-    <div class="tk-caption lg" id="c1"><span class="txt">Hook caption</span></div>
+    <div class="tk-caption lg center" id="c1"><span class="txt">Hook caption</span></div>
     <div id="end">
       <div class="name" id="endname">PRODUCT</div>
       <div class="tagline" id="endtag"><span class="txt">Tagline in a few words</span></div>
@@ -62,7 +66,8 @@ const reel = Trailerkit.create({
   duration: 24,
   score: { bpm: 96, key: 'F', sections: [{ at: 0, mood: 'tense' }, { at: 5, mood: 'lift' }, { at: 19, mood: 'resolve' }] },
 });
-const { tl, sfx, camera, cursor, caption, title, kinetic, type, blink, pop, appear, vanish, press, marker, stream, count, terminal, wipe, rect } = reel;
+const { tl, sfx, camera, cursor, caption, title, kinetic, type, blink, pop, appear, vanish, press, marker, stream, count, terminal, wipe, rect, pick } = reel;
+// pick(16:9 value, 9:16 value) for camera targets and zooms that differ by shape; reel.portrait for bigger branches
 reel.backdrop();
 
 reel.start(() => {

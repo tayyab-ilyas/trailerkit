@@ -133,6 +133,9 @@ try {
       name: { type: 'string' },
       list: { type: 'boolean' },
       force: { type: 'boolean' },
+      vertical: { type: 'boolean' },
+      size: { type: 'string' },
+      formats: { type: 'string' },
       help: { type: 'boolean', short: 'h' },
     },
   }));

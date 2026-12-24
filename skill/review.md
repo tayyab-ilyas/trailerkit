@@ -23,6 +23,7 @@ These checks are adapted from the [bang-motion](https://github.com/bangtutorial/
 - [ ] Captions enter slower than they leave (in 0.7–1.3 s, out 0.35–0.55 s).
 - [ ] The transitions vary: not one transition at every cut. The most expensive effect is used once, for one special moment.
 - [ ] No text below 30 px on the 1080 stage, except inside the product's UI.
+- [ ] **Vertical cut** (`snap --vertical`, `sheet-vertical.png`): nothing cut off at the sides; captions, the moment and the end card's name and tagline inside the safe area (not in the top 12% or bottom 20%); no caption over the action; UI text still 18 px or more after the zoom; the 16:9 sheet unchanged.
 
 ## Beat start, middle, end
 

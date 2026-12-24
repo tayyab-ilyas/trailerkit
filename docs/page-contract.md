@@ -24,6 +24,12 @@ With `render --beat <id>` the renderer seeks only that beat's frames and mixes t
 
 With `?render=1` the page must not autoplay or show controls, and it should not build audio until a stem is asked for. Without it, the page can play itself in a browser for previews.
 
+## Frame size
+
+`render --vertical`, `--size WxH` and `--formats 16:9,9:16` (and `snap` with the same flags) ask the page for a frame size by adding `size=WxH` to the query, e.g. `?render=1&size=1080x1920`, and open the browser at that size. A page made with `Trailerkit.create()` uses it unless it pins its own size by passing `width` or `height`; it then sets `W` and `H` to match, adds `tk-portrait`, `tk-square` or `tk-landscape` to `.tk-stage`, and lays itself out for that shape (see "Vertical and square" in [components.md](components.md)). If `W` and `H` don't come back as asked, the renderer stops with an error rather than render a 16:9 frame under a vertical name. Without a size flag nothing is added to the query, so the page renders at its own size, as before.
+
+Names: `--out` (default `out/video.mp4`) names the 16:9 cut; other shapes get a suffix: `video-vertical.mp4` (9:16), `video-square.mp4` (1:1), `video-4x5.mp4`, `video-1280x720.mp4`. Snap writes `snaps-vertical/` and `sheet-vertical.png` next to the 16:9 stills. `--formats` renders each size in turn, one browser at a time. The MCP `render` and `snap` tools take the same sizes as `size`.
+
 A page made with `Trailerkit.create()` is also a HyperFrames composition: the `.tk-stage` element carries `data-composition-id`, `data-start`, `data-duration`, `data-width` and `data-height`, and the paused master timeline is registered as `window.__timelines[<composition id>]`. Inside HyperFrames the page does not play itself, and seeking that timeline draws the whole frame. See [hyperframes.md](hyperframes.md).
 
 ## Music and effects

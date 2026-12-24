@@ -16,7 +16,7 @@ Files you work with (all relative to the project root):
 | `trailerkit/storyboard.json` | The plan you write and the user approves. Format: [storyboard.md](storyboard.md). |
 | `trailerkit/video.html` | The video. Start from [template.html](template.html). |
 | `trailerkit/runtime/` | The runtime (`trailerkit.js`, `trailerkit.css`). Don't edit it. |
-| `trailerkit/out/` | Stills, contact sheets and MP4s (git-ignored). |
+| `trailerkit/out/` | Stills, contact sheets and MP4s (git-ignored): `video.mp4`, and `video-vertical.mp4` (1080×1920) when the user wants a vertical cut. |
 
 References, read when you reach that step: [style.md](style.md) (what makes it good, read before storyboarding), [styles.md](styles.md) (the style presets: classic, keynote, pitch, hype, studio), [components.md](components.md) (the API), [review.md](review.md) (the checklist), [voice.md](voice.md) (a voiceover the video is cut to), [motion.md](motion.md) (the product's real motion, captured with reanimate), [revise.md](revise.md) (changing one scene of a finished video), [example.html](example.html) (a complete 24-second video), [page-contract.md](page-contract.md) (music modes and the render contract).
 
@@ -40,7 +40,7 @@ Do not invent features, numbers, testimonials, customer logos or press quotes. E
 
 First pick the **style** from [styles.md](styles.md): `classic`, `keynote` (calm, Apple-like), `pitch` (demo-day, YC-like), `hype` (fast, on the beat) or `studio` (a motion designer's promo: 3D type, tilted UI, graphic wipes). Use the one the user asked for; otherwise choose the one that fits the product and say why. The style sets the length, beat lengths, caption length, camera, transitions and music, so read its section before writing beats.
 
-Write `trailerkit/storyboard.json` following [storyboard.md](storyboard.md), the rules in [style.md](style.md) and the style's section. Default to 1920×1080 and generated music, at the style's length (20–35 seconds for `classic`).
+Write `trailerkit/storyboard.json` following [storyboard.md](storyboard.md), the rules in [style.md](style.md) and the style's section. Default to 1920×1080 and generated music, at the style's length (20–35 seconds for `classic`). One page renders every shape, so a vertical 1080×1920 cut for TikTok, Reels, Shorts and phone-first posts costs a layout pass, not a second video: offer it, and list the shapes in `format.cuts`.
 
 **A reference track.** If the user names a song or a track whose feel they want, shape the score on it before you write beats. With the file:
 
@@ -52,7 +52,7 @@ Write `trailerkit/storyboard.json` following [storyboard.md](storyboard.md), the
 
 If they name a song but have no file, ask for one. If they'd rather not, choose the tempo, key, major or minor, and genre by ear from what they describe ("dark, around 140, builds into a drop at 10 s"), say what you chose, and carry on.
 
-Then show the user the style (and the others in one line each, so they can switch), a short table (time, beat, what's on screen, caption) and the music plan, and ask for changes. **Wait for their answer before building**, unless they already told you to go ahead without checking. Ask them here, once, whether they want generated music, their own track (`--music song.mp3`, they need the rights) or none, and whether the video should have a voiceover (offer it for `classic`, `keynote` and `pitch`; see [voice.md](voice.md)). With a voice, the table gets a column for each beat's spoken line, and you name the voice.
+Then show the user the style (and the others in one line each, so they can switch), a short table (time, beat, what's on screen, caption) and the music plan, and ask for changes. **Wait for their answer before building**, unless they already told you to go ahead without checking. Ask them here, once, whether they want generated music, their own track (`--music song.mp3`, they need the rights) or none, whether the video should have a voiceover (offer it for `classic`, `keynote` and `pitch`; see [voice.md](voice.md)), and whether they also want the vertical cut for social posts (default: 16:9 only; say yes for a social launch). With a voice, the table gets a column for each beat's spoken line, and you name the voice.
 
 **A voiceover.** Write each speaking beat's `vo` line following [voice.md](voice.md). After the user approves, generate it (`{{CLI}} voice trailerkit/storyboard.json`, or the MCP tool `generate_voice`); it writes `trailerkit/voicemap.js` with every line's and word's times. Move the beats to fit the voice where a line ran long, then build the page on the voice map: scene changes in its pauses, moments on the words that name them.
 
@@ -76,7 +76,7 @@ Copy [template.html](template.html) to `trailerkit/video.html` and fill it in:
 {{CLI}} snap trailerkit/video.html --storyboard trailerkit/storyboard.json --out-dir trailerkit/out
 ```
 
-This saves a still at the start, middle and end of every beat and a labelled contact sheet at `trailerkit/out/sheet.png`. **Open the sheet image and look at it.** Go through [review.md](review.md), fix what fails, and snap again. For a doubtful moment, snap the exact seconds: `{{CLI}} snap trailerkit/video.html 7.4 7.6 --out-dir trailerkit/out`. Page errors are printed by the CLI; fix every one. With a voice, snap also prints the page's voice checks (cuts inside words, the drop mid-line); fix every one.
+This saves a still at the start, middle and end of every beat and a labelled contact sheet at `trailerkit/out/sheet.png`. **Open the sheet image and look at it.** With a vertical cut, snap it too (add `--vertical`; it writes `sheet-vertical.png`) and review both: on the tall frame, nothing cut off at the sides, nothing key in the top 12% or bottom 20%, no caption over the action, no text too small to read on a phone. Go through [review.md](review.md), fix what fails, and snap again. For a doubtful moment, snap the exact seconds: `{{CLI}} snap trailerkit/video.html 7.4 7.6 --out-dir trailerkit/out`. Page errors are printed by the CLI; fix every one. With a voice, snap also prints the page's voice checks (cuts inside words, the drop mid-line); fix every one.
 
 ### 5. Render and hand over
 
@@ -84,7 +84,7 @@ This saves a still at the start, middle and end of every beat and a labelled con
 {{CLI}} render trailerkit/video.html --out trailerkit/out/video.mp4
 ```
 
-Add `--music path/to/song.mp3 --sync` for the user's own track (it plays the song itself, so they need the rights; `--sync` fits the video to it, `--music-start 12` picks the part yourself), or `--music none`. To re-shape an existing page's score to a reference track without editing it, add `--music-ref path/to/song.mp3` (and `--music-start`): the generated score follows the song's structure and none of its audio is used. Rendering takes about 5 seconds per second of video. For `studio` and `hype`, render the final video with `--motion-blur 6` for camera-like blur on fast moves (it takes about six times as long, so leave it off while you iterate). A page with a voice is mixed with it automatically (the music ducks under each line) and gets subtitles next to the MP4 (`video.srt`). Then tell the user where the MP4 is, how long it is, the music and the voice used, and how to preview the page in a browser (open `trailerkit/video.html`; `?debug=1` adds a scrub bar). Mention anything you could not verify, such as how the audio sounds.
+Add `--music path/to/song.mp3 --sync` for the user's own track (it plays the song itself, so they need the rights; `--sync` fits the video to it, `--music-start 12` picks the part yourself), or `--music none`. To re-shape an existing page's score to a reference track without editing it, add `--music-ref path/to/song.mp3` (and `--music-start`): the generated score follows the song's structure and none of its audio is used. For the vertical cut too, add `--formats 16:9,9:16`: it renders `video.mp4` and then `video-vertical.mp4` (or `--vertical` for the vertical one alone). Rendering takes about 5 seconds per second of video, per shape. For `studio` and `hype`, render the final video with `--motion-blur 6` for camera-like blur on fast moves (it takes about six times as long, so leave it off while you iterate). A page with a voice is mixed with it automatically (the music ducks under each line) and gets subtitles next to the MP4 (`video.srt`). Then tell the user where the MP4 is, how long it is, the music and the voice used, and how to preview the page in a browser (open `trailerkit/video.html`; `?debug=1` adds a scrub bar). Mention anything you could not verify, such as how the audio sounds.
 
 ## Changing an existing video
 

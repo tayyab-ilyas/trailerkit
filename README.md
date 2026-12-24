@@ -112,6 +112,7 @@ trailerkit render page.html --music song.mp3 --music-start 12 # your own track (
 trailerkit render page.html --music song.mp3 --sync           # your own track, with the video fitted to its beat and drop
 trailerkit render page.html --music none                      # effects only
 trailerkit render page.html --motion-blur 6                   # camera-like motion blur on fast moves (6x slower)
+trailerkit render page.html --formats 16:9,9:16               # the 16:9 cut and a vertical one for TikTok, Reels and Shorts (video-vertical.mp4)
 ```
 
 Your track is level-matched, faded and ducked under the effects; the final mix lands at -14 LUFS for social platforms. Details in [docs/page-contract.md](docs/page-contract.md#music-and-effects).

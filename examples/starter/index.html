@@ -17,8 +17,11 @@
   screen effects (runtime/fx.js): a zoom-through on the drop, whips between shots, a leak.
   Palette: Formwell's coral (#ff6b57) and ink (#2b1b17) on warm peach. Captions: Bricolage
   Grotesque; the product UI keeps DM Sans. Every name and number is sample data.
-  Preview: open this file in a browser (?debug=1 for a scrub bar).
+  One page, two shapes: it lays itself out for 16:9 and for a vertical 9:16 cut (the .tk-portrait
+  rules below, and reel.pick() for the camera), so --formats 16:9,9:16 renders both.
+  Preview: open this file in a browser (?debug=1 for a scrub bar; ?size=1080x1920 for the vertical cut).
   Render:  node bin/trailerkit.mjs render examples/starter/index.html --out out/starter.mp4 --motion-blur 4
+           add --vertical for out/starter-vertical.mp4, or --formats 16:9,9:16 for both
 -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -56,7 +59,7 @@
 #pin .ph{color:#c2aaa1}
 .caret{display:inline-block;width:3px;height:32px;background:#2b1b17;margin-left:2px;opacity:0}
 #build{background:#2b1b17;color:#fff;font:700 22px var(--tk-sans);padding:20px 30px;border-radius:16px;white-space:nowrap}
-.work{display:flex;gap:28px}
+.work{--tk-gap:28px}
 #canvas{width:760px;height:600px;border-radius:22px;background:#fff;border:1px solid #f0dcd2;overflow:hidden;position:relative}
 #canvas .strip{height:12px;background:var(--f)}
 #canvas .in{padding:24px 34px}
@@ -108,6 +111,26 @@
 #ename{font:800 200px/1 var(--tk-display);letter-spacing:-.05em;color:#2b1b17}
 #esub{font:600 42px var(--tk-sans);color:#7a5a50}
 #esub b{color:#ff6b57}
+
+/* the vertical cut (1080x1920): the same app, narrower and taller, with the panel under the form;
+   captions sit at the top of the safe area, clear of the platform's own UI */
+.tk-portrait #s2{left:700px;top:-140px}
+.tk-portrait #s3{left:800px;top:1580px}
+.tk-portrait #site{left:100px;top:300px;width:880px;height:1220px}
+.tk-portrait .app{height:1172px}
+.tk-portrait .side{display:none}
+.tk-portrait .main{padding:28px 32px}
+.tk-portrait #canvas{width:auto}
+.tk-portrait .panel{width:auto}
+.tk-portrait #resp{left:32px;right:32px;flex-direction:column;gap:36px}
+.tk-portrait #resp .l{width:auto;display:flex;align-items:center;gap:44px}
+.tk-portrait #resp .bars{margin-top:0;flex:1}
+.tk-portrait #cards{flex:none}
+.tk-portrait #toast{left:280px;top:1350px}
+.tk-portrait #c1,.tk-portrait #c2,.tk-portrait #c3,.tk-portrait #c4{left:var(--tk-safe-left);top:var(--tk-safe-top);font-size:96px}
+.tk-portrait #endc .r{flex-direction:column;gap:30px}
+.tk-portrait #ename{font-size:180px}
+.tk-portrait #esub{font-size:40px;text-align:center;max-width:860px;line-height:1.3}
 </style>
 </head>
 <body>
@@ -125,7 +148,7 @@
         </div>
         <div class="main">
           <div class="prompt"><div id="pin"><span id="ptxt"></span><i class="caret" id="pcar"></i><span class="ph" id="pph">Describe your form…</span></div><span id="build">Build form</span></div>
-          <div class="work" id="work">
+          <div class="work tk-split" id="work">
             <div id="canvas"><div class="strip"></div><div class="in">
               <div id="ftitle"></div><div id="fsub"></div>
               <div class="fld"><label>Your name</label><div class="box"></div></div>
@@ -175,7 +198,7 @@ const reel = Trailerkit.create({
   duration: END,
   score: { bpm: BPM, key: 'G', drop: D, sections: [{ at: 0, mood: 'build' }, { at: D, mood: 'drive' }, { at: bars(8.5), mood: 'resolve' }] },
 });
-const { tl, sfx, camera, cursor, caption, type, blink, pop, press, count, onFrame, blurTween } = reel;
+const { tl, sfx, camera, cursor, caption, type, blink, pop, press, count, onFrame, blurTween, pick, pt } = reel;
 reel.backdrop();
 const fx = TrailerkitFX.install(reel);
 const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)];
@@ -200,6 +223,8 @@ PEOPLE.forEach(([n, d, c], i) => $('#cards').insertAdjacentHTML('beforeend',
 // one reel.scene per storyboard beat: its id, and its start and end on the bar grid. Every time inside a
 // scene comes from its own start (or the grid), so rewriting one scene moves nothing else.
 reel.start(() => {
+  // pick(16:9, 9:16): where the camera looks and how close, for each shape of frame. On the
+  // vertical cut the caption takes the top of the frame, so the action sits below the middle (dy).
   /* bars 0-2: close on the empty prompt; the sentence is typed */
   reel.scene('prompt', 0, D, () => {
     camera.set({ x: 1060, y: 250 }, { zoom: 1.4 });
