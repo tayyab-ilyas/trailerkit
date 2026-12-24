@@ -1138,6 +1138,28 @@
       });
     }
 
+    // ---------------- scenes: one block per storyboard beat ----------------
+    const SCENES = [];
+    /**
+     * One storyboard beat's block. `id` is the beat's `id` in storyboard.json, `at` and `end` its
+     * times (from the storyboard, the voice map or the beat map: never from where the previous block
+     * stopped), so rewriting one scene moves nothing else. `build(s)` schedules the beat, with
+     * s = { id, at, end, dur, mid }. Call it inside start(). The renderer reads the scenes
+     * (`trailerkit beats`, `snap --beat id`, `render --beat id`).
+     */
+    function scene(id, at, end, build) {
+      if (typeof id !== 'string' || !/^[A-Za-z0-9][\w.-]*$/.test(id)) throw new Error(`trailerkit: scene id "${id}" should be a short name of letters, digits, - or _ (the beat's id in storyboard.json)`);
+      if (SCENES.some((s) => s.id === id)) throw new Error(`trailerkit: there are two scenes "${id}"`);
+      if (!(Number.isFinite(at) && Number.isFinite(end) && end > at)) throw new Error(`trailerkit: scene "${id}" needs numbers at < end (got ${at}, ${end})`);
+      const s = { id, at, end, dur: end - at, mid: (at + end) / 2 };
+      SCENES.push({ id, at, end });
+      if (build) {
+        try { build(s); } catch (e) { if (e instanceof Error && !e.message.includes(`scene "${id}"`)) e.message = `scene "${id}": ${e.message}`; throw e; }
+      }
+      return s;
+    }
+    api.scenes = () => SCENES.map((s) => ({ ...s })).sort((a, b) => a.at - b.at);
+
     /** Build the video: `build` schedules everything on the timeline. Call once, last. */
     function start(build) {
       document.fonts.ready.then(async () => {
@@ -1203,7 +1225,7 @@
     }
 
     return {
-      W, H, DURATION, tl, stage, world, hud, rng, sfx, onFrame, rect, pt, start, beat, bar, clip, style: STYLE,
+      W, H, DURATION, tl, stage, world, hud, rng, sfx, onFrame, rect, pt, start, scene, beat, bar, clip, style: STYLE,
       camera, cursor, caption, title, kinetic, splitChars, blurTween,
       type, text, blink, pop, appear, vanish, press, marker, stream, count, draw, terminal,
       wipe, flash, backdrop, react, voice, motion,

@@ -23,6 +23,7 @@
   },
   "beats": [
     {
+      "id": "prompt",
       "at": 0,
       "end": 2.924,
       "role": "hook",
@@ -30,12 +31,14 @@
       "vo": "Ask your agent for a launch video."
     },
     {
+      "id": "name",
       "at": 2.924,
       "end": 4.463,
       "role": "name",
       "caption": "trailerkit"
     },
     {
+      "id": "repo",
       "at": 4.463,
       "end": 7.541,
       "role": "moment",
@@ -43,6 +46,7 @@
       "vo": "It reads your repo, colours and all."
     },
     {
+      "id": "plan",
       "at": 7.541,
       "end": 9.08,
       "role": "moment",
@@ -50,6 +54,7 @@
       "vo": "Then it plans every beat."
     },
     {
+      "id": "motion",
       "at": 9.08,
       "end": 15.236,
       "role": "moment",
@@ -60,6 +65,7 @@
       ]
     },
     {
+      "id": "score",
       "at": 15.236,
       "end": 21.392,
       "role": "moment",
@@ -70,12 +76,14 @@
       ]
     },
     {
+      "id": "styles",
       "at": 21.392,
       "end": 25.241,
       "role": "moment",
       "caption": "Five styles"
     },
     {
+      "id": "effects",
       "at": 25.241,
       "end": 27.548,
       "role": "moment",
@@ -83,6 +91,7 @@
       "vo": "Five styles, and effects on the beat."
     },
     {
+      "id": "voice",
       "at": 27.548,
       "end": 30.626,
       "role": "moment",
@@ -90,6 +99,7 @@
       "vo": "Your repo in. A launch video out."
     },
     {
+      "id": "check",
       "at": 30.626,
       "end": 33.703,
       "role": "proof",
@@ -97,6 +107,7 @@
       "vo": "Then it checks its own work."
     },
     {
+      "id": "render",
       "at": 33.703,
       "end": 38.32,
       "role": "proof",
@@ -107,12 +118,14 @@
       ]
     },
     {
+      "id": "break",
       "at": 38.32,
       "end": 39.859,
       "role": "break",
       "caption": "every frame is HTML"
     },
     {
+      "id": "end",
       "at": 39.859,
       "end": 44.478,
       "role": "end",

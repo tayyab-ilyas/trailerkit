@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { parseArgs } from 'node:util';
-import { render, snap } from '../lib/render.mjs';
+import { render, snap, listBeats } from '../lib/render.mjs';
+import { describeBeats } from '../lib/scenes.mjs';
 import { exportHyperFrames } from '../lib/hyperframes.mjs';
 import { init } from '../lib/init.mjs';
 import { storyboardSnaps } from '../lib/storyboard.mjs';
@@ -59,6 +60,12 @@ Usage:
   trailerkit snap   <page.html> <seconds...> [--out-dir out] [--captions|--no-captions]
   trailerkit snap   <page.html> --storyboard storyboard.json [--out-dir out]
       Stills at the start, middle and end of every beat, plus a contact sheet.
+  trailerkit snap   <page.html> --beat <id> [--storyboard storyboard.json] [--out-dir out]
+      Five stills across one beat (start, 1/4, middle, 3/4, end; three under a second) and its own
+      sheet, sheet-<id>.png. A beat is named by its id, its number, or words from its caption or line.
+  trailerkit beats  <page.html|storyboard.json> [--storyboard storyboard.json] [--json]
+      Lists the beats: number, id, times, role, caption and spoken line. Given the page, it reads
+      its reel.scene blocks too, and says where they and the storyboard disagree.
 
 Music (default: whatever the page sets, usually generate):
   --music generate     the page's own score, no license needed
@@ -116,6 +123,7 @@ try {
       captions: { type: 'boolean' },
       'no-captions': { type: 'boolean' },
       storyboard: { type: 'string' },
+      beat: { type: 'string' },
       provider: { type: 'string' },
       voice: { type: 'string' },
       'voice-gain': { type: 'string' },
@@ -184,6 +192,13 @@ try {
   } else if (values.help || !cmd || !pagePath) {
     console.log(HELP);
     process.exit(values.help ? 0 : 1);
+  } else if (cmd === 'beats') {
+    const res = await listBeats(pagePath, { storyboard: values.storyboard });
+    if (values.json) console.log(JSON.stringify({ beats: res.beats, notes: res.notes, storyboard: res.storyboard ?? null }, null, 2));
+    else {
+      console.log(describeBeats(res.beats, res.notes));
+      for (const e of [...new Set(res.errors ?? [])]) console.log(`page error: ${e}`);
+    }
   } else if (cmd === 'music' && values.map) {
     // a beat map for a page that moves with the user's own track (reel.react)
     const m = beatMap(pagePath, { start: num('start'), duration: num('duration') });
@@ -264,6 +279,7 @@ try {
     });
     const what = res.music === 'track' ? `your track (${res.track})` : res.music === 'generate' ? (res.ref ? `generated music shaped on ${ref} (${res.ref.score.bpm} bpm, ${res.ref.score.key} ${res.ref.score.scale}, ${res.ref.score.genre})` : 'generated music') : 'no music';
     console.log(`\nwrote ${res.out} with ${what}${res.sfx ? ' + effects' : ''}`);
+    if (res.beat) console.log(`beat ${res.beat.n} "${res.beat.id}": ${res.beat.at.toFixed(2)}–${res.beat.end.toFixed(2)} s of the video (${res.beat.seconds.toFixed(2)} s). Render the whole video once you're done with the scene.`);
     if (res.sync) {
       const s = res.sync;
       console.log(`synced: the page plays at ${s.songBpm} bpm (${s.rate === 1 ? 'unchanged' : `×${s.rate.toFixed(3)}`}), ${s.duration.toFixed(2)} s long; the song starts at ${s.start} s` +
@@ -278,7 +294,7 @@ try {
     if (res.music === 'track') console.log(`\nNote: ${RIGHTS_NOTICE}`);
   } else if (cmd === 'snap') {
     let times = rest;
-    if (values.storyboard) {
+    if (values.storyboard && !values.beat) {
       const sb = storyboardSnaps(values.storyboard);
       for (const w of sb.warnings) console.log(`storyboard: ${w}`);
       times = [...sb.times, ...rest.map(Number)];
@@ -287,7 +303,11 @@ try {
     const { sheet, errors, voiceNotes } = await snap(pagePath, times, { outDir: values['out-dir'], captions: captionsOption() });
     for (const e of [...new Set(errors)]) console.log(`page error: ${e}`);
     for (const n of voiceNotes) console.log(`voice: ${n}`);
-    console.log(`wrote ${times.length} stills and ${sheet}`);
+    if (beat) {
+      console.log(`beat ${beat.n} "${beat.id}": ${beat.at.toFixed(2)}–${beat.end.toFixed(2)} s${beat.caption?.length ? ` · ${beat.caption.join(' / ')}` : ''}`);
+      for (const n of beatNotes) console.log(`note: ${n}`);
+    }
+    console.log(`wrote ${stills.length} stills and ${sheet}`);
   } else {
     console.log(HELP);
     process.exit(1);

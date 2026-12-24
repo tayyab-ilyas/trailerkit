@@ -18,13 +18,25 @@
 const reel = Trailerkit.create({ duration: 24 });
 reel.backdrop();
 reel.start(() => {
-  // schedule everything here, in seconds
-  reel.caption('#c1', 0.4, 2.5);
+  // schedule everything here, in seconds: one scene per storyboard beat
+  reel.scene('hook', 0, 3, (s) => {
+    reel.caption('#c1', s.at + 0.4, s.end - 0.5);
+  });
 });
 </script>
 ```
 
 Both files are classic scripts, not modules, so the page also works when opened straight from disk. All timings are absolute seconds on one GSAP timeline (`reel.tl`); anything GSAP can do, you can add to it.
+
+## Scenes
+
+| Call | What it does |
+| --- | --- |
+| `scene(id, at, end, build)` | One storyboard beat's block: `id` is the beat's `id` in storyboard.json, `at` and `end` its times. `build(s)` runs at once with `s = { id, at, end, dur, mid }` and schedules the beat. Call it inside `start()`. Returns `s`. |
+
+Give every beat its own scene, and take every time inside it from `s.at` and `s.end`, the voice map (`vo.word('…').at`, `vo.pause(k)`) or the beat grid (`beat()`, `bar()`, a beat map), never from where the previous scene stopped. Then one scene can be rewritten, made longer or moved without shifting the others ([skill/revise.md](../skill/revise.md)). Something two scenes share (an element list both animate, a measured rect) goes above the scenes, inside `start()`.
+
+The renderer reads the scenes (`window.trailerkit.scenes()`): `trailerkit beats page.html` lists them next to the storyboard's beats and says where the two disagree, `snap page.html --beat <id>` takes five stills across one scene (three under a second) and a sheet of it (`sheet-<id>.png`), and `render page.html --beat <id>` renders just that scene, with its slice of the soundtrack, to `<out>-<id>.mp4`. A beat can be named by its id, its number, or words from its caption or line. Pages without scenes still render; their beats come from the storyboard.
 
 **Rules that keep renders identical:** schedule everything on `reel.tl` (no `setTimeout`, CSS animations or `Math.random`; use `reel.rng(seed)`), and measure layout with `reel.rect()` inside the `start()` callback, where the camera is at rest.
 

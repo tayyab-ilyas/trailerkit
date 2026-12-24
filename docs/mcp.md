@@ -64,7 +64,7 @@ Renders are jobs rather than one long call because they take minutes and many cl
 
 ## Resources and prompt
 
-- Every instruction document is also a resource: `trailerkit://docs/SKILL.md`, `style.md`, `styles.md`, `storyboard.md`, `review.md`, `music.md`, `voice.md`, `motion.md`, `components.md`, `page-contract.md`, `template.html`, `example.html`.
+- Every instruction document is also a resource: `trailerkit://docs/SKILL.md`, `style.md`, `styles.md`, `storyboard.md`, `review.md`, `music.md`, `voice.md`, `motion.md`, `revise.md`, `components.md`, `page-contract.md`, `template.html`, `example.html`.
 - `launch_video` (arguments `project_dir` and, optionally, `style`) is a prompt that walks the agent through the whole workflow.
 
 ## Develop
