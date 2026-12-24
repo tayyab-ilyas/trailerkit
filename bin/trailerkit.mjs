@@ -108,6 +108,7 @@ Captions (burned into the picture, from the voice map):
                        of its own. Use it for social cuts and vertical videos, which play muted.
   --no-captions        leave the page's own captions out. video.srt is written either way.
 
+trailerkit --version prints the version.
 Env: BROWSER_PATH (Chrome/Edge/Chromium binary), FFMPEG_PATH, ELEVENLABS_API_KEY, TRAILERKIT_PACKS (packs folder)`;
 
 let values, positionals;
@@ -153,11 +154,18 @@ try {
       formats: { type: 'string' },
       key: { type: 'string' },
       help: { type: 'boolean', short: 'h' },
+      version: { type: 'boolean', short: 'v' },
     },
   }));
 } catch (e) {
   console.error(e.message.split('\n')[0]);
   process.exit(1);
+}
+
+if (values.version) {
+  const { readFileSync } = await import('node:fs');
+  console.log(JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version);
+  process.exit(0);
 }
 
 const [cmd, pagePath, ...rest] = positionals;
@@ -219,7 +227,7 @@ try {
       console.log(`${r.replaced ? 'updated' : 'installed'} ${r.name} ${r.version} (${r.title}) in ${r.dir}`);
       if (r.license) console.log(`license: activated with ${r.license.provider}, key ${r.license.key}${r.license.product ? ` (${r.license.product})` : ''}`);
       for (const w of r.warnings) console.log(`warning: ${w}`);
-      console.log('\nRun trailerkit init in your project (again) to copy it into trailerkit/packs/.');
+      console.log(`\nNext: in each project, run init again (trailerkit init, or npx @txyyxb/trailerkit init).\nIt copies ${r.name} into trailerkit/packs/ and tells your agent about its ${r.kind === 'score' ? 'presets' : 'styles'}.`);
     } else if (pagePath === 'remove') {
       if (!arg) throw new Error('pack remove needs the pack\'s name (see trailerkit pack list)');
       const r = await removePack(arg);

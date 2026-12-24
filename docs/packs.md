@@ -13,6 +13,29 @@ the skill and the MCP server are all free. A pack is optional extra content that
 Packs are distributed separately from trailerkit, under their own license (usually proprietary).
 None of their files are in the npm package or this repository.
 
+## After you buy a pack
+
+You get a zip and a license key for each pack, from the link in your purchase email. Styles Pro and
+Scores Pro each have their own key; Both Packs gives you both, so match each key to its zip.
+
+1. Use trailerkit 0.11.1 or later. `npx @txyyxb/trailerkit --version` prints it.
+2. Install each pack with its own key, from anywhere:
+
+   ```sh
+   npx @txyyxb/trailerkit pack add ~/Downloads/styles-pro-1.0.0.zip --key <your Styles Pro key>
+   npx @txyyxb/trailerkit pack add ~/Downloads/scores-pro-1.0.0.zip --key <your Scores Pro key>
+   ```
+
+   The key is checked once and activated for this computer (up to 3 computers per key).
+3. In each project where you want them, run init again: `npx @txyyxb/trailerkit init`. It copies the
+   packs into `trailerkit/packs/` and tells your agent about the new styles and score presets.
+4. Ask your agent for them by name: "make a launch video in the phosphor style", "score it with
+   low-orbit".
+
+If you installed trailerkit so that `trailerkit` is on your PATH, the commands below work without
+`npx @txyyxb/`. To move a pack to another computer, `pack remove` it here first to free its
+activation.
+
 ## Install, list, remove
 
 ```sh
