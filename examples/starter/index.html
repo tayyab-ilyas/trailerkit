@@ -197,87 +197,97 @@ const PEOPLE = [['Maya Ortiz', '+1 · vegetarian', '#ff6b57'], ['Jonas Berg', 's
 PEOPLE.forEach(([n, d, c], i) => $('#cards').insertAdjacentHTML('beforeend',
   `<div class="card"><span class="av" style="background:${c}">${n.split(' ').map((w) => w[0]).join('')}</span><div><b>${n}</b><p>${d}</p></div><span class="t">${i + 1}m ago</span></div>`));
 
+// one reel.scene per storyboard beat: its id, and its start and end on the bar grid. Every time inside a
+// scene comes from its own start (or the grid), so rewriting one scene moves nothing else.
 reel.start(() => {
   /* bars 0-2: close on the empty prompt; the sentence is typed */
-  camera.set({ x: 1060, y: 250 }, { zoom: 1.4 });
-  camera.move(0.2, D - 0.6, { x: 1070, y: 250 }, { zoom: 1.48, ease: 'sine.inOut' });
-  cursor.place(0, { x: 900, y: 420 });
-  cursor.show(0.3);
-  cursor.move(0.3, 0.3, '#pin', { dx: -300 });
-  cursor.click(0.6, '#pin', { dx: -300 });
-  tl.set('#pcar', { opacity: 1 }, 0.65);
-  const typed = type('#ptxt', "RSVP for Friday's launch party", 0.8, { cps: 22, hide: '#pph' });
-  blink('#pcar', typed, D - B);
-  cursor.move(typed + 0.1, 0.6, '#build');
-  caption('#c1', 0.5, D - 0.3, { enter: 'up', exit: 'fade' });
+  reel.scene('prompt', 0, D, () => {
+    camera.set({ x: 1060, y: 250 }, { zoom: 1.4 });
+    camera.move(0.2, D - 0.6, { x: 1070, y: 250 }, { zoom: 1.48, ease: 'sine.inOut' });
+    cursor.place(0, { x: 900, y: 420 });
+    cursor.show(0.3);
+    cursor.move(0.3, 0.3, '#pin', { dx: -300 });
+    cursor.click(0.6, '#pin', { dx: -300 });
+    tl.set('#pcar', { opacity: 1 }, 0.65);
+    const typed = type('#ptxt', "RSVP for Friday's launch party", 0.8, { cps: 22, hide: '#pph' });
+    blink('#pcar', typed, D - B);
+    cursor.move(typed + 0.1, 0.6, '#build');
+    caption('#c1', 0.5, D - 0.3, { enter: 'up', exit: 'fade' });
+  });
 
   /* the drop: Build is clicked a beat before it; on it, zoom through into the canvas */
-  cursor.click(D - B, '#build');
-  press('#build', D - B, { sound: false });
-  fx.zoom(null, { mid: D, x: 1200, y: 240, depth: 3, expose: 0.3 });
-  fx.shake(D, { dur: 0.4, amount: 9, rotate: 0.4 });
-  cursor.hide(D - 0.1);
-  camera.move(D, 0.001, '#canvas', { zoom: 1.38, dy: -60 });
-  camera.move(D + 0.02, bars(2) - 0.1, '#canvas', { zoom: 1.3, dy: 40, ease: 'sine.inOut' });
-  type('#ftitle', 'Friday launch party', D + 0.05, { cps: 40 });
-  type('#fsub', 'Tell us if you can make it by Thursday.', D + 0.5, { cps: 60 });
-  $$('.fld').forEach((f, i) => { tl.fromTo(f, { opacity: 0, y: 24, scale: 0.97 }, { opacity: 1, y: 0, scale: 1, duration: 0.45, ease: 'back.out(1.7)', immediateRender: false }, D + beats(1 + i)); sfx('pop', D + beats(1 + i), { soft: true }); });
-  tl.fromTo('#submit', { opacity: 0, scale: 0.6 }, { opacity: 1, scale: 1, duration: 0.45, ease: 'back.out(2)', immediateRender: false }, D + beats(5));
-  sfx('pop', D + beats(5));
-  caption('#c2', D + 0.4, bars(4) - 0.15, { enter: 'right', exit: 'up' });
+  reel.scene('build', D, bars(4), () => {
+    cursor.click(D - B, '#build');
+    press('#build', D - B, { sound: false });
+    fx.zoom(null, { mid: D, x: 1200, y: 240, depth: 3, expose: 0.3 });
+    fx.shake(D, { dur: 0.4, amount: 9, rotate: 0.4 });
+    cursor.hide(D - 0.1);
+    camera.move(D, 0.001, '#canvas', { zoom: 1.38, dy: -60 });
+    camera.move(D + 0.02, bars(2) - 0.1, '#canvas', { zoom: 1.3, dy: 40, ease: 'sine.inOut' });
+    type('#ftitle', 'Friday launch party', D + 0.05, { cps: 40 });
+    type('#fsub', 'Tell us if you can make it by Thursday.', D + 0.5, { cps: 60 });
+    $$('.fld').forEach((f, i) => { tl.fromTo(f, { opacity: 0, y: 24, scale: 0.97 }, { opacity: 1, y: 0, scale: 1, duration: 0.45, ease: 'back.out(1.7)', immediateRender: false }, D + beats(1 + i)); sfx('pop', D + beats(1 + i), { soft: true }); });
+    tl.fromTo('#submit', { opacity: 0, scale: 0.6 }, { opacity: 1, scale: 1, duration: 0.45, ease: 'back.out(2)', immediateRender: false }, D + beats(5));
+    sfx('pop', D + beats(5));
+    caption('#c2', D + 0.4, bars(4) - 0.15, { enter: 'right', exit: 'up' });
+  });
 
   /* bar 4: whip to the theme: three swatches clicked on the beat, the form recolours each time */
-  const T = bars(4);
-  fx.whip(null, { mid: T, dir: 'left' });
-  camera.move(T, 0.001, { x: 1180, y: 440 }, { zoom: 1.45 });
-  camera.move(T + 0.01, bars(1.5), { x: 1160, y: 450 }, { zoom: 1.52, ease: 'sine.inOut' });
-  cursor.place(T, { x: 1560, y: 600 });
-  cursor.show(T + 0.05);
-  [['#sw1', '#2fb58a'], ['#sw2', '#2f6bdb'], ['#sw0', '#ff6b57']].forEach(([sw, c], i) => {
-    const at = T + beats(1 + i * 1.5);
-    cursor.move(at - 0.4, 0.35, sw);
-    cursor.click(at, sw);
-    tl.to(ACC, { c, duration: 0.3, ease: 'power2.out' }, at + 0.05);
-    $$('.sws i').forEach((q) => cls('#' + q.id, at + 0.05, 'on', q.id === sw.slice(1)));
+  reel.scene('theme', bars(4), bars(6), ({ at: T }) => {
+    fx.whip(null, { mid: T, dir: 'left' });
+    camera.move(T, 0.001, { x: 1180, y: 440 }, { zoom: 1.45 });
+    camera.move(T + 0.01, bars(1.5), { x: 1160, y: 450 }, { zoom: 1.52, ease: 'sine.inOut' });
+    cursor.place(T, { x: 1560, y: 600 });
+    cursor.show(T + 0.05);
+    [['#sw1', '#2fb58a'], ['#sw2', '#2f6bdb'], ['#sw0', '#ff6b57']].forEach(([sw, c], i) => {
+      const at = T + beats(1 + i * 1.5);
+      cursor.move(at - 0.4, 0.35, sw);
+      cursor.click(at, sw);
+      tl.to(ACC, { c, duration: 0.3, ease: 'power2.out' }, at + 0.05);
+      $$('.sws i').forEach((q) => cls('#' + q.id, at + 0.05, 'on', q.id === sw.slice(1)));
+    });
+    caption('#c3', T + 0.3, bars(6) - 0.4, { enter: 'left', exit: 'left' });
   });
-  caption('#c3', T + 0.3, bars(6) - 0.4, { enter: 'left', exit: 'left' });
 
   /* bar 6: Share, clicked on the bar line, with a punch-in; the link is copied */
-  const S = bars(6);
-  cursor.move(S - 0.6, 0.5, '#share');
-  cursor.click(S, '#share');
-  press('#share', S, { sound: false });
-  camera.punch(S, '#share', { zoom: 1.3, dur: 0.3 });
-  fx.shake(S + 0.02, { dur: 0.3, amount: 6, rotate: 0.3 });
-  pop('#toast', S + 0.15);
-  sfx('rise', S + 0.1);
-  cursor.hide(S + 0.7);
+  reel.scene('share', bars(6), bars(6.5), ({ at: S }) => {
+    cursor.move(S - 0.6, 0.5, '#share');
+    cursor.click(S, '#share');
+    press('#share', S, { sound: false });
+    camera.punch(S, '#share', { zoom: 1.3, dur: 0.3 });
+    fx.shake(S + 0.02, { dur: 0.3, amount: 6, rotate: 0.3 });
+    pop('#toast', S + 0.15);
+    sfx('rise', S + 0.1);
+    cursor.hide(S + 0.7);
+  });
 
   /* bar 6.5: whip up to the answers: the count climbs on the beat, a card per beat, the bars grow */
-  const R = bars(6.5);
-  fx.whip(null, { mid: R, dir: 'up' });
-  tl.set('#work', { opacity: 0 }, R); tl.set('#resp', { opacity: 1 }, R); tl.set('#toast', { opacity: 0 }, R);
-  camera.move(R, 0.001, { x: 960, y: 600 }, { zoom: 1.18 });
-  camera.move(R + 0.01, bars(2), { x: 960, y: 590 }, { zoom: 1.24, ease: 'sine.inOut' });
-  count('#rnum', R + 0.1, bars(1.8), 0, 42, { ease: 'power1.out' });
-  $$('.card').forEach((c, i) => { tl.fromTo(c, { opacity: 0, x: 80 }, { opacity: 1, x: 0, duration: 0.4, ease: 'expo.out', immediateRender: false }, R + beats(1 + i)); sfx('pop', R + beats(1 + i), { soft: true }); });
-  tl.to('#b1', { width: 280, duration: bars(1.6), ease: 'power2.out' }, R + 0.3);
-  tl.to('#b2', { width: 160, duration: bars(1.6), ease: 'power2.out' }, R + 0.3);
-  count('#b1t', R + 0.3, bars(1.6), 0, 64, { format: (v) => Math.round(v) + '%' });
-  count('#b2t', R + 0.3, bars(1.6), 0, 36, { format: (v) => Math.round(v) + '%' });
-  caption('#c4', R + 0.4, bars(8.5) - 0.5, { enter: 'words', exit: 'up' });
+  reel.scene('answers', bars(6.5), bars(8.5), ({ at: R }) => {
+    fx.whip(null, { mid: R, dir: 'up' });
+    tl.set('#work', { opacity: 0 }, R); tl.set('#resp', { opacity: 1 }, R); tl.set('#toast', { opacity: 0 }, R);
+    camera.move(R, 0.001, { x: 960, y: 600 }, { zoom: 1.18 });
+    camera.move(R + 0.01, bars(2), { x: 960, y: 590 }, { zoom: 1.24, ease: 'sine.inOut' });
+    count('#rnum', R + 0.1, bars(1.8), 0, 42, { ease: 'power1.out' });
+    $$('.card').forEach((c, i) => { tl.fromTo(c, { opacity: 0, x: 80 }, { opacity: 1, x: 0, duration: 0.4, ease: 'expo.out', immediateRender: false }, R + beats(1 + i)); sfx('pop', R + beats(1 + i), { soft: true }); });
+    tl.to('#b1', { width: 280, duration: bars(1.6), ease: 'power2.out' }, R + 0.3);
+    tl.to('#b2', { width: 160, duration: bars(1.6), ease: 'power2.out' }, R + 0.3);
+    count('#b1t', R + 0.3, bars(1.6), 0, 64, { format: (v) => Math.round(v) + '%' });
+    count('#b2t', R + 0.3, bars(1.6), 0, 36, { format: (v) => Math.round(v) + '%' });
+    caption('#c4', R + 0.4, bars(8.5) - 0.5, { enter: 'words', exit: 'up' });
+  });
 
   /* bar 8.5, resolve: the accent sweeps across into the name */
-  const E = bars(8.5);
-  reel.wipe(E - 0.3, { color: '#fff0e6' });
-  $('.tk-hud').appendChild($('#endc'));   // above the wipe
-  tl.set('#endc', { visibility: 'visible' }, E + 0.2);
-  tl.fromTo('#endc .logo', { scale: 0.3, rotate: -30 }, { scale: 1, rotate: 0, duration: 0.6, ease: 'back.out(2)', immediateRender: false }, E + 0.2);
-  tl.fromTo('#ename', { opacity: 0, x: 60 }, { opacity: 1, x: 0, duration: 0.7, ease: 'power4.out', immediateRender: false }, E + 0.3);
-  blurTween('#ename', E + 0.3, 24, 0, 0.7, { ax: 1, ay: 0.05 });
-  tl.fromTo('#esub', { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.8, ease: 'power4.out', immediateRender: false }, E + 1.0);
-  fx.leak(E + 0.5, { dur: 2.4, from: 'right', colors: ['#ff6b57', '#ffd98a', '#fff4ec'], opacity: 0.5 });
-  sfx('chime', E + 0.25);
+  reel.scene('end', bars(8.5), END, ({ at: E }) => {
+    reel.wipe(E - 0.3, { color: '#fff0e6' });
+    $('.tk-hud').appendChild($('#endc'));   // above the wipe
+    tl.set('#endc', { visibility: 'visible' }, E + 0.2);
+    tl.fromTo('#endc .logo', { scale: 0.3, rotate: -30 }, { scale: 1, rotate: 0, duration: 0.6, ease: 'back.out(2)', immediateRender: false }, E + 0.2);
+    tl.fromTo('#ename', { opacity: 0, x: 60 }, { opacity: 1, x: 0, duration: 0.7, ease: 'power4.out', immediateRender: false }, E + 0.3);
+    blurTween('#ename', E + 0.3, 24, 0, 0.7, { ax: 1, ay: 0.05 });
+    tl.fromTo('#esub', { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.8, ease: 'power4.out', immediateRender: false }, E + 1.0);
+    fx.leak(E + 0.5, { dur: 2.4, from: 'right', colors: ['#ff6b57', '#ffd98a', '#fff4ec'], opacity: 0.5 });
+    sfx('chime', E + 0.25);
+  });
 });
 </script>
 </body>

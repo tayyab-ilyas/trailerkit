@@ -66,19 +66,29 @@ const { tl, sfx, camera, cursor, caption, title, kinetic, type, blink, pop, appe
 reel.backdrop();
 
 reel.start(() => {
-  /* 0–5 hook */
-  caption('#c1', 0.4, 4.4);   // enter/exit default to the style's doors
+  // One reel.scene per storyboard beat: the beat's "id", "at" and "end" from storyboard.json. Every
+  // time inside a scene comes from its own s.at / s.end (or the voice map, or the beat grid), never
+  // from where the previous scene stopped, so one scene can be rewritten without moving the others.
 
-  /* 5–19 product moments: one block per beat, times from storyboard.json */
-  appear('#app', 5, { sound: 'whoosh' });   // motion defaults to the style
+  /* hook */
+  reel.scene('hook', 0, 5, (s) => {
+    caption('#c1', s.at + 0.4, s.end - 0.6);   // enter/exit default to the style's doors
+  });
 
-  /* 19–24 end card */
-  wipe(18.9);
-  tl.set('#end', { visibility: 'visible' }, 19.5);
-  title('#endname', 19.7);
-  title('#endtag', 20.6, { enter: 'words' });
-  appear('#endsm', 21.5, { y: 16 });
-  sfx('chime', 19.7);
+  /* product moments: one scene per beat */
+  reel.scene('product', 5, 19, (s) => {
+    appear('#app', s.at, { sound: 'whoosh' });   // motion defaults to the style
+  });
+
+  /* end card */
+  reel.scene('end', 19, 24, (s) => {
+    wipe(s.at - 0.1);
+    tl.set('#end', { visibility: 'visible' }, s.at + 0.5);
+    title('#endname', s.at + 0.7);
+    title('#endtag', s.at + 1.6, { enter: 'words' });
+    appear('#endsm', s.at + 2.5, { y: 16 });
+    sfx('chime', s.at + 0.7);
+  });
 });
 </script>
 </body>

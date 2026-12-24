@@ -1,6 +1,6 @@
 ---
 name: trailerkit
-description: Make a launch video, demo video, product promo, trailer or explainer for this project with trailerkit. Use when the user asks for a video about their product, app, CLI, library, extension or site (for a launch, Product Hunt, a README, social posts or a landing page), or asks to change, re-time, re-score or re-render one in trailerkit/.
+description: Make a launch video, demo video, product promo, trailer or explainer for this project with trailerkit. Use when the user asks for a video about their product, app, CLI, library, extension or site (for a launch, Product Hunt, a README, social posts or a landing page), or asks to change, re-time, re-score or re-render one in trailerkit/, including one scene of it in plain words ("make the pricing scene punchier").
 ---
 
 # trailerkit: launch videos from this codebase
@@ -18,7 +18,7 @@ Files you work with (all relative to the project root):
 | `trailerkit/runtime/` | The runtime (`trailerkit.js`, `trailerkit.css`). Don't edit it. |
 | `trailerkit/out/` | Stills, contact sheets and MP4s (git-ignored). |
 
-References, read when you reach that step: [style.md](style.md) (what makes it good, read before storyboarding), [styles.md](styles.md) (the style presets: classic, keynote, pitch, hype, studio), [components.md](components.md) (the API), [review.md](review.md) (the checklist), [voice.md](voice.md) (a voiceover the video is cut to), [motion.md](motion.md) (the product's real motion, captured with reanimate), [example.html](example.html) (a complete 24-second video), [page-contract.md](page-contract.md) (music modes and the render contract).
+References, read when you reach that step: [style.md](style.md) (what makes it good, read before storyboarding), [styles.md](styles.md) (the style presets: classic, keynote, pitch, hype, studio), [components.md](components.md) (the API), [review.md](review.md) (the checklist), [voice.md](voice.md) (a voiceover the video is cut to), [motion.md](motion.md) (the product's real motion, captured with reanimate), [revise.md](revise.md) (changing one scene of a finished video), [example.html](example.html) (a complete 24-second video), [page-contract.md](page-contract.md) (music modes and the render contract).
 
 ## Workflow
 
@@ -65,7 +65,7 @@ Copy [template.html](template.html) to `trailerkit/video.html` and fill it in:
 1. **Style and theme**: pass the storyboard's style to `Trailerkit.create({ style, … })`. For `studio`, also load `runtime/fx.css` and `runtime/fx.js` and call `const fx = TrailerkitFX.install(reel)` for its blocks (see the "Studio effects" section of [components.md](components.md)). Theme the `.tk-stage` variables with the brand colours and fonts. For a dark product (most CLIs and developer tools) add the `dark` class to `.tk-stage` first.
 2. **Rebuild the product UI** in the world layer as static HTML and CSS: the screens your beats need, nothing more. Copy the real markup structure, class names' visual result, copy text, spacing and colours from the components you read, scaled for 1080p (UI text 18–28 px, so it reads on a phone). Simplify: drop navigation and chrome that no beat touches. Never screenshot or iframe the live app; it must be rebuilt so it stays sharp under camera zoom.
 3. **Put it in a frame**: `tk-terminal` for CLIs, `tk-browser` for web apps and extensions (the extension's own UI goes on top of a page), `tk-window` for desktop apps, an editor-like `tk-window` plus `tk-terminal` for libraries and APIs.
-4. **Schedule the beats** inside `reel.start(() => { … })`, one commented block per beat, times from the storyboard. Use the blocks in [components.md](components.md); reach for raw GSAP on `reel.tl` only for product-specific motion.
+4. **Schedule the beats** inside `reel.start(() => { … })`: one `reel.scene('<id>', at, end, (s) => { … })` per beat, with the beat's `id`, `at` and `end` from the storyboard. Inside a scene, take every time from `s.at` and `s.end` (or the voice map or beat grid), never from where the previous scene stopped, so one scene can later be redone alone ([revise.md](revise.md)). Use the blocks in [components.md](components.md); reach for raw GSAP on `reel.tl` only for product-specific motion.
 5. **Voice** (if the video has one): load `voicemap.js` and call `const vo = reel.voice(window.TRAILERKIT_VOICEMAP)`; take the times of scene changes, clicks and reveals from `vo.pause(k)`, `vo.word('…').at` and `vo.line(k)` rather than typing seconds, as [voice.md](voice.md) shows.
 6. **The product's own motion** (optional; only when reanimate is installed or the user asks, and only for the user's own product): capture its entrance, hover states and transitions from its live site or a screen recording, convert them with `{{CLI}} motion` and play them with `reel.motion()` and `reel.motion.hover()`, following [motion.md](motion.md). Otherwise the blocks above set the motion.
 7. **Score**: map beat moods to `score.sections` at the style's tempo (`tense` for the problem, `lift` for the product, `resolve` under the end card; `keynote` uses `air`, `hype` uses `build` then `drive`). With a reference track, paste the `score` object `{{CLI}} music` printed instead (it carries `bpm`, `key`, `scale`, `genre`, `sections` and `drop`), and schedule the big moments on the strong-beat times it listed. With a voice, put the score's `drop` in a pause between lines.
@@ -89,3 +89,5 @@ Add `--music path/to/song.mp3 --sync` for the user's own track (it plays the son
 ## Changing an existing video
 
 Read `storyboard.json` and `video.html` first. Keep the storyboard and the page in sync: if you move a beat, move its block, its captions and its score section. Snap the beats you touched before rendering again.
+
+**One scene, in plain words** ("make the pricing scene punchier", "scene 3: show the dark mode instead", "make the demo shorter", "swap these two"): follow [revise.md](revise.md). In short: `{{CLI}} beats trailerkit/video.html` to find the beat the user means, change only that beat's storyboard entry and its `reel.scene` block, run `voice` again only if its line changed (the other lines come from the cache), check it with `{{CLI}} snap trailerkit/video.html --beat <id> --out-dir trailerkit/out`, and render the whole video once at the end.
