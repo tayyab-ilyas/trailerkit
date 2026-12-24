@@ -97,7 +97,7 @@ const vo = reel.voice(window.TRAILERKIT_VOICEMAP);
 reel.start(() => {
   reel.tl.set('#scene2', { autoAlpha: 1 }, vo.pause(0).mid);   // change scenes in the silence
   reel.camera.punch(vo.word('export').at, '#export');           // the punch lands on the word
-  vo.captions({ mode: 'words' });                                // spoken subtitles, word by word
+  reel.captions();                                               // captions burned in, word by word
 });
 </script>
 ```
@@ -124,6 +124,41 @@ is set like a produced voiceover:
 
 `--voice-gain 1.2` lifts the voice, `--voice none` renders without it, and `--voice other.wav`
 swaps in another take in video time. `export --hyperframes` mixes the voice the same way.
+
+## Captions
+
+Most social feeds start a video muted, so a video that speaks should also show what it says.
+`reel.captions()` burns the voice into the picture: a few words at a time, the word being said lit
+in the brand's accent, on a dark plate that reads on any scene.
+
+```js
+reel.captions();                                  // phone-sized (64 px at 1080p), bottom, title-safe
+reel.captions({ position: 'top', maxWords: 4 });  // up top, shorter chunks
+reel.captions({ highlight: false, size: 'lg' });  // plain and larger
+```
+
+- **Chunks follow the voice.** A chunk breaks at a sentence end or a pause first, then at a comma
+  or before a phrase ("for", "with", "and"), never after "the". It shows just before its first word
+  and clears in the pauses between lines.
+- **Two rows at most**, and at least 56 px at 1080p, so it reads on a phone.
+- **Vertical videos** (height over width) get bigger type (80 px at 1080×1920), at most five words,
+  and sit in the lower third, clear of the feed's own buttons. `position: 'top'` puts them in the
+  upper third.
+- **The style carries over**: the page's display face, and in `hype` and `studio` heavy type with the
+  spoken word on an accent plate.
+
+You don't need to change the page to caption a render:
+
+```sh
+trailerkit render trailerkit/video.html --captions --out trailerkit/out/social.mp4
+trailerkit render trailerkit/video.html --no-captions --out trailerkit/out/clean.mp4
+```
+
+`--captions` adds them, with the defaults, to a page that has a voice but no captions of its own;
+`--no-captions` leaves the page's own out. `snap` and `export --hyperframes` take the same flags, and
+the MCP `render` and `snap` tools take `captions: true | false`. The `.srt` next to the MP4 is
+written either way, for platforms that show their own subtitles. The whole API is in
+[components.md](components.md#captions).
 
 ## Without an ElevenLabs account
 
