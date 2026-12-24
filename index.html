@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>trailerkit: launch videos for your project, made by your coding agent</title>
-<meta name="description" content="Your coding agent reads your repo, writes a storyboard you approve, rebuilds your screens in HTML and renders a 1080p MP4 cut on the beat, with a voiceover if you want one. Skill, MCP server or CLI. Free and MIT licensed.">
+<meta name="description" content="Your coding agent reads your repo, writes a storyboard you approve, rebuilds your screens in HTML and renders an MP4 cut on the beat, in 16:9, vertical or square, with a voiceover and captions if you want them. Skill, MCP server or CLI. Free and MIT licensed.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="trailerkit: launch videos for your project, made by your coding agent">
 <meta property="og:description" content="Your coding agent reads your repo, rebuilds your screens in HTML and renders a 1080p MP4 cut on the beat. Free and MIT licensed.">
@@ -16,7 +16,7 @@
 <link rel="canonical" href="https://tayyab-ilyas.github.io/trailerkit/">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <meta name="theme-color" content="#141414">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"trailerkit","applicationCategory":"DeveloperApplication","operatingSystem":"Windows, macOS, Linux","description":"An agent skill, MCP server and CLI that turn a code repository into a launch video with its own score and voiceover, cut on the beat.","url":"https://tayyab-ilyas.github.io/trailerkit/","downloadUrl":"https://www.npmjs.com/package/@txyyxb/trailerkit","softwareVersion":"0.10.0","license":"https://opensource.org/licenses/MIT","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"trailerkit","applicationCategory":"DeveloperApplication","operatingSystem":"Windows, macOS, Linux","description":"An agent skill, MCP server and CLI that turn a code repository into a launch video with its own score, voiceover and captions, cut on the beat, in 16:9, vertical or square.","url":"https://tayyab-ilyas.github.io/trailerkit/","downloadUrl":"https://www.npmjs.com/package/@txyyxb/trailerkit","softwareVersion":"0.11.0","license":"https://opensource.org/licenses/MIT","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400..700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -173,6 +173,11 @@ p { margin: 0; text-wrap: pretty; }
 .card pre .p { color: var(--accent); }
 .step { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--line-2); color: var(--accent); font: 500 13px/1 var(--mono); }
 .card__media--shot img { object-position: top; }
+.card__media--tall { background: #f7d9c9; }
+.card__media--fit { background: #0e0e0e; }
+.card__media--fit img { object-fit: contain; }
+.card__media--tall video { object-fit: contain; }
+.card:hover .card__media--tall video { transform: none; }
 
 /* install, on paper */
 .paper { background: var(--paper); color: var(--paper-ink); border-top: 0 !important; }
@@ -186,6 +191,7 @@ p { margin: 0; text-wrap: pretty; }
 .way h3 { font-size: 22px; letter-spacing: -0.02em; }
 .way p { margin: 6px 0 12px; color: var(--paper-muted); font-size: 16px; }
 .way .cmd { display: flex; width: 100%; justify-content: space-between; }
+.way .cmd + .cmd { margin-top: 10px; }
 .needs { align-self: start; padding: 28px; border: 1px solid var(--paper-line); border-radius: var(--r); background: #fbfaf7; }
 .needs h3 { font-size: 20px; letter-spacing: -0.02em; }
 .needs ul { margin: 14px 0 24px; padding: 0; list-style: none; display: grid; gap: 8px; }
@@ -294,14 +300,14 @@ p { margin: 0; text-wrap: pretty; }
 <main id="top">
   <section class="hero" aria-labelledby="hero-h">
     <div class="wrap">
-      <a class="tag" href="#new" data-goatcounter-click="new-010-tag"><b>0.10</b>A voice, real motion and HyperFrames <i aria-hidden="true">&rarr;</i></a>
+      <a class="tag" href="#new" data-goatcounter-click="new-011-tag"><b>0.11</b>Vertical cuts, captions and one-scene edits <i aria-hidden="true">&rarr;</i></a>
       <h1 id="hero-h"><span class="ln">Your repo in.</span> <span class="ln">A launch video <em>out.</em></span></h1>
-      <p class="hero__lead">Your coding agent reads the code, writes a storyboard you approve, rebuilds your screens in HTML and renders a 1080p MP4, cut to its own score and, if you like, a voice.</p>
+      <p class="hero__lead">Your coding agent reads the code, writes a storyboard you approve, rebuilds your screens in HTML and renders an MP4 in 16:9, vertical or square, cut to its own score and, if you like, a voice with captions.</p>
       <div class="hero__actions">
         <div class="cmd"><code id="cmd-init">npx @txyyxb/trailerkit init</code><button type="button" data-copy="#cmd-init" data-goatcounter-click="copy-install-hero">Copy</button></div>
         <a class="btn btn--ghost" href="#styles">See the five styles</a>
       </div>
-      <p class="hero__meta"><span>v0.10.0</span><span>MIT licensed</span><span>Claude Code, Cursor, VS Code or any MCP client</span></p>
+      <p class="hero__meta"><span>v0.11.0</span><span>MIT licensed</span><span>Claude Code, Cursor, VS Code or any MCP client</span></p>
 
       <figure class="film" id="film" aria-label="trailerkit's hero video, made with trailerkit, with the beat map of its own score">
         <div class="film__screen">
@@ -364,24 +370,27 @@ p { margin: 0; text-wrap: pretty; }
   <section class="section" id="new" aria-labelledby="new-h">
     <div class="wrap">
       <div class="head">
-        <h2 id="new-h">A voice, the real motion, and HyperFrames</h2>
-        <p>New in 0.10. The video at the top uses all three: it speaks, its landing page moves the way the live site does, and it ends on its own HyperFrames export.</p>
+        <h2 id="new-h">Vertical cuts, captions, and one scene at a time</h2>
+        <p>New in 0.11. Post the same video to TikTok, Reels and Shorts, readable with the sound off, and change any scene without rebuilding the rest. Still new from 0.10: <a class="link" href="https://github.com/tayyab-ilyas/trailerkit/blob/main/docs/voice.md" data-goatcounter-click="out-voice-docs">a voice</a>, <a class="link" href="https://github.com/tayyab-ilyas/trailerkit/blob/main/skill/motion.md" data-goatcounter-click="out-motion-docs">your product's real motion</a> and <a class="link" href="https://github.com/tayyab-ilyas/trailerkit/blob/main/docs/hyperframes.md" data-goatcounter-click="out-hf-docs">HyperFrames</a>.</p>
       </div>
       <div class="cards">
         <article class="card">
-          <div class="card__body"><span class="card__kind">Voiceover</span><h3>A voice the video is cut to</h3><p>A line for each beat, spoken by ElevenLabs or a free local voice. Scenes change in the pauses, clicks land on the words, and the music ducks under every line. <a class="link" href="https://github.com/tayyab-ilyas/trailerkit/blob/main/docs/voice.md" data-goatcounter-click="out-voice-docs">The voice guide</a></p></div>
-          <pre><span class="p">$</span> trailerkit voice storyboard.json \
-    --voice Charlie</pre>
+          <div class="card__media card__media--tall"><video src="media/starter-vertical.mp4" poster="media/starter-vertical.jpg" muted loop playsinline preload="none" data-autoplay aria-label="The starter example rendered at 9:16, laid out for a phone"></video></div>
+          <div class="card__body"><span class="card__kind">Vertical</span><h3>16:9, 9:16 or square</h3><p>The same page renders tall for TikTok, Reels and Shorts, or square. It lays itself out for each shape and keeps clear of the platforms' own buttons. <a class="link" href="https://github.com/tayyab-ilyas/trailerkit/blob/main/docs/components.md#vertical-and-square" data-goatcounter-click="out-vertical-docs">Vertical and square</a></p></div>
+          <pre><span class="p">$</span> trailerkit render video.html \
+    --formats 16:9,9:16</pre>
         </article>
         <article class="card">
-          <div class="card__body"><span class="card__kind">Real motion</span><h3>Your product's own animations</h3><p>reanimate records an entrance or a hover on your live site, and the video replays it with the same timing and easing, frame by frame. <a class="link" href="https://github.com/tayyab-ilyas/trailerkit/blob/main/skill/motion.md" data-goatcounter-click="out-motion-docs">How it works</a></p></div>
-          <pre><span class="p">$</span> trailerkit motion spec.md \
-    --out motion.js</pre>
+          <div class="card__media"><img src="media/new-captions.jpg" alt="The hero video with the spoken line burned in as a caption, the word being said lit in orange" loading="lazy" width="960" height="540"></div>
+          <div class="card__body"><span class="card__kind">Captions</span><h3>Readable with the sound off</h3><p>The spoken words, burned into the picture a few at a time, with the word being said lit. Each style has its own look, and a vertical video gets a portrait layout. <a class="link" href="https://github.com/tayyab-ilyas/trailerkit/blob/main/docs/voice.md#captions" data-goatcounter-click="out-captions-docs">Captions</a></p></div>
+          <pre><span class="p">$</span> trailerkit render video.html \
+    --captions</pre>
         </article>
         <article class="card">
-          <div class="card__body"><span class="card__kind">HyperFrames</span><h3>Open it in HyperFrames</h3><p>Every page is also a HyperFrames composition. Export it with its soundtrack, then preview, edit or render it there. <a class="link" href="https://github.com/tayyab-ilyas/trailerkit/blob/main/docs/hyperframes.md" data-goatcounter-click="out-hf-docs">What carries over</a></p></div>
-          <pre><span class="p">$</span> trailerkit export video.html \
-    --hyperframes hf</pre>
+          <div class="card__media card__media--fit"><img src="media/new-scene.jpg" alt="A contact sheet of one scene, the repo beat, from snap --beat" loading="lazy" width="960" height="360"></div>
+          <div class="card__body"><span class="card__kind">One scene</span><h3>Change one scene in plain words</h3><p>Ask for &ldquo;a punchier pricing scene&rdquo; and only that scene is redone. Preview it in seconds, then render the whole video once. <a class="link" href="https://github.com/tayyab-ilyas/trailerkit/blob/main/skill/revise.md" data-goatcounter-click="out-revise-docs">How it works</a></p></div>
+          <pre><span class="p">$</span> trailerkit snap video.html \
+    --beat pricing</pre>
         </article>
       </div>
     </div>
@@ -507,7 +516,9 @@ p { margin: 0; text-wrap: pretty; }
           <div class="way">
             <h3>A skill for your coding agent</h3>
             <p>Adds the skill and the runtime. Claude Code finds it on its own; point other agents at <code>.claude/skills/trailerkit/SKILL.md</code>.</p>
-            <div class="cmd"><code id="cmd-init-2">npx @txyyxb/trailerkit init</code><button type="button" data-copy="#cmd-init-2" data-goatcounter-click="copy-install">Copy</button></div>
+            <div class="cmd"><code id="cmd-curl">curl -fsSL https://raw.githubusercontent.com/tayyab-ilyas/trailerkit/main/install.sh | sh</code><button type="button" data-copy="#cmd-curl" data-goatcounter-click="copy-install-curl">Copy</button></div>
+            <div class="cmd"><code id="cmd-ps">irm https://raw.githubusercontent.com/tayyab-ilyas/trailerkit/main/install.ps1 | iex</code><button type="button" data-copy="#cmd-ps" data-goatcounter-click="copy-install-ps">Copy</button></div>
+            <p>The first line is for macOS and Linux, the second for Windows PowerShell. Or use npm: <code>npx @txyyxb/trailerkit init</code>. Then <code>trailerkit doctor</code> checks your setup.</p>
           </div>
           <div class="way">
             <h3>An MCP server for any client</h3>
@@ -552,6 +563,8 @@ p { margin: 0; text-wrap: pretty; }
         <details><summary>Can I open it in HyperFrames?</summary><p>Yes. Every trailerkit page is also a HyperFrames composition. <code>trailerkit export video.html --hyperframes hf</code> writes a project with the page and its soundtrack, which <code>npx hyperframes preview</code> and <code>render</code> open.</p></details>
         <details><summary>Does every video get the effects?</summary><p>Each style uses them its own way. Hype hits the music with them, studio and classic cut between scenes with whips and zooms, keynote keeps to a lens and light leaks, and pitch lets its split line do the work. All five samples are rendered with motion blur.</p></details>
         <details><summary>My project has no web UI. Will it work?</summary><p>Yes. fzf is a command-line tool, and its video shows the terminal.</p></details>
+        <details><summary>Can I post it to TikTok, Reels or Shorts?</summary><p>Yes. <code>trailerkit render video.html --vertical</code> renders the same page at 1080&times;1920, laid out for a phone and clear of the platforms' own buttons, and <code>--captions</code> puts the spoken words on screen for people watching with the sound off. <code>--formats 16:9,9:16</code> makes both cuts in one go.</p></details>
+        <details><summary>Can I change just one scene?</summary><p>Yes. Each scene is its own block in the page, timed from the storyboard, so the agent can rewrite one without moving the others. <code>trailerkit snap video.html --beat pricing</code> previews just that scene; render the whole video once you're happy.</p></details>
         <details><summary>Can I edit the video by hand?</summary><p>Yes. The video is one HTML page. Open it with <code>?debug=1</code> for a scrub bar, change what you like and render again.</p></details>
       </div>
     </div>
