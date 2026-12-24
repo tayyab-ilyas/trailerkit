@@ -55,21 +55,33 @@ files could copy. The key check tells an honest buyer that their key is right an
 count activations; it is not copy protection. Buy packs you use, and don't publish their files.
 
 The provider is pluggable: `lib/license-<provider>.mjs` exports `activate`, `validate` and
-`deactivate`. trailerkit ships one for [Lemon Squeezy's License API](https://docs.lemonsqueezy.com/api/license-api)
-(`POST /v1/licenses/activate`, `/validate`, `/deactivate`; no API key, the buyer's key is the
-credential). The key must belong to the store and product the pack names, so a key bought for
-something else is refused (and its activation released). Settings come from the pack's `licensing`
+`deactivate`. trailerkit ships two:
+
+- **`polar`** (the default): [Polar's license keys](https://polar.sh/docs/features/benefits/validate-license-keys),
+  through the customer-portal endpoints (`POST /v1/customer-portal/license-keys/activate`,
+  `/validate`, `/deactivate`). They take no access token: the buyer's key is the credential, so
+  nothing secret ships with trailerkit. A Polar key belongs to a license-key *benefit*, not a
+  product, so `store_id` is the organization id and `product_ids` are benefit ids. Give each pack
+  its own license-key benefit and attach it to the pack's product and to any bundle: a bundle
+  buyer gets one key per pack. If the benefit has no device activation limit, the key is checked
+  without an activation.
+- **`lemonsqueezy`**: [Lemon Squeezy's License API](https://docs.lemonsqueezy.com/api/license-api)
+  (`POST /v1/licenses/activate`, `/validate`, `/deactivate`), kept for keys already sold there.
+  Lemon Squeezy takes no new sellers and stops processing payments on 31 March 2027.
+
+The key must belong to the store and product the pack names, so a key bought for something else
+is refused (and its activation released). Settings come from the pack's `licensing`
 block, and the environment overrides them:
 
 | pack.json `licensing` | Environment | Meaning |
 | --- | --- | --- |
-| `provider` | `TRAILERKIT_LICENSE_PROVIDER` | `lemonsqueezy` (default), or the name of another provider file |
+| `provider` | `TRAILERKIT_LICENSE_PROVIDER` | `polar` (default), `lemonsqueezy`, or the name of another provider file |
 | `required` | | `true`: `pack add` refuses to install without `--key` |
-| `store_id` | `TRAILERKIT_LICENSE_STORE_ID` | the store the key must belong to |
-| `product_ids` | `TRAILERKIT_LICENSE_PRODUCT_IDS` (comma-separated) | the products the key may be for |
-| `api` | `TRAILERKIT_LICENSE_API` | the provider's API base URL (tests, or a proxy) |
+| `store_id` | `TRAILERKIT_LICENSE_STORE_ID` | the store the key must belong to (Polar: the organization id; required) |
+| `product_ids` | `TRAILERKIT_LICENSE_PRODUCT_IDS` (comma-separated) | the products the key may be for (Polar: license-key benefit ids) |
+| `api` | `TRAILERKIT_LICENSE_API` | the provider's API base URL (tests, a proxy, or Polar's sandbox: `https://sandbox-api.polar.sh/v1/customer-portal/license-keys`) |
 
-Without a store or product, the key is still activated but not checked against a store; `pack add`
+Without a store or product (Lemon Squeezy only), the key is still activated but not checked against a store; `pack add`
 records that.
 
 ## The pack format
@@ -84,7 +96,7 @@ A pack is a folder (or a .zip of one, optionally inside a single top folder) wit
   "title": "trailerkit Styles Pro",
   "license": "proprietary",
   "min_trailerkit": "0.11.0",
-  "licensing": { "provider": "lemonsqueezy", "required": true, "store_id": 12345, "product_ids": [67890] },
+  "licensing": { "provider": "polar", "required": true, "store_id": "<organization id>", "product_ids": ["<license-key benefit id>"] },
   "styles": [
     {
       "name": "lumen",
@@ -188,6 +200,7 @@ Each entry in `presets` is `{ "name", "title", "file" }`, and the file holds the
    drop) and its loudness.
 3. Write `pack.json`, zip the folder, and test `trailerkit pack add` into an empty
    `TRAILERKIT_PACKS`, then `init` into an empty project and snap the sample from there.
-4. Selling it: create the product in your store with license keys turned on, put its store and
-   product ids in `licensing`, and send the buyer the zip and the key. trailerkit has no store of
+4. Selling it: create the product in your store with a license-key benefit (on Polar, one benefit
+   per pack, also attached to any bundle), put the store (Polar: organization) id and the product
+   (Polar: benefit) ids in `licensing`, and send the buyer the zip and the key. trailerkit has no store of
    its own and takes no cut.

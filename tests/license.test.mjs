@@ -1,4 +1,4 @@
-// License keys (lib/license.mjs and its Lemon Squeezy provider), with fetch mocked: no request
+// License keys (lib/license.mjs and its Polar and Lemon Squeezy providers), with fetch mocked: no request
 // leaves the machine and no real key is used.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -20,7 +20,7 @@ test('config comes from pack.json, with the environment on top', () => {
   assert.deepEqual(licenseConfig(pack, {}), { provider: 'lemonsqueezy', required: true, store_id: 10, product_ids: ['20', '21'], api: null });
   const env = { TRAILERKIT_LICENSE_STORE_ID: '99', TRAILERKIT_LICENSE_PRODUCT_IDS: '7, 8', TRAILERKIT_LICENSE_API: 'http://127.0.0.1:9/v1/licenses' };
   assert.deepEqual(licenseConfig(pack, env), { provider: 'lemonsqueezy', required: true, store_id: '99', product_ids: ['7', '8'], api: 'http://127.0.0.1:9/v1/licenses' });
-  assert.equal(licenseConfig({}, {}).provider, 'lemonsqueezy');
+  assert.equal(licenseConfig({}, {}).provider, 'polar');
   assert.equal(licenseConfig({}, {}).required, false);
   assert.equal(maskKey('ABCD-EFGH-1234'), '…1234');
 });
@@ -60,7 +60,7 @@ test('a key from another store or product is refused and its activation released
   await assert.rejects(activateKey(pack, 'KEY-5', { env: {}, fetch: p.fetch }), /another product/);
   // without a store in the config the key is still activated, and marked as not checked
   const any = mock(() => Response.json(ok()));
-  assert.equal((await activateKey({ name: 'x' }, 'KEY-6', { env: {}, fetch: any.fetch })).unchecked_store, true);
+  assert.equal((await activateKey({ name: 'x', licensing: { provider: 'lemonsqueezy' } }, 'KEY-6', { env: {}, fetch: any.fetch })).unchecked_store, true);
 });
 
 test('network errors, rate limits and non-JSON answers read clearly', async () => {
@@ -90,4 +90,70 @@ test('providers are one file each', async () => {
   for (const f of ['activate', 'validate', 'deactivate']) assert.equal(typeof ls[f], 'function');
   await assert.rejects(provider('gumroad'), /No license provider "gumroad" \(lib\/license-gumroad\.mjs\)/);
   await assert.rejects(provider('../x'), /not a license provider name/);
+});
+
+// Polar: JSON bodies, the organization in every request, benefit ids as the pack's product ids
+const ORG = '11111111-1111-4111-8111-111111111111', BEN = '22222222-2222-4222-8222-222222222222';
+const polarPack = { name: 'styles-pro', title: 'Styles Pro', licensing: { provider: 'polar', required: true, store_id: ORG, product_ids: [BEN] } };
+const lk = (over = {}) => ({ id: 'lk-1', organization_id: ORG, benefit_id: BEN, key: 'K', display_key: '****-K', status: 'granted', limit_activations: 3, expires_at: null, ...over });
+function jmock(handler) {
+  const calls = [];
+  const fetch = async (url, init) => { calls.push({ url, headers: init.headers, body: JSON.parse(init.body) }); return handler(url, init); };
+  return { calls, fetch };
+}
+
+test('polar: activate sends JSON with the organization and keeps the activation', async () => {
+  const m = jmock(() => Response.json({ id: 'act-1', license_key_id: 'lk-1', label: 'x', license_key: lk() }));
+  const rec = await activateKey(polarPack, 'TK-KEY', { env: {}, fetch: m.fetch, instanceName: 'trailerkit test' });
+  assert.equal(m.calls[0].url, 'https://api.polar.sh/v1/customer-portal/license-keys/activate');
+  assert.equal(m.calls[0].headers['Content-Type'], 'application/json');
+  assert.equal(m.calls[0].headers.Authorization, undefined, 'no access token, ever');
+  assert.deepEqual(m.calls[0].body, { key: 'TK-KEY', organization_id: ORG, label: 'trailerkit test' });
+  assert.equal(rec.provider, 'polar');
+  assert.equal(rec.instance_id, 'act-1');
+  assert.equal(rec.store_id, ORG);
+  assert.equal(rec.product_id, BEN);
+});
+
+test('polar: a key for the other pack is refused and its activation released', async () => {
+  const m = jmock((url) => url.endsWith('/activate') ? Response.json({ id: 'act-2', license_key: lk({ benefit_id: 'other-benefit' }) }) : new Response(null, { status: 204 }));
+  await assert.rejects(activateKey(polarPack, 'TK-KEY', { env: {}, fetch: m.fetch }), /another product, not for Styles Pro/);
+  assert.deepEqual(m.calls.map((c) => c.url.split('/').pop()), ['activate', 'deactivate']);
+  assert.deepEqual(m.calls[1].body, { key: 'TK-KEY', organization_id: ORG, activation_id: 'act-2' });
+});
+
+test('polar: refusals read clearly', async () => {
+  const limit = jmock((url) => url.endsWith('/activate') ? Response.json({ error: 'NotPermitted', detail: 'License key activation limit reached' }, { status: 403 }) : Response.json(lk()));
+  await assert.rejects(activateKey(polarPack, 'K', { env: {}, fetch: limit.fetch }), /not accepted: License key activation limit reached/);
+  const nf = jmock(() => Response.json({ error: 'ResourceNotFound', detail: 'License key not found' }, { status: 404 }));
+  await assert.rejects(activateKey(polarPack, 'K', { env: {}, fetch: nf.fetch }), /License key not found/);
+  const bad = jmock(() => Response.json({ detail: [{ msg: 'Input should be a valid UUID' }] }, { status: 422 }));
+  await assert.rejects(activateKey(polarPack, 'K', { env: {}, fetch: bad.fetch }), /valid UUID/);
+  const revoked = jmock(() => Response.json({ id: 'act-3', license_key: lk({ status: 'revoked' }) }));
+  await assert.rejects(activateKey(polarPack, 'K', { env: {}, fetch: revoked.fetch }), /the key is revoked/);
+  await assert.rejects(activateKey(polarPack, 'K', { env: {}, fetch: async () => { throw new TypeError('fetch failed'); } }), /could not reach Polar/);
+  await assert.rejects(activateKey({ name: 'x', licensing: { provider: 'polar' } }, 'K', { env: {}, fetch: nf.fetch }), /needs the seller's organization id/);
+});
+
+test('polar: a benefit without device activations is accepted on validation alone', async () => {
+  const m = jmock((url) => url.endsWith('/activate') ? Response.json({ error: 'NotPermitted', detail: 'License key does not support activations' }, { status: 403 }) : Response.json(lk({ limit_activations: null })));
+  const rec = await activateKey(polarPack, 'K', { env: {}, fetch: m.fetch });
+  assert.deepEqual(m.calls.map((c) => c.url.split('/').pop()), ['activate', 'validate']);
+  assert.deepEqual(m.calls[1].body, { key: 'K', organization_id: ORG });
+  assert.equal(rec.instance_id, null);
+  assert.equal(rec.product_id, BEN);
+});
+
+test('polar: validate and deactivate', async () => {
+  const rec = { provider: 'polar', key: 'K', instance_id: 'act-1', store_id: ORG };
+  const m = jmock((url) => url.endsWith('/validate') ? Response.json(lk({ activation: { id: 'act-1' } })) : new Response(null, { status: 204 }));
+  assert.deepEqual(await validateKey(polarPack, rec, { env: {}, fetch: m.fetch }), { valid: true, error: null });
+  assert.deepEqual(m.calls[0].body, { key: 'K', organization_id: ORG, activation_id: 'act-1' });
+  assert.equal(await deactivateKey(polarPack, rec, { env: {}, fetch: m.fetch }), true);
+  const gone = jmock(() => Response.json({ error: 'ResourceNotFound', detail: 'Not found' }, { status: 404 }));
+  assert.deepEqual(await validateKey(polarPack, rec, { env: {}, fetch: gone.fetch }), { valid: false, error: 'Not found' });
+  const sandbox = jmock(() => new Response(null, { status: 204 }));
+  await deactivateKey(polarPack, rec, { env: { TRAILERKIT_LICENSE_API: 'https://sandbox-api.polar.sh/v1/customer-portal/license-keys' }, fetch: sandbox.fetch });
+  assert.equal(sandbox.calls[0].url, 'https://sandbox-api.polar.sh/v1/customer-portal/license-keys/deactivate');
+  assert.equal((await provider('polar')).name, 'polar');
 });
