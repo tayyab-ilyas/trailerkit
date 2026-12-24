@@ -158,12 +158,31 @@
       wipe: 'slam', breathe: 0.008, grain: 0.05, bpm: 120, mood: 'drive', genre: 'garage', fx: 1 },
   };
 
+  /**
+   * A style from a pack (docs/packs.md): its pack's style.js registers it, after trailerkit.js and
+   * before create(). It starts from a built-in style's defaults (`extends`, default classic) and
+   * replaces the ones it names; its look is its own CSS on .tk-style-<name>. Built-ins can't be
+   * redefined. `voRate` is the fastest a voiced line may be spoken, in words per second.
+   */
+  const BUILTIN = Object.keys(STYLES);
+  function defineStyle(name, def = {}) {
+    if (!/^[a-z][a-z0-9-]{1,31}$/.test(String(name))) throw new Error(`trailerkit: a style name is 2-32 lowercase letters, digits and dashes (got "${name}")`);
+    if (BUILTIN.includes(name)) throw new Error(`trailerkit: "${name}" is a built-in style and can't be redefined`);
+    const base = def.extends ?? 'classic', B = STYLES[base];
+    if (!BUILTIN.includes(base)) throw new Error(`trailerkit: style "${name}" extends "${base}", which is not a built-in style (use ${BUILTIN.join(', ')})`);
+    if (def.genre != null && !GENRES.includes(def.genre)) throw new Error(`trailerkit: style "${name}" uses unknown score genre "${def.genre}" (use ${GENRES.join(', ')})`);
+    if (def.mood != null && !MOODS.includes(def.mood)) throw new Error(`trailerkit: style "${name}" uses unknown mood "${def.mood}"`);
+    const { extends: _x, caption, appear, ...rest } = def;
+    STYLES[name] = { ...B, ...rest, caption: { ...B.caption, ...(caption || {}) }, appear: { ...B.appear, ...(appear || {}) }, base };
+    return name;
+  }
+
   function create(opts = {}) {
     if (!global.gsap) throw new Error('trailerkit: load GSAP before trailerkit.js');
     const W = opts.width ?? 1920, H = opts.height ?? 1080, DURATION = opts.duration;
     if (!(DURATION > 0)) throw new Error('trailerkit: create({ duration }) needs the length in seconds');
     const STYLE = opts.style ?? 'classic', ST = STYLES[STYLE];
-    if (!ST) throw new Error(`trailerkit: unknown style "${STYLE}" (use ${Object.keys(STYLES).join(', ')})`);
+    if (!ST) throw new Error(`trailerkit: unknown style "${STYLE}" (use ${Object.keys(STYLES).join(', ')}; a pack's style loads its style.js after trailerkit.js)`);
     const Q = new URLSearchParams(location.search);
     const RENDER = Q.has('render');
 
@@ -718,7 +737,7 @@
           }
           const drop = score?.drop;
           if (drop != null) { const i = lines.findIndex((l) => drop >= l.at && drop <= l.end); if (i >= 0) notes.push(`the drop at ${f2(drop)} s lands while line ${i} is spoken; put it in a pause${near(drop)}`); }
-          const cap = VO_RATE[STYLE];
+          const cap = VO_RATE[STYLE] ?? ST.voRate ?? VO_RATE[ST.base];
           if (cap) lines.forEach((l, i) => {
             const len = l.end - l.at, wps = len > 0 ? l.words.length / len : 0;
             // judged as printed (one decimal), so a note never reads "4.3 words/s (at most 4.3)"
@@ -1129,8 +1148,13 @@
       RUNUP = [r0, g0];
     }
     const verb = ctx.createConvolver(); verb.buffer = ir; const vg = ctx.createGain(); vg.gain.value = 0.32; verb.connect(vg); vg.connect(gate);
-    const bus = (g, wet, dest = gate) => { const n = ctx.createGain(); n.gain.value = g; n.connect(dest); if (wet) { const w = ctx.createGain(); w.gain.value = wet; n.connect(w); w.connect(verb); } return n; };
-    const musicBus = bus(1, 0.6), beatBus = bus(1, 0), fxBus = bus(fx, 0.25, master);
+    // score.mix (a score pack's preset, docs/packs.md): the balance of the score's drums, the rest of
+    // the band and its reverb send, as multipliers. Without it every level is exactly as before.
+    const MIX = stem !== 'sfx' && score && score.mix && typeof score.mix === 'object' ? score.mix : null;
+    const mixOf = (k) => { const v = MIX ? +MIX[k] : NaN; return Number.isFinite(v) ? Math.min(2, Math.max(0, v)) : 1; };
+    const bus = (g, wet, dest = gate, role = 'music') => { const n = ctx.createGain(); n.gain.value = MIX && dest === gate ? g * mixOf(role) : g; n.connect(dest);
+      if (wet) { const w = ctx.createGain(); w.gain.value = MIX && dest === gate ? wet * mixOf('space') : wet; n.connect(w); w.connect(verb); } return n; };
+    const musicBus = bus(1, 0.6), beatBus = bus(1, 0, gate, 'drums'), fxBus = bus(fx, 0.25, master);
     const env = (g, t, a, hold, rel, peak) => { g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(peak, t + a); g.gain.setValueAtTime(peak, t + a + hold); g.gain.exponentialRampToValueAtTime(0.0001, t + a + hold + rel); };
     const noiseSrc = (t, dur) => { const s = ctx.createBufferSource(); s.buffer = noise; s.loop = true; s.start(t, r() * 1.5); s.stop(t + dur + 0.05); return s; };
     const N = (m) => 440 * Math.pow(2, (m - 69) / 12);
@@ -1558,5 +1582,5 @@
     return btoa(s);
   }
 
-  global.Trailerkit = { create, rng, ease: easeFn, spring, MOODS, GENRES, STYLES: Object.keys(STYLES), version: '0.10.0' };
+  global.Trailerkit = { create, defineStyle, rng, ease: easeFn, spring, MOODS, GENRES, STYLES: Object.keys(STYLES), version: '0.10.0' };
 })(window);

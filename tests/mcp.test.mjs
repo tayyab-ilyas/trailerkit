@@ -33,7 +33,8 @@ window.trailerkit.seek(0); window.trailerkit.ready = true;
 
 before(async () => {
   client = new Client({ name: 'trailerkit-tests', version: '0.0.0' });
-  await client.connect(new StdioClientTransport({ command: process.execPath, args: [join(ROOT, 'bin', 'trailerkit.mjs'), 'mcp'], cwd: tmp, stderr: 'ignore' }));
+  // an empty packs folder, so packs installed on this machine don't change what init installs
+  await client.connect(new StdioClientTransport({ command: process.execPath, args: [join(ROOT, 'bin', 'trailerkit.mjs'), 'mcp'], cwd: tmp, stderr: 'ignore', env: { ...process.env, TRAILERKIT_PACKS: join(tmp, 'no-packs') } }));
 });
 
 after(async () => {
@@ -46,7 +47,7 @@ test('identifies itself and lists its tools, resources and prompt', async () => 
   assert.equal(client.getServerVersion().version, PKG.version);
   assert.match(client.getInstructions() ?? '', /launch videos/);
   const { tools } = await client.listTools();
-  assert.deepEqual(tools.map((t) => t.name).sort(), ['analyze_music', 'check_storyboard', 'generate_voice', 'guide', 'init', 'render', 'render_status', 'snap']);
+  assert.deepEqual(tools.map((t) => t.name).sort(), ['analyze_music', 'check_storyboard', 'generate_voice', 'guide', 'init', 'list_packs', 'render', 'render_status', 'snap']);
   const { resources } = await client.listResources();
   assert.ok(resources.some((r) => r.uri === 'trailerkit://docs/SKILL.md'));
   const { prompts } = await client.listPrompts();

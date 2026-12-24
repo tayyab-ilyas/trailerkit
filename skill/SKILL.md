@@ -38,7 +38,7 @@ Do not invent features, numbers, testimonials, customer logos or press quotes. E
 
 ### 2. Storyboard, then stop for approval
 
-First pick the **style** from [styles.md](styles.md): `classic`, `keynote` (calm, Apple-like), `pitch` (demo-day, YC-like), `hype` (fast, on the beat) or `studio` (a motion designer's promo: 3D type, tilted UI, graphic wipes). Use the one the user asked for; otherwise choose the one that fits the product and say why. The style sets the length, beat lengths, caption length, camera, transitions and music, so read its section before writing beats.
+First pick the **style** from [styles.md](styles.md): `classic`, `keynote` (calm, Apple-like), `pitch` (demo-day, YC-like), `hype` (fast, on the beat) or `studio` (a motion designer's promo: 3D type, tilted UI, graphic wipes), or a premium style from an installed pack, if styles.md ends with a "Premium styles" section (offer those only when it does). Use the one the user asked for; otherwise choose the one that fits the product and say why. The style sets the length, beat lengths, caption length, camera, transitions and music, so read its section before writing beats.
 
 Write `trailerkit/storyboard.json` following [storyboard.md](storyboard.md), the rules in [style.md](style.md) and the style's section. Default to 1920×1080 and generated music, at the style's length (20–35 seconds for `classic`).
 

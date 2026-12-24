@@ -158,6 +158,7 @@ The page plays them with `reel.motion(window.TRAILERKIT_MOTION.hero, 0.4, { map 
 - [docs/voice.md](docs/voice.md): writing, generating and mixing a voiceover.
 - [docs/hyperframes.md](docs/hyperframes.md): opening a page in HyperFrames.
 - [docs/mcp.md](docs/mcp.md): the MCP server and its tools.
+- [docs/packs.md](docs/packs.md): premium style and score packs — optional, sold separately; the core stays MIT.
 - [docs/hero.md](docs/hero.md): how the hero video was made, step by step.
 - [skill/](skill/SKILL.md): the agent skill: the workflow, the styles, music, voice, motion and review.
 
