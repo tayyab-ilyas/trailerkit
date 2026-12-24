@@ -13,6 +13,8 @@ import { analyzeMusic, scoreFromRef, describe } from '../lib/musicref.mjs';
 import { generateVoice, writeVoice, describeVoice, providers as voiceProviders } from '../lib/voice.mjs';
 import { readMotion, writeMotion, describeMotion } from '../lib/motion.mjs';
 import { doctor, describeDoctor } from '../lib/doctor.mjs';
+import { sizesFrom, withSuffix } from '../lib/formats.mjs';
+import { addPack, removePack, listPacks, describePacks, findPreset, scoreFromPreset, packsDir } from '../lib/packs.mjs';
 
 const HELP = `trailerkit: launch videos from your codebase
 
@@ -29,7 +31,13 @@ Usage:
   trailerkit render <page.html> [--out out/video.mp4] [--fps 30] [--frames N]
                     [--music generate|none|<file>] [--music-ref <song>] [--music-start S] [--music-gain X] [--no-sfx]
                     [--motion-blur N] [--shutter 0.5] [--voice <voice.wav>|none] [--voice-gain X]
-                    [--captions|--no-captions]
+                    [--captions|--no-captions] [--beat <id> [--storyboard storyboard.json]]
+                    [--vertical | --size WxH | --formats 16:9,9:16]
+      --beat pricing renders just that beat, with its slice of the soundtrack, to <out>-pricing.mp4
+      (out/video-pricing.mp4), for a quick look at one scene before the full render.
+      --vertical renders the same page at 1080x1920 for TikTok, Reels and Shorts, to <out>-vertical.mp4.
+      --size 1080x1080 (or 9:16, 1:1, 4:5) picks any frame; --formats 16:9,9:16 renders each in turn.
+      The page lays itself out for the frame (reel.portrait); one that pins its width and height can't.
       --motion-blur 6 blends 6 sub-frames into each frame, like a camera's motion blur on fast
       moves (2-16; renders take about N times as long). --shutter is how much of a frame it spans.
   trailerkit music  <song> [--duration S] [--start S] [--style STYLE] [--genre GENRE] [--bpm N] [--json]
@@ -57,15 +65,22 @@ Usage:
       Turns an animation captured from the product (reanimate's spec.md or inspect.json) into
       timeline rows: window.TRAILERKIT_MOTION.<name>, for reel.motion(rows, at) in the page.
       Other names already in the file are kept.
-  trailerkit snap   <page.html> <seconds...> [--out-dir out] [--captions|--no-captions]
+  trailerkit snap   <page.html> <seconds...> [--out-dir out] [--captions|--no-captions] [--vertical | --size WxH | --formats LIST]
   trailerkit snap   <page.html> --storyboard storyboard.json [--out-dir out]
-      Stills at the start, middle and end of every beat, plus a contact sheet.
+      Stills at the start, middle and end of every beat, plus a contact sheet. Another shape's
+      stills go next to them: snaps-vertical/ and sheet-vertical.png.
   trailerkit snap   <page.html> --beat <id> [--storyboard storyboard.json] [--out-dir out]
       Five stills across one beat (start, 1/4, middle, 3/4, end; three under a second) and its own
       sheet, sheet-<id>.png. A beat is named by its id, its number, or words from its caption or line.
   trailerkit beats  <page.html|storyboard.json> [--storyboard storyboard.json] [--json]
       Lists the beats: number, id, times, role, caption and spoken line. Given the page, it reads
       its reel.scene blocks too, and says where they and the storyboard disagree.
+  trailerkit pack   add <zip|dir|https-url> [--key KEY] | list | remove <name>
+      Premium style and score packs (optional; docs/packs.md). add checks a paid pack's license
+      key once and installs it to ~/.trailerkit/packs (TRAILERKIT_PACKS); init then copies the
+      installed packs into the project's trailerkit/packs/.
+  trailerkit pack   score <preset> --duration S [--bpm N] [--key K] [--json]
+      The score object and storyboard music block a score preset makes for a video S seconds long.
 
 Music (default: whatever the page sets, usually generate):
   --music generate     the page's own score, no license needed
@@ -93,7 +108,7 @@ Captions (burned into the picture, from the voice map):
                        of its own. Use it for social cuts and vertical videos, which play muted.
   --no-captions        leave the page's own captions out. video.srt is written either way.
 
-Env: BROWSER_PATH (Chrome/Edge/Chromium binary), FFMPEG_PATH, ELEVENLABS_API_KEY`;
+Env: BROWSER_PATH (Chrome/Edge/Chromium binary), FFMPEG_PATH, ELEVENLABS_API_KEY, TRAILERKIT_PACKS (packs folder)`;
 
 let values, positionals;
 try {
@@ -136,6 +151,7 @@ try {
       vertical: { type: 'boolean' },
       size: { type: 'string' },
       formats: { type: 'string' },
+      key: { type: 'string' },
       help: { type: 'boolean', short: 'h' },
     },
   }));
@@ -283,6 +299,7 @@ try {
   } else if (cmd === 'export') {
     if (!values.hyperframes) throw new Error('export needs --hyperframes <dir>: the folder to write the HyperFrames project to');
     for (const k of ['sync', 'motion-blur', 'shutter', 'frames']) if (values[k] != null) throw new Error(`--${k} doesn't carry over to HyperFrames (see docs/hyperframes.md)`);
+    for (const k of ['vertical', 'size', 'formats']) if (values[k] != null) throw new Error(`--${k}: export writes the page at its own size (see docs/hyperframes.md)`);
     const res = await exportHyperFrames(pagePath, { dir: values.hyperframes, ...soundOptions(), captions: captionsOption() });
     const what = res.music === 'track' ? 'your track' : res.music === 'generate' ? 'generated music' : 'no music';
     console.log(`wrote a HyperFrames project to ${res.dir} (${res.width}×${res.height}, ${res.duration} s, ${what}):`);
@@ -294,38 +311,46 @@ try {
   } else if (cmd === 'render') {
     const fps = Number(values.fps);
     const ref = values['music-ref'];
-    const { music, musicRef, sfx, voice } = soundOptions();
-    const res = await render(pagePath, {
-      music,
-      musicRef,
-      sfx,
-      voice,
-      out: values.out ?? 'out/video.mp4',
-      fps,
-      frames: values.frames ? Number(values.frames) : undefined,
-      motionBlur: num('motion-blur') ?? 0,
-      shutter: num('shutter') ?? 0.5,
-      sync: !!values.sync,
-      captions: captionsOption(),
-      onProgress: (f, n) => {
-        if (f % fps === 0 || f === n) process.stdout.write(`\rframe ${f}/${n}`);
-      },
-    });
-    const what = res.music === 'track' ? `your track (${res.track})` : res.music === 'generate' ? (res.ref ? `generated music shaped on ${ref} (${res.ref.score.bpm} bpm, ${res.ref.score.key} ${res.ref.score.scale}, ${res.ref.score.genre})` : 'generated music') : 'no music';
-    console.log(`\nwrote ${res.out} with ${what}${res.sfx ? ' + effects' : ''}`);
-    if (res.beat) console.log(`beat ${res.beat.n} "${res.beat.id}": ${res.beat.at.toFixed(2)}–${res.beat.end.toFixed(2)} s of the video (${res.beat.seconds.toFixed(2)} s). Render the whole video once you're done with the scene.`);
-    if (res.sync) {
-      const s = res.sync;
-      console.log(`synced: the page plays at ${s.songBpm} bpm (${s.rate === 1 ? 'unchanged' : `×${s.rate.toFixed(3)}`}), ${s.duration.toFixed(2)} s long; the song starts at ${s.start} s` +
-        (s.songDrop != null ? `, so the page's drop (${s.dropAt} s) lands on the song's drop at ${s.songDrop} s` : ''));
-      for (const n of s.notes) console.log(`sync: ${n}`);
+    const sizes = sizesFrom(values) ?? [null];
+    for (const size of sizes) {
+      if (sizes.length > 1) console.log(`${size.width}×${size.height}:`);
+      const { music, musicRef, sfx, voice } = soundOptions();
+      const res = await render(pagePath, {
+        music,
+        musicRef,
+        sfx,
+        voice,
+        size: size ?? undefined,
+        // --out names the 16:9 cut; other shapes get a suffix (video-vertical.mp4)
+        out: withSuffix(values.out ?? 'out/video.mp4', size?.suffix),
+        fps,
+        frames: values.frames ? Number(values.frames) : undefined,
+        motionBlur: num('motion-blur') ?? 0,
+        shutter: num('shutter') ?? 0.5,
+        sync: !!values.sync,
+        captions: captionsOption(),
+        beat: values.beat,
+        storyboard: values.storyboard,
+        onProgress: (f, n) => {
+          if (f % fps === 0 || f === n) process.stdout.write(`\rframe ${f}/${n}`);
+        },
+      });
+      const what = res.music === 'track' ? `your track (${res.track})` : res.music === 'generate' ? (res.ref ? `generated music shaped on ${ref} (${res.ref.score.bpm} bpm, ${res.ref.score.key} ${res.ref.score.scale}, ${res.ref.score.genre})` : 'generated music') : 'no music';
+      console.log(`\nwrote ${res.out} with ${what}${res.sfx ? ' + effects' : ''}`);
+      if (res.beat) console.log(`beat ${res.beat.n} "${res.beat.id}": ${res.beat.at.toFixed(2)}–${res.beat.end.toFixed(2)} s of the video (${res.beat.seconds.toFixed(2)} s). Render the whole video once you're done with the scene.`);
+      if (res.sync) {
+        const s = res.sync;
+        console.log(`synced: the page plays at ${s.songBpm} bpm (${s.rate === 1 ? 'unchanged' : `×${s.rate.toFixed(3)}`}), ${s.duration.toFixed(2)} s long; the song starts at ${s.start} s` +
+          (s.songDrop != null ? `, so the page's drop (${s.dropAt} s) lands on the song's drop at ${s.songDrop} s` : ''));
+        for (const n of s.notes) console.log(`sync: ${n}`);
+      }
+      if (res.voice) console.log(`voice: ${res.voice}${res.subtitles ? `; subtitles in ${res.subtitles}` : ''}`);
+      for (const n of res.voiceNotes ?? []) console.log(`voice: ${n}`);
+      if (res.captions) console.log(`captions: ${res.captions.chunks} burned in (${res.captions.size} px, ${res.captions.position}${res.captions.portrait ? ', vertical' : ''})`);
+      if (res.captionNote) console.log(`captions: ${res.captionNote}`);
+      if (res.beatSync) console.log(describeSync(res.beatSync));
+      if (res.music === 'track' && size === sizes.at(-1)) console.log(`\nNote: ${RIGHTS_NOTICE}`);
     }
-    if (res.voice) console.log(`voice: ${res.voice}${res.subtitles ? `; subtitles in ${res.subtitles}` : ''}`);
-    for (const n of res.voiceNotes ?? []) console.log(`voice: ${n}`);
-    if (res.captions) console.log(`captions: ${res.captions.chunks} burned in (${res.captions.size} px, ${res.captions.position}${res.captions.portrait ? ', vertical' : ''})`);
-    if (res.captionNote) console.log(`captions: ${res.captionNote}`);
-    if (res.beatSync) console.log(describeSync(res.beatSync));
-    if (res.music === 'track') console.log(`\nNote: ${RIGHTS_NOTICE}`);
   } else if (cmd === 'snap') {
     let times = rest;
     if (values.storyboard && !values.beat) {
@@ -333,15 +358,17 @@ try {
       for (const w of sb.warnings) console.log(`storyboard: ${w}`);
       times = [...sb.times, ...rest.map(Number)];
     }
-    if (!times.length) throw new Error('snap needs times in seconds (snap page.html 1 5 12) or --storyboard storyboard.json');
-    const { sheet, errors, voiceNotes } = await snap(pagePath, times, { outDir: values['out-dir'], captions: captionsOption() });
-    for (const e of [...new Set(errors)]) console.log(`page error: ${e}`);
-    for (const n of voiceNotes) console.log(`voice: ${n}`);
-    if (beat) {
-      console.log(`beat ${beat.n} "${beat.id}": ${beat.at.toFixed(2)}–${beat.end.toFixed(2)} s${beat.caption?.length ? ` · ${beat.caption.join(' / ')}` : ''}`);
-      for (const n of beatNotes) console.log(`note: ${n}`);
+    if (!times.length && !values.beat) throw new Error('snap needs times in seconds (snap page.html 1 5 12), --storyboard storyboard.json or --beat <id>');
+    for (const size of sizesFrom(values) ?? [null]) {
+      const { sheet, errors, voiceNotes, stills, beat, beatNotes, width, height } = await snap(pagePath, times, { outDir: values['out-dir'], captions: captionsOption(), beat: values.beat, storyboard: values.beat ? values.storyboard : undefined, size: size ?? undefined });
+      for (const e of [...new Set(errors)]) console.log(`page error: ${e}`);
+      for (const n of voiceNotes) console.log(`voice: ${n}`);
+      if (beat) {
+        console.log(`beat ${beat.n} "${beat.id}": ${beat.at.toFixed(2)}–${beat.end.toFixed(2)} s${beat.caption?.length ? ` · ${beat.caption.join(' / ')}` : ''}`);
+        for (const n of beatNotes) console.log(`note: ${n}`);
+      }
+      console.log(`wrote ${stills.length} stills (${width}×${height}) and ${sheet}`);
     }
-    console.log(`wrote ${stills.length} stills and ${sheet}`);
   } else {
     console.log(HELP);
     process.exit(1);

@@ -239,6 +239,43 @@
     return out.filter((c) => c.out > c.in);
   }
 
+  /** "1080x1920" from ?size= as { w, h }, or null. */
+  function sizeParam(v) {
+    const m = /^\s*(\d{2,4})\s*[x×*]\s*(\d{2,4})\s*$/i.exec(v || '');
+    return m ? { w: +m[1], h: +m[2] } : null;
+  }
+  /**
+   * Where key content stays clear of a platform's own UI, in px from each edge: on a vertical frame
+   * (TikTok, Reels, Shorts) the top ~12% (status bar, the account line) and the bottom ~20% (the
+   * caption, the buttons and the progress bar), plus a 6% margin at the sides. On wider frames,
+   * a 5% title-safe margin.
+   */
+  function safeArea(W, H) {
+    const P = H > W;
+    const a = P ? { top: Math.round(H * 0.12), bottom: Math.round(H * 0.2), left: Math.round(W * 0.06), right: Math.round(W * 0.06) }
+      : { top: Math.round(H * 0.05), bottom: Math.round(H * 0.05), left: Math.round(W * 0.05), right: Math.round(W * 0.05) };
+    return { ...a, x: a.left, y: a.top, w: W - a.left - a.right, h: H - a.top - a.bottom, cx: a.left + (W - a.left - a.right) / 2, cy: a.top + (H - a.top - a.bottom) / 2 };
+  }
+
+  /**
+   * A style from a pack (docs/packs.md): its pack's style.js registers it, after trailerkit.js and
+   * before create(). It starts from a built-in style's defaults (`extends`, default classic) and
+   * replaces the ones it names; its look is its own CSS on .tk-style-<name>. Built-ins can't be
+   * redefined. `voRate` is the fastest a voiced line may be spoken, in words per second.
+   */
+  const BUILTIN = Object.keys(STYLES);
+  function defineStyle(name, def = {}) {
+    if (!/^[a-z][a-z0-9-]{1,31}$/.test(String(name))) throw new Error(`trailerkit: a style name is 2-32 lowercase letters, digits and dashes (got "${name}")`);
+    if (BUILTIN.includes(name)) throw new Error(`trailerkit: "${name}" is a built-in style and can't be redefined`);
+    const base = def.extends ?? 'classic', B = STYLES[base];
+    if (!BUILTIN.includes(base)) throw new Error(`trailerkit: style "${name}" extends "${base}", which is not a built-in style (use ${BUILTIN.join(', ')})`);
+    if (def.genre != null && !GENRES.includes(def.genre)) throw new Error(`trailerkit: style "${name}" uses unknown score genre "${def.genre}" (use ${GENRES.join(', ')})`);
+    if (def.mood != null && !MOODS.includes(def.mood)) throw new Error(`trailerkit: style "${name}" uses unknown mood "${def.mood}"`);
+    const { extends: _x, caption, appear, ...rest } = def;
+    STYLES[name] = { ...B, ...rest, caption: { ...B.caption, ...(caption || {}) }, appear: { ...B.appear, ...(appear || {}) }, base };
+    return name;
+  }
+
   function create(opts = {}) {
     if (!global.gsap) throw new Error('trailerkit: load GSAP before trailerkit.js');
     const Q = new URLSearchParams(location.search);
@@ -249,7 +286,7 @@
     const W = opts.width ?? ASKED?.w ?? 1920, H = opts.height ?? ASKED?.h ?? 1080, DURATION = opts.duration;
     if (!(DURATION > 0)) throw new Error('trailerkit: create({ duration }) needs the length in seconds');
     const STYLE = opts.style ?? 'classic', ST = STYLES[STYLE];
-    if (!ST) throw new Error(`trailerkit: unknown style "${STYLE}" (use ${Object.keys(STYLES).join(', ')})`);
+    if (!ST) throw new Error(`trailerkit: unknown style "${STYLE}" (use ${Object.keys(STYLES).join(', ')}; a pack's style loads its style.js after trailerkit.js)`);
     // the frame's shape: page layouts branch on these (reel.portrait, reel.pick) or on the stage's
     // class (.tk-portrait, .tk-square, .tk-landscape), and the built-in blocks adapt to them
     const PORTRAIT = H > W, SQUARE = H === W, ASPECT = W / H, SHAPE = PORTRAIT ? 'portrait' : SQUARE ? 'square' : 'landscape';
@@ -1275,6 +1312,7 @@
 
     return {
       W, H, DURATION, tl, stage, world, hud, rng, sfx, onFrame, rect, pt, start, scene, beat, bar, clip, style: STYLE,
+      portrait: PORTRAIT, square: SQUARE, aspect: ASPECT, shape: SHAPE, safe: SAFE, pick, fit: fitFrame, fitZoom,
       camera, cursor, caption, title, kinetic, splitChars, blurTween,
       type, text, blink, pop, appear, vanish, press, marker, stream, count, draw, terminal,
       wipe, flash, backdrop, react, voice, motion,
@@ -1791,6 +1829,6 @@
     return btoa(s);
   }
 
-  global.Trailerkit = { create, rng, ease: easeFn, spring, MOODS, GENRES, STYLES: Object.keys(STYLES), version: '0.10.0' };
+  global.Trailerkit = { create, defineStyle, rng, ease: easeFn, spring, MOODS, GENRES, STYLES: Object.keys(STYLES), version: '0.10.0' };
   global.Trailerkit.captionChunks = captionChunks;
 })(window);
