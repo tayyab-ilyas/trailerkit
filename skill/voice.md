@@ -15,7 +15,8 @@ or a voiceover.
   LinkedIn, a what's-new video.
 - `hype` and `studio`: built on the music. If the user wants a voice, keep it to two or three short
   punch lines (the hook, the reveal, the end card), never over the drop.
-- Muted feeds play without sound: keep the captions or turn on spoken subtitles (`vo.captions`).
+- Muted feeds play without sound: a video with a voice gets burned-in captions (`reel.captions()`)
+  whenever it is meant for social feeds, and always when it is vertical.
 
 The voice comes from ElevenLabs (the best voices; word timings come with the audio) or, without an
 account, a local voice (`--provider kokoro`, free, after `npm install kokoro-js`; word timings are
@@ -98,9 +99,16 @@ const vo = reel.voice(window.TRAILERKIT_VOICEMAP);
   punch-in land there (an entrance can start 0.1–0.2 s before so it settles on the word).
 - **Type along with the voice.** When the line describes what's being typed, start typing on its
   first word and finish on its last (`vo.line(k).at`, `vo.line(k).end`).
-- **Spoken subtitles:** `vo.captions({ mode: 'words' })` shows each line as it is said, the current
-  word lit. Use them instead of beat captions on the beats that speak, or on a video meant for muted
-  feeds.
+- **Captions:** `reel.captions()` burns the spoken words into the picture, a few at a time with the
+  word being said lit, cut at phrase boundaries, phone-sized and in the title-safe area. Turn them
+  on by default for a social cut (X, LinkedIn, Instagram, TikTok autoplay muted) and for every
+  vertical video, where they sit in the lower third (`position: 'top'` for the upper third if the
+  lower third holds the UI). On a beat that speaks with captions on, drop the beat's own caption so
+  the two don't stack; keep the end card clean with `to:` (the end card's `at`). For a YouTube or
+  website cut with a voice, captions are optional: the `.srt` is there for the platform's own. If the
+  user wants both cuts from one page, leave `reel.captions()` out and render the social cut with
+  `--captions`. Snap a few spoken moments and check that no caption covers the thing being
+  clicked; move them (`position`) if one does. Options and styling: components.md, "Captions".
 - **Music under the voice.** Keep the generated score, with its sections following the beats as
   usual. Put the score's drop (`score.drop`) in a pause, ideally right after the line that sets up
   the reveal, so the line lands, the room goes quiet for a beat, and the drop hits. The renderer
@@ -114,7 +122,8 @@ cuts inside words, lines overlapping, the drop mid-line, lines spoken too fast. 
 ## Rendering
 
 `render` picks the voice up from the page: it mixes `voice.wav` at a steady speech level, ducks the
-music under it, and writes subtitles next to the MP4 (`video.srt`). `--voice none` renders without
+music under it, and writes subtitles next to the MP4 (`video.srt`). `--captions` burns captions into
+a page that has none (MCP: `captions: true`); `--no-captions` renders without the page's own. `--voice none` renders without
 it, `--voice-gain 1.2` sets its level. Tell the user which voice was used, that the subtitles file is
 there for YouTube and LinkedIn uploads, and anything you couldn't check (you can't hear it: ask them
 to listen to the levels and the pronunciation of the product's name).
