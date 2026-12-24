@@ -53,7 +53,7 @@ test('a refused key fails with the provider\'s reason', async () => {
 
 test('a key from another store or product is refused and its activation released', async () => {
   const m = mock((url) => url.endsWith('/activate') ? Response.json(ok({ meta: { store_id: 11, product_id: 20, product_name: 'Someone Else\'s App' } })) : Response.json({ deactivated: true, error: null }));
-  await assert.rejects(activateKey(pack, 'KEY-4', { env: {}, fetch: m.fetch }), /for "Someone Else's App", not for Styles Pro/);
+  await assert.rejects(activateKey(pack, 'KEY-4', { env: {}, fetch: m.fetch }), /another store \("Someone Else's App"\), not the one that sells Styles Pro/);
   assert.deepEqual(m.calls.map((c) => c.url.split('/').pop()), ['activate', 'deactivate']);
   assert.deepEqual(m.calls[1].body, { license_key: 'KEY-4', instance_id: 'i-9' });
   const p = mock((url) => url.endsWith('/activate') ? Response.json(ok({ meta: { store_id: 10, product_id: 30 } })) : Response.json({ deactivated: true, error: null }));
@@ -117,7 +117,7 @@ test('polar: activate sends JSON with the organization and keeps the activation'
 
 test('polar: a key for the other pack is refused and its activation released', async () => {
   const m = jmock((url) => url.endsWith('/activate') ? Response.json({ id: 'act-2', license_key: lk({ benefit_id: 'other-benefit' }) }) : new Response(null, { status: 204 }));
-  await assert.rejects(activateKey(polarPack, 'TK-KEY', { env: {}, fetch: m.fetch }), /another product, not for Styles Pro/);
+  await assert.rejects(activateKey(polarPack, 'TK-KEY', { env: {}, fetch: m.fetch }), /another product, not for Styles Pro\. Each pack has its own key: .*use the key named for Styles Pro with this zip/);
   assert.deepEqual(m.calls.map((c) => c.url.split('/').pop()), ['activate', 'deactivate']);
   assert.deepEqual(m.calls[1].body, { key: 'TK-KEY', organization_id: ORG, activation_id: 'act-2' });
 });
