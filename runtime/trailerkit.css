@@ -99,6 +99,30 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#0e0f13}
 .tk-style-hype .tk-vo{font-weight:800;letter-spacing:-.02em}
 .tk-style-keynote .tk-vo{letter-spacing:-.02em}
 
+/* frame shapes: create() adds tk-landscape, tk-portrait or tk-square to the stage, and sets
+   --tk-w, --tk-h and the safe area (--tk-safe-top|bottom|left|right: where TikTok, Reels and Shorts
+   draw their own UI on a vertical frame). Nothing here changes a 16:9 frame. */
+.tk-caption.top{top:var(--tk-safe-top)}
+.tk-caption.bottom{top:auto;bottom:var(--tk-safe-bottom)}
+/* side by side on a wide frame, stacked on a tall or square one */
+.tk-split{display:flex;gap:var(--tk-gap,48px);align-items:flex-start}
+.tk-portrait .tk-split,.tk-square .tk-split{flex-direction:column;align-items:stretch}
+/* tall and square frames: captions wrap inside the safe area instead of running off the side */
+.tk-portrait .tk-caption,.tk-square .tk-caption{white-space:normal;text-wrap:balance;line-height:1.04;
+  max-width:calc(var(--tk-w) - var(--tk-safe-left) - var(--tk-safe-right))}
+.tk-portrait .tk-caption.center,.tk-square .tk-caption.center{left:var(--tk-safe-left);right:var(--tk-safe-right);width:fit-content;margin-inline:auto;transform:none;text-align:center}
+.tk-portrait .tk-caption{font-size:80px}.tk-portrait .tk-caption.sm{font-size:60px}
+.tk-portrait .tk-caption.lg{font-size:96px}.tk-portrait .tk-caption.xl{font-size:120px}
+.tk-portrait .tk-pocket{inset:-30px -40px}
+/* the voiceover's subtitles sit above the platform's caption and buttons */
+.tk-portrait .tk-vo,.tk-square .tk-vo{bottom:calc(var(--tk-safe-bottom) + 12px);max-width:calc(var(--tk-w) - var(--tk-safe-left) - var(--tk-safe-right))}
+.tk-portrait .tk-vo{font-size:52px}
+.tk-portrait .tk-vo.tk-vo-top,.tk-square .tk-vo.tk-vo-top{top:var(--tk-safe-top);bottom:auto}
+/* the accent sweep and the light pools cover a tall frame too */
+.tk-portrait .tk-wipe{height:calc(var(--tk-h) + 1000px)}
+.tk-portrait .tk-bg .tk-l1{left:-500px;top:-400px}
+.tk-portrait .tk-bg .tk-l2{left:100px;top:1200px}
+
 /* preview controls (?debug=1 or press H) */
 .tk-ui{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);display:none;align-items:center;gap:14px;padding:11px 18px;border-radius:16px;
   background:rgba(14,16,22,.9);font:13px system-ui,sans-serif;color:#a0a6b4;z-index:999}

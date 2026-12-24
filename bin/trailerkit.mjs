@@ -11,6 +11,7 @@ import { basename, dirname, relative, resolve } from 'node:path';
 import { analyzeMusic, scoreFromRef, describe } from '../lib/musicref.mjs';
 import { generateVoice, writeVoice, describeVoice, providers as voiceProviders } from '../lib/voice.mjs';
 import { readMotion, writeMotion, describeMotion } from '../lib/motion.mjs';
+import { sizesFrom, withSuffix } from '../lib/formats.mjs';
 
 const HELP = `trailerkit: launch videos from your codebase
 
@@ -24,6 +25,10 @@ Usage:
   trailerkit render <page.html> [--out out/video.mp4] [--fps 30] [--frames N]
                     [--music generate|none|<file>] [--music-ref <song>] [--music-start S] [--music-gain X] [--no-sfx]
                     [--motion-blur N] [--shutter 0.5] [--voice <voice.wav>|none] [--voice-gain X]
+                    [--vertical | --size WxH | --formats 16:9,9:16]
+      --vertical renders the same page at 1080x1920 for TikTok, Reels and Shorts, to <out>-vertical.mp4.
+      --size 1080x1080 (or 9:16, 1:1, 4:5) picks any frame; --formats 16:9,9:16 renders each in turn.
+      The page lays itself out for the frame (reel.portrait); one that pins its width and height can't.
       --motion-blur 6 blends 6 sub-frames into each frame, like a camera's motion blur on fast
       moves (2-16; renders take about N times as long). --shutter is how much of a frame it spans.
   trailerkit music  <song> [--duration S] [--start S] [--style STYLE] [--genre GENRE] [--bpm N] [--json]
@@ -50,9 +55,10 @@ Usage:
       Turns an animation captured from the product (reanimate's spec.md or inspect.json) into
       timeline rows: window.TRAILERKIT_MOTION.<name>, for reel.motion(rows, at) in the page.
       Other names already in the file are kept.
-  trailerkit snap   <page.html> <seconds...> [--out-dir out]
+  trailerkit snap   <page.html> <seconds...> [--out-dir out] [--vertical | --size WxH | --formats LIST]
   trailerkit snap   <page.html> --storyboard storyboard.json [--out-dir out]
-      Stills at the start, middle and end of every beat, plus a contact sheet.
+      Stills at the start, middle and end of every beat, plus a contact sheet. Another shape's
+      stills go next to them: snaps-vertical/ and sheet-vertical.png.
 
 Music (default: whatever the page sets, usually generate):
   --music generate     the page's own score, no license needed
@@ -111,6 +117,9 @@ try {
       name: { type: 'string' },
       list: { type: 'boolean' },
       force: { type: 'boolean' },
+      vertical: { type: 'boolean' },
+      size: { type: 'string' },
+      formats: { type: 'string' },
       help: { type: 'boolean', short: 'h' },
     },
   }));
@@ -210,6 +219,7 @@ try {
   } else if (cmd === 'export') {
     if (!values.hyperframes) throw new Error('export needs --hyperframes <dir>: the folder to write the HyperFrames project to');
     for (const k of ['sync', 'motion-blur', 'shutter', 'frames']) if (values[k] != null) throw new Error(`--${k} doesn't carry over to HyperFrames (see docs/hyperframes.md)`);
+    for (const k of ['vertical', 'size', 'formats']) if (values[k] != null) throw new Error(`--${k}: export writes the page at its own size (see docs/hyperframes.md)`);
     const res = await exportHyperFrames(pagePath, { dir: values.hyperframes, ...soundOptions() });
     const what = res.music === 'track' ? 'your track' : res.music === 'generate' ? 'generated music' : 'no music';
     console.log(`wrote a HyperFrames project to ${res.dir} (${res.width}×${res.height}, ${res.duration} s, ${what}):`);
@@ -221,34 +231,40 @@ try {
   } else if (cmd === 'render') {
     const fps = Number(values.fps);
     const ref = values['music-ref'];
-    const { music, musicRef, sfx, voice } = soundOptions();
-    const res = await render(pagePath, {
-      music,
-      musicRef,
-      sfx,
-      voice,
-      out: values.out ?? 'out/video.mp4',
-      fps,
-      frames: values.frames ? Number(values.frames) : undefined,
-      motionBlur: num('motion-blur') ?? 0,
-      shutter: num('shutter') ?? 0.5,
-      sync: !!values.sync,
-      onProgress: (f, n) => {
-        if (f % fps === 0 || f === n) process.stdout.write(`\rframe ${f}/${n}`);
-      },
-    });
-    const what = res.music === 'track' ? `your track (${res.track})` : res.music === 'generate' ? (res.ref ? `generated music shaped on ${ref} (${res.ref.score.bpm} bpm, ${res.ref.score.key} ${res.ref.score.scale}, ${res.ref.score.genre})` : 'generated music') : 'no music';
-    console.log(`\nwrote ${res.out} with ${what}${res.sfx ? ' + effects' : ''}`);
-    if (res.sync) {
-      const s = res.sync;
-      console.log(`synced: the page plays at ${s.songBpm} bpm (${s.rate === 1 ? 'unchanged' : `×${s.rate.toFixed(3)}`}), ${s.duration.toFixed(2)} s long; the song starts at ${s.start} s` +
-        (s.songDrop != null ? `, so the page's drop (${s.dropAt} s) lands on the song's drop at ${s.songDrop} s` : ''));
-      for (const n of s.notes) console.log(`sync: ${n}`);
+    const sizes = sizesFrom(values) ?? [null];
+    for (const size of sizes) {
+      if (sizes.length > 1) console.log(`${size.width}×${size.height}:`);
+      const { music, musicRef, sfx, voice } = soundOptions();
+      const res = await render(pagePath, {
+        music,
+        musicRef,
+        sfx,
+        voice,
+        size: size ?? undefined,
+        // --out names the 16:9 cut; other shapes get a suffix (video-vertical.mp4)
+        out: withSuffix(values.out ?? 'out/video.mp4', size?.suffix),
+        fps,
+        frames: values.frames ? Number(values.frames) : undefined,
+        motionBlur: num('motion-blur') ?? 0,
+        shutter: num('shutter') ?? 0.5,
+        sync: !!values.sync,
+        onProgress: (f, n) => {
+          if (f % fps === 0 || f === n) process.stdout.write(`\rframe ${f}/${n}`);
+        },
+      });
+      const what = res.music === 'track' ? `your track (${res.track})` : res.music === 'generate' ? (res.ref ? `generated music shaped on ${ref} (${res.ref.score.bpm} bpm, ${res.ref.score.key} ${res.ref.score.scale}, ${res.ref.score.genre})` : 'generated music') : 'no music';
+      console.log(`\nwrote ${res.out} with ${what}${res.sfx ? ' + effects' : ''}`);
+      if (res.sync) {
+        const s = res.sync;
+        console.log(`synced: the page plays at ${s.songBpm} bpm (${s.rate === 1 ? 'unchanged' : `×${s.rate.toFixed(3)}`}), ${s.duration.toFixed(2)} s long; the song starts at ${s.start} s` +
+          (s.songDrop != null ? `, so the page's drop (${s.dropAt} s) lands on the song's drop at ${s.songDrop} s` : ''));
+        for (const n of s.notes) console.log(`sync: ${n}`);
+      }
+      if (res.voice) console.log(`voice: ${res.voice}${res.subtitles ? `; subtitles in ${res.subtitles}` : ''}`);
+      for (const n of res.voiceNotes ?? []) console.log(`voice: ${n}`);
+      if (res.beatSync) console.log(describeSync(res.beatSync));
+      if (res.music === 'track' && size === sizes.at(-1)) console.log(`\nNote: ${RIGHTS_NOTICE}`);
     }
-    if (res.voice) console.log(`voice: ${res.voice}${res.subtitles ? `; subtitles in ${res.subtitles}` : ''}`);
-    for (const n of res.voiceNotes ?? []) console.log(`voice: ${n}`);
-    if (res.beatSync) console.log(describeSync(res.beatSync));
-    if (res.music === 'track') console.log(`\nNote: ${RIGHTS_NOTICE}`);
   } else if (cmd === 'snap') {
     let times = rest;
     if (values.storyboard) {
@@ -257,10 +273,12 @@ try {
       times = [...sb.times, ...rest.map(Number)];
     }
     if (!times.length) throw new Error('snap needs times in seconds (snap page.html 1 5 12) or --storyboard storyboard.json');
-    const { sheet, errors, voiceNotes } = await snap(pagePath, times, { outDir: values['out-dir'] });
-    for (const e of [...new Set(errors)]) console.log(`page error: ${e}`);
-    for (const n of voiceNotes) console.log(`voice: ${n}`);
-    console.log(`wrote ${times.length} stills and ${sheet}`);
+    for (const size of sizesFrom(values) ?? [null]) {
+      const { sheet, errors, voiceNotes, width, height } = await snap(pagePath, times, { outDir: values['out-dir'], size: size ?? undefined });
+      for (const e of [...new Set(errors)]) console.log(`page error: ${e}`);
+      for (const n of voiceNotes) console.log(`voice: ${n}`);
+      console.log(`wrote ${times.length} stills (${width}×${height}) and ${sheet}`);
+    }
   } else {
     console.log(HELP);
     process.exit(1);

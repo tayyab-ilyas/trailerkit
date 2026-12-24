@@ -34,7 +34,7 @@ Both files are classic scripts, not modules, so the page also works when opened 
 | --- | --- | --- |
 | `duration` | required | Length in seconds. |
 | `style` | `classic` | The directing preset: `classic`, `keynote`, `pitch` or `hype`. See [Styles](#styles). |
-| `width`, `height` | `1920`, `1080` | Frame size. Use `1080`×`1920` for vertical video. |
+| `width`, `height` | `1920`, `1080`, or the renderer's `?size=` | Frame size. Leave them out so `render --vertical` (or `--size`, `--formats`) can choose the frame; passing either pins the page to that size. See [Vertical and square](#vertical-and-square). |
 | `breathe` | the style's (`0.006` for classic) | Slow camera "breathing" (scale wobble); `0` turns it off. |
 | `score` | the style's tempo and mood, then resolve for the last 5.5 s | Generated music, or `false` for none. See [Score](#score). |
 | `music` | `{ mode: 'generate' }` | Default music choice; see [page-contract.md](page-contract.md#music-and-effects). `{ mode: 'track', src, start }` plays the user's song (the preview plays it too). |
@@ -50,6 +50,27 @@ Both files are classic scripts, not modules, so the page also works when opened 
 | `camera.move(at, dur, target, {zoom, dx, dy, ease})` | Move/zoom the camera to `target`. |
 | `camera.reset(at, dur)` | Back to the whole stage. |
 | `camera.punch(at, target, {zoom, dur, sound})` | A fast punch-in that lands hard (zoom 1.3, 0.35 s, `expo.out`); for `hype`. |
+| `camera.fit(at, dur, target, {pad, min, max, zoom, dx, dy, ease})` | Frame `target` so it fills the safe area (`reel.safe`) with `pad` (0.04) to spare, centred in it; `dur` 0 sets it. Returns the zoom (clamped to `min` 1 … `max` 2.4). The same call frames the same element on a 16:9 and a 9:16 frame. |
+| `fitZoom(target, {pad, min, max})` | The zoom `camera.fit` would use, to pass to `move` or `punch`. |
+
+## Vertical and square
+
+One page makes every cut. `trailerkit render page.html --vertical` renders it at 1080×1920 for TikTok, Reels and Shorts (to `video-vertical.mp4`); `--size 1080x1080` (or `9:16`, `1:1`, `4:5`) picks any frame, and `--formats 16:9,9:16` renders both in turn. `snap` takes the same flags. For this to work, `create()` must not pin `width` and `height`.
+
+| | What it is |
+| --- | --- |
+| `reel.portrait`, `reel.square` | `true` when the frame is taller than wide (9:16, 4:5), or square. |
+| `reel.shape`, `reel.aspect` | `'landscape'`, `'portrait'` or `'square'`; `W / H`. |
+| `reel.pick(landscape, portrait, square = portrait)` | The value for this frame's shape: `camera.move(at, 1, pick({ x: 1060, y: 250 }, '#prompt'), { zoom: pick(1.4, 1.2) })`. |
+| `reel.safe` | Where key content stays clear of the platform's own UI, in px: `{ top, bottom, left, right, x, y, w, h, cx, cy }`. On a tall frame the top 12% (status bar, account line) and the bottom 20% (caption, buttons, progress bar) are left out, plus 6% at the sides; on other frames a 5% margin. Also on the stage as `--tk-safe-top`, `--tk-safe-bottom`, `--tk-safe-left`, `--tk-safe-right`, with `--tk-w` and `--tk-h`. |
+| `reel.fit(el, {x, y, width, height, max})` | Scales a frame (or any element) laid out at its own size to fit a box, centred in it: by default the safe area, never above its own size (`max` 1). It uses the CSS `scale` property, so `appear`, `pop` and GSAP transforms still compose with it. Call it in `start()` before measuring. |
+| `.tk-portrait`, `.tk-square`, `.tk-landscape` | On `.tk-stage`: branch the page's CSS on the shape, e.g. `.tk-portrait #app{left:90px;top:300px;width:900px;height:1240px}`. |
+| `.tk-split` | Side by side on a wide frame, stacked on a tall or square one (`--tk-gap`, 48px). |
+| `.tk-caption.top`, `.tk-caption.bottom` | Puts a caption at the top (or bottom) edge of the safe area. |
+
+What adapts by itself on a tall or square frame (a 16:9 frame is unchanged): captions wrap inside the safe width with balanced lines instead of running off the side, and `center` stays centred; on 9:16 the caption sizes step down (80, `sm` 60, `lg` 96, `xl` 120 px), which still reads larger on a phone than 16:9 type does. Voiceover subtitles (`vo.captions`) sit above the bottom safe area. The accent `wipe` and the `backdrop` light pools cover the tall frame. A top-level `tk-browser`, `tk-window` or `tk-terminal` that is still laid out wider than the frame (a page written for 16:9 only) is scaled with `fit()` so it is at least whole; `data-fit="none"` keeps it as laid out, for a camera that pans across it. Screen effects (`fx.*`) and `camera.reset` already use the frame's size.
+
+Laying a page out for both: write the 16:9 layout, then a block of `.tk-portrait` rules that rebuild it tall: drop sidebars and chrome no beat touches, make the window about 880–900 px wide so the camera can still zoom in (UI text 18 px or more after the zoom), stack panels that sat side by side (`.tk-split`), and move captions to `top: var(--tk-safe-top)` with the action below them. In `start()`, use `pick()` (or `if (reel.portrait)`) for camera targets, zooms, `dy` offsets and fixed points, and aim at elements rather than coordinates where you can, since they move with the layout. Keep the end card's name and tagline inside `reel.safe` (stack the logo over the name). Then snap both shapes and read both sheets. [The starter](../examples/starter/index.html) does all of this. Preview the vertical cut in a browser with `?size=1080x1920`.
 
 ## Cursor
 

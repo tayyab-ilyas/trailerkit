@@ -158,19 +158,49 @@
       wipe: 'slam', breathe: 0.008, grain: 0.05, bpm: 120, mood: 'drive', genre: 'garage', fx: 1 },
   };
 
+  /** "1080x1920" from ?size= as { w, h }, or null. */
+  function sizeParam(v) {
+    const m = /^\s*(\d{2,4})\s*[x×*]\s*(\d{2,4})\s*$/i.exec(v || '');
+    return m ? { w: +m[1], h: +m[2] } : null;
+  }
+  /**
+   * Where key content stays clear of a platform's own UI, in px from each edge: on a vertical frame
+   * (TikTok, Reels, Shorts) the top ~12% (status bar, the account line) and the bottom ~20% (the
+   * caption, the buttons and the progress bar), plus a 6% margin at the sides. On wider frames,
+   * a 5% title-safe margin.
+   */
+  function safeArea(W, H) {
+    const P = H > W;
+    const a = P ? { top: Math.round(H * 0.12), bottom: Math.round(H * 0.2), left: Math.round(W * 0.06), right: Math.round(W * 0.06) }
+      : { top: Math.round(H * 0.05), bottom: Math.round(H * 0.05), left: Math.round(W * 0.05), right: Math.round(W * 0.05) };
+    return { ...a, x: a.left, y: a.top, w: W - a.left - a.right, h: H - a.top - a.bottom, cx: a.left + (W - a.left - a.right) / 2, cy: a.top + (H - a.top - a.bottom) / 2 };
+  }
+
   function create(opts = {}) {
     if (!global.gsap) throw new Error('trailerkit: load GSAP before trailerkit.js');
-    const W = opts.width ?? 1920, H = opts.height ?? 1080, DURATION = opts.duration;
+    const Q = new URLSearchParams(location.search);
+    const RENDER = Q.has('render');
+    // the frame: the page's own width and height pin it; otherwise ?size=WxH (render --vertical,
+    // --size, --formats) picks it, and 1920x1080 is the default
+    const PINNED = opts.width != null || opts.height != null, ASKED = PINNED ? null : sizeParam(Q.get('size'));
+    const W = opts.width ?? ASKED?.w ?? 1920, H = opts.height ?? ASKED?.h ?? 1080, DURATION = opts.duration;
     if (!(DURATION > 0)) throw new Error('trailerkit: create({ duration }) needs the length in seconds');
     const STYLE = opts.style ?? 'classic', ST = STYLES[STYLE];
     if (!ST) throw new Error(`trailerkit: unknown style "${STYLE}" (use ${Object.keys(STYLES).join(', ')})`);
-    const Q = new URLSearchParams(location.search);
-    const RENDER = Q.has('render');
+    // the frame's shape: page layouts branch on these (reel.portrait, reel.pick) or on the stage's
+    // class (.tk-portrait, .tk-square, .tk-landscape), and the built-in blocks adapt to them
+    const PORTRAIT = H > W, SQUARE = H === W, ASPECT = W / H, SHAPE = PORTRAIT ? 'portrait' : SQUARE ? 'square' : 'landscape';
+    const SAFE = safeArea(W, H);
+    /** A value for this frame's shape: `landscape` on wide frames, `portrait` on tall ones, `square` (default: portrait) on square ones. */
+    const pick = (landscape, portrait = landscape, square = portrait) => (PORTRAIT ? portrait : SQUARE ? square : landscape);
 
     // ---------------- stage and layers ----------------
     const stage = $('.tk-stage');
     if (!stage) throw new Error('trailerkit: the page needs a <div class="tk-stage">');
     Object.assign(stage.style, { width: W + 'px', height: H + 'px' });
+    stage.classList.add('tk-' + SHAPE);
+    for (const [k, v] of [['--tk-w', W], ['--tk-h', H], ['--tk-safe-top', SAFE.top], ['--tk-safe-bottom', SAFE.bottom], ['--tk-safe-left', SAFE.left], ['--tk-safe-right', SAFE.right]])
+      stage.style.setProperty(k, v + 'px');
     // HyperFrames: the stage is the composition root (docs/hyperframes.md). Attributes the page
     // (or trailerkit export) already wrote are kept.
     const COMP_ID = stage.getAttribute('data-composition-id') || 'trailerkit';
@@ -212,7 +242,26 @@
       if (target && typeof target === 'object' && 'x' in target && !(target instanceof Element)) return { x: target.x + dx, y: target.y + dy };
       const r = rect(target); return { x: r.cx + dx, y: r.cy + dy };
     }
+    /**
+     * The zoom at which `target` fills the safe area (reel.safe) with `pad` (a fraction) to spare:
+     * the width on a tall frame, whichever side is tighter on a wide one. Clamped to min..max.
+     */
+    function fitZoom(target, { pad = 0.04, min = 1, max = 2.4 } = {}) {
+      const r = rect(target), k = Math.min((SAFE.w * (1 - 2 * pad)) / r.w, (SAFE.h * (1 - 2 * pad)) / r.h);
+      return Math.min(max, Math.max(min, k));
+    }
+    // the camera point that puts world point p at the safe area's centre at zoom s
+    const safeAim = (p, s) => ({ x: p.x - (SAFE.cx - W / 2) / s, y: p.y - (SAFE.cy - H / 2) / s });
     const camera = {
+      /**
+       * Move the camera so `target` fills the safe area (fitZoom), centred in it, over `dur` seconds
+       * (0 sets it). Works the same on every frame shape, so one call serves the 16:9 and 9:16 cuts.
+       */
+      fit(at, dur, target, { pad, min, max, zoom, dx = 0, dy = 0, ease = ST.ease } = {}) {
+        const s = zoom ?? fitZoom(target, { pad, min, max }), p = safeAim(pt(target, { dx, dy }), s);
+        if (dur > 0) tl.to(CAM, { s, x: p.x, y: p.y, duration: dur, ease }, at); else tl.set(CAM, { s, x: p.x, y: p.y }, at);
+        return s;
+      },
       /** Frame `target` (element or {x,y}) at zoom `zoom` from the start. */
       set(target, { zoom = 1, dx = 0, dy = 0 } = {}) { const p = pt(target, { dx, dy }); tl.set(CAM, { s: zoom, x: p.x, y: p.y }, 0); },
       /** Move the camera to `target` over `dur` seconds. */
@@ -347,6 +396,19 @@
       tl.fromTo(o, { i: 0 }, { i: text.length, duration: dur, ease: 'none', immediateRender: false, onUpdate() { e.textContent = text.slice(0, Math.round(o.i)); } }, at);
       if (sound) for (let k = 0; k < text.length; k++) if (text[k] !== ' ') sfx('key', at + (k * dur) / text.length, { k });
       return at + dur;
+    }
+    /**
+     * Scale an element (a browser, window or terminal laid out at its own size) to fit a box on the
+     * frame, centred in it: by default the safe area (reel.safe), never larger than its own size.
+     * It uses the CSS `scale` property, so appear(), pop() and GSAP transforms still compose with it.
+     * Call it before measuring (in start(), before rect()), or in CSS for a fixed layout.
+     */
+    function fitFrame(target, { x = SAFE.cx, y = SAFE.cy, width = SAFE.w, height = SAFE.h, max = 1 } = {}) {
+      const e = $(target); if (!e) throw new Error('trailerkit: no element ' + target);
+      e.style.scale = '';
+      const w = e.offsetWidth, h = e.offsetHeight, k = Math.min(max, width / w, height / h);
+      Object.assign(e.style, { left: (x - w / 2).toFixed(1) + 'px', top: (y - h / 2).toFixed(1) + 'px', scale: String(+k.toFixed(4)) });
+      return { scale: k, w: w * k, h: h * k };
     }
     /** Change an element's text at `at` (a status, a number, a label). Scrubbing back restores it. */
     function text(target, at, value) {
@@ -949,7 +1011,7 @@
     const seek = (t) => { tl.pause(); tl.time(t, false); if (gsap.ticker.tick) gsap.ticker.tick(); render(t); return seekClips(t); };
     let musicBuf = null, sfxBuf = null;
     const api = {
-      W, H, DURATION, tl, seek, ready: false, music: MUSIC, style: STYLE, syncReport: (m, o) => syncReport(m, o), cuts: () => hardCuts(),
+      W, H, DURATION, tl, seek, ready: false, music: MUSIC, style: STYLE, shape: SHAPE, syncReport: (m, o) => syncReport(m, o), cuts: () => hardCuts(),
       // the video clips, for export --hyperframes: each <video>'s id and src, and its place on the timeline
       clips: () => clips.map((c) => ({ id: c.v.id || null, src: c.v.getAttribute('src'), at: c.at, from: c.from, dur: c.dur, rate: c.rate })),
       // the beat grid the page was built on, so the renderer can fit it to the user's own track (--sync)
@@ -987,6 +1049,11 @@
     function start(build) {
       document.fonts.ready.then(async () => {
         world.style.transform = 'none';
+        // on a tall or square frame, a browser, window or terminal still laid out wider than the frame
+        // (a page written for 16:9 only) is scaled to fit the safe area, so it is at least whole;
+        // data-fit="none" keeps it as laid out (for a camera that pans across it)
+        if (PORTRAIT || SQUARE) for (const f of $$(':scope > .tk-browser, :scope > .tk-window, :scope > .tk-terminal', world))
+          if (f.dataset.fit !== 'none' && (f.offsetLeft < 0 || f.offsetLeft + f.offsetWidth > W)) fitFrame(f);
         build();
         tl.to({}, { duration: 0.01 }, DURATION - 0.01);
         await Promise.all(clips.map((c) => (c.v.readyState >= 2 ? 0 : new Promise((r) => { c.v.addEventListener('loadeddata', r, { once: true }); c.v.addEventListener('error', r, { once: true }); }))));
@@ -1048,6 +1115,7 @@
 
     return {
       W, H, DURATION, tl, stage, world, hud, rng, sfx, onFrame, rect, pt, start, beat, bar, clip, style: STYLE,
+      portrait: PORTRAIT, square: SQUARE, aspect: ASPECT, shape: SHAPE, safe: SAFE, pick, fit: fitFrame, fitZoom,
       camera, cursor, caption, title, kinetic, splitChars, blurTween,
       type, text, blink, pop, appear, vanish, press, marker, stream, count, draw, terminal,
       wipe, flash, backdrop, react, voice, motion,
