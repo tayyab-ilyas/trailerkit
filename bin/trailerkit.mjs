@@ -11,6 +11,7 @@ import { basename, dirname, relative, resolve } from 'node:path';
 import { analyzeMusic, scoreFromRef, describe } from '../lib/musicref.mjs';
 import { generateVoice, writeVoice, describeVoice, providers as voiceProviders } from '../lib/voice.mjs';
 import { readMotion, writeMotion, describeMotion } from '../lib/motion.mjs';
+import { doctor, describeDoctor } from '../lib/doctor.mjs';
 
 const HELP = `trailerkit: launch videos from your codebase
 
@@ -18,6 +19,9 @@ Usage:
   trailerkit init   [project-dir] [--force]
       Installs the agent skill (.claude/skills/trailerkit) and the runtime (trailerkit/runtime).
       Then ask your coding agent: "make a launch video for this project".
+  trailerkit doctor [project-dir] [--json]
+      Checks Node, a browser, ffmpeg and the skill (and the optional voice pieces), with the fix for
+      each one missing. Exits 1 if a required piece is missing.
   trailerkit mcp
       Runs the MCP server over stdio, for Claude Desktop, Claude Code, Cursor, VS Code and other MCP clients.
       Client config: { "command": "npx", "args": ["-y", "@txyyxb/trailerkit", "mcp"] }
@@ -151,6 +155,10 @@ try {
     for (const r of res) console.log(`${r.status.padEnd(9)} ${r.path}`);
     if (res.some((r) => r.status === 'skipped')) console.log('\nSome files already existed and differ; rerun with --force to update them.');
     console.log('\nNext: ask your coding agent to "make a launch video for this project".');
+  } else if (cmd === 'doctor' && !values.help) {
+    const res = doctor({ dir: pagePath ?? '.' });
+    console.log(values.json ? JSON.stringify(res, null, 2) : describeDoctor(res));
+    process.exitCode = res.ok ? 0 : 1;
   } else if (cmd === 'voice' && values.list && !values.help) {
     const P = voiceProviders[values.provider ?? 'elevenlabs'];
     if (!P) throw new Error(`Unknown voice provider "${values.provider}". Use ${Object.keys(voiceProviders).join(' or ')}.`);
