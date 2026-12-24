@@ -227,9 +227,9 @@ reel.start(() => {
   // vertical cut the caption takes the top of the frame, so the action sits below the middle (dy).
   /* bars 0-2: close on the empty prompt; the sentence is typed */
   reel.scene('prompt', 0, D, () => {
-    camera.set({ x: 1060, y: 250 }, { zoom: 1.4 });
-    camera.move(0.2, D - 0.6, { x: 1070, y: 250 }, { zoom: 1.48, ease: 'sine.inOut' });
-    cursor.place(0, { x: 900, y: 420 });
+    camera.set(pick({ x: 1060, y: 250 }, '.prompt'), { zoom: pick(1.4, 1.22), dy: pick(0, 200) });
+    camera.move(0.2, D - 0.6, pick({ x: 1070, y: 250 }, '.prompt'), { zoom: pick(1.48, 1.28), dy: pick(0, 190), ease: 'sine.inOut' });
+    cursor.place(0, pick({ x: 900, y: 420 }, pt('#pin', { dx: 60, dy: 180 })));
     cursor.show(0.3);
     cursor.move(0.3, 0.3, '#pin', { dx: -300 });
     cursor.click(0.6, '#pin', { dx: -300 });
@@ -244,11 +244,11 @@ reel.start(() => {
   reel.scene('build', D, bars(4), () => {
     cursor.click(D - B, '#build');
     press('#build', D - B, { sound: false });
-    fx.zoom(null, { mid: D, x: 1200, y: 240, depth: 3, expose: 0.3 });
+    fx.zoom(null, { mid: D, x: pick(1200, 900), y: pick(240, 720), depth: 3, expose: 0.3 });
     fx.shake(D, { dur: 0.4, amount: 9, rotate: 0.4 });
     cursor.hide(D - 0.1);
-    camera.move(D, 0.001, '#canvas', { zoom: 1.38, dy: -60 });
-    camera.move(D + 0.02, bars(2) - 0.1, '#canvas', { zoom: 1.3, dy: 40, ease: 'sine.inOut' });
+    camera.move(D, 0.001, '#canvas', { zoom: pick(1.38, 1.24), dy: pick(-60, -30) });
+    camera.move(D + 0.02, bars(2) - 0.1, '#canvas', { zoom: pick(1.3, 1.2), dy: pick(40, -35), ease: 'sine.inOut' });
     type('#ftitle', 'Friday launch party', D + 0.05, { cps: 40 });
     type('#fsub', 'Tell us if you can make it by Thursday.', D + 0.5, { cps: 60 });
     $$('.fld').forEach((f, i) => { tl.fromTo(f, { opacity: 0, y: 24, scale: 0.97 }, { opacity: 1, y: 0, scale: 1, duration: 0.45, ease: 'back.out(1.7)', immediateRender: false }, D + beats(1 + i)); sfx('pop', D + beats(1 + i), { soft: true }); });
@@ -260,9 +260,9 @@ reel.start(() => {
   /* bar 4: whip to the theme: three swatches clicked on the beat, the form recolours each time */
   reel.scene('theme', bars(4), bars(6), ({ at: T }) => {
     fx.whip(null, { mid: T, dir: 'left' });
-    camera.move(T, 0.001, { x: 1180, y: 440 }, { zoom: 1.45 });
-    camera.move(T + 0.01, bars(1.5), { x: 1160, y: 450 }, { zoom: 1.52, ease: 'sine.inOut' });
-    cursor.place(T, { x: 1560, y: 600 });
+    camera.move(T, 0.001, pick({ x: 1180, y: 440 }, '#work'), { zoom: pick(1.45, 1.0), dy: pick(0, -70) });
+    camera.move(T + 0.01, bars(1.5), pick({ x: 1160, y: 450 }, '#work'), { zoom: pick(1.52, 1.04), dy: pick(0, -65), ease: 'sine.inOut' });
+    cursor.place(T, pick({ x: 1560, y: 600 }, pt('#sw3', { dx: 220, dy: 150 })));
     cursor.show(T + 0.05);
     [['#sw1', '#2fb58a'], ['#sw2', '#2f6bdb'], ['#sw0', '#ff6b57']].forEach(([sw, c], i) => {
       const at = T + beats(1 + i * 1.5);
@@ -279,7 +279,7 @@ reel.start(() => {
     cursor.move(S - 0.6, 0.5, '#share');
     cursor.click(S, '#share');
     press('#share', S, { sound: false });
-    camera.punch(S, '#share', { zoom: 1.3, dur: 0.3 });
+    camera.punch(S, '#share', { zoom: pick(1.3, 1.12), dy: pick(0, -195), dur: 0.3 });
     fx.shake(S + 0.02, { dur: 0.3, amount: 6, rotate: 0.3 });
     pop('#toast', S + 0.15);
     sfx('rise', S + 0.1);
@@ -290,8 +290,8 @@ reel.start(() => {
   reel.scene('answers', bars(6.5), bars(8.5), ({ at: R }) => {
     fx.whip(null, { mid: R, dir: 'up' });
     tl.set('#work', { opacity: 0 }, R); tl.set('#resp', { opacity: 1 }, R); tl.set('#toast', { opacity: 0 }, R);
-    camera.move(R, 0.001, { x: 960, y: 600 }, { zoom: 1.18 });
-    camera.move(R + 0.01, bars(2), { x: 960, y: 590 }, { zoom: 1.24, ease: 'sine.inOut' });
+    camera.move(R, 0.001, pick({ x: 960, y: 600 }, '#resp'), { zoom: pick(1.18, 1.0), dy: pick(0, -140) });
+    camera.move(R + 0.01, bars(2), pick({ x: 960, y: 590 }, '#resp'), { zoom: pick(1.24, 1.04), dy: pick(0, -140), ease: 'sine.inOut' });
     count('#rnum', R + 0.1, bars(1.8), 0, 42, { ease: 'power1.out' });
     $$('.card').forEach((c, i) => { tl.fromTo(c, { opacity: 0, x: 80 }, { opacity: 1, x: 0, duration: 0.4, ease: 'expo.out', immediateRender: false }, R + beats(1 + i)); sfx('pop', R + beats(1 + i), { soft: true }); });
     tl.to('#b1', { width: 280, duration: bars(1.6), ease: 'power2.out' }, R + 0.3);
