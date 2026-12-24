@@ -83,7 +83,7 @@ A pack is a folder (or a .zip of one, optionally inside a single top folder) wit
   "kind": "style",
   "title": "trailerkit Styles Pro",
   "license": "proprietary",
-  "min_trailerkit": "0.10.0",
+  "min_trailerkit": "0.11.0",
   "licensing": { "provider": "lemonsqueezy", "required": true, "store_id": 12345, "product_ids": [67890] },
   "styles": [
     {
