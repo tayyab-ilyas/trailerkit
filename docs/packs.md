@@ -213,6 +213,36 @@ Each entry in `presets` is `{ "name", "title", "file" }`, and the file holds the
   reverb send), each a multiplier from 0 to 2. Without it the score is exactly the default one; the
   render brings the whole mix to the same loudness either way.
 
+### A preset with its own band
+
+A preset can play a band of the pack's own instead of a built-in one (trailerkit 0.12.0 or later).
+Name a script in its entry, `{ "name", "title", "file", "band": "bands/low-orbit.js" }`, and set
+the preset's `genre` to the name that script registers:
+
+```js
+Trailerkit.defineBand('low-orbit', {
+  runup: [320, 2600, 0.4],          // optional: the two bars before a drop (highpass Hz, lowpass Hz, level)
+  band(k) {                         // called once per render
+    return {
+      play(mood, t0, t1, len, prev) { /* schedule this section's notes, t0 to t1 seconds */ },
+      impact(t, crashed) { /* the hit on the drop */ },
+      sweep(t0, t1) { /* optional: the sound that leads into the drop */ },
+    };
+  },
+});
+```
+
+`k` is the score's context: `ctx` (the OfflineAudioContext), `B` (a beat in seconds), `bar`,
+`tonic` (a MIDI note), `scale`, `chord(name)`, `N(midi)` (Hz), `r` (a seeded random), `env`,
+`noiseSrc`, the buses (`k.buses.music`, `beat`, `keys`, `strings`, `lead`, `vox`, `sat` and
+`verb`; `k.bus(gain, reverb, dest, role)` makes another that follows the preset's `mix`), and the
+built-in instruments (`kik`, `snr`, `hh`, `clap`, `n808`, `piano`, `strings`, `ep`, `organ`,
+`glass`, `vox`, `sub`, `bass`, `boom`, `crash`, `riser`, `roll` and more). A band can also build
+its own nodes on `ctx`. Use `k.r`, never `Math.random`, so every render is the same.
+
+`pack score` and the agent's skill tell the page to load the script after `trailerkit.js`; the
+script's path is also in the storyboard's `music.script`.
+
 ## Making and selling a pack
 
 1. Build the styles in pages first, like any trailerkit page, then move the look into

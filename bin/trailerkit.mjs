@@ -238,12 +238,13 @@ try {
       if (!arg) throw new Error('pack score needs a preset name (see trailerkit pack list)');
       const duration = num('duration');
       if (!duration) throw new Error('pack score needs --duration <video seconds>');
-      const s = scoreFromPreset(findPreset(arg), { duration, bpm: num('bpm'), key: values.key });
+      const preset = findPreset(arg), s = scoreFromPreset(preset, { duration, bpm: num('bpm'), key: values.key });
       if (values.json) console.log(JSON.stringify(s, null, 2));
       else {
         console.log(`${arg}: ${s.score.genre}, ${s.score.bpm} bpm, ${s.score.key} ${s.score.scale ?? 'major'}${s.score.drop != null ? `, drop at ${s.score.drop} s` : ''}`);
         console.log(`sections: ${s.score.sections.map((x) => `${x.at} s ${x.mood}`).join(' → ')}`);
         console.log(`\nstoryboard "music": ${JSON.stringify(s.music)}`);
+        if (s.music.script) console.log(`\nIn the page's head, after trailerkit.js (the preset's own band): <script src="${s.music.script}"></script>`);
         console.log(`\nIn the page: Trailerkit.create({ …, score: ${JSON.stringify(s.score)} })`);
       }
     } else throw new Error(`Unknown pack command "${pagePath}" (use add, list, remove or score)`);
