@@ -9,7 +9,7 @@
     "type": "git",
     "url": "git+https://github.com/tayyab-ilyas/trailerkit.git"
   },
-  "homepage": "https://github.com/tayyab-ilyas/trailerkit#readme",
+  "homepage": "https://trailerkit.xyz",
   "bugs": {
     "url": "https://github.com/tayyab-ilyas/trailerkit/issues"
   },
@@ -17,9 +17,16 @@
     "launch video",
     "demo video",
     "product video",
+    "promo video",
+    "product hunt",
+    "video generator",
+    "vertical video",
     "motion graphics",
     "agent skill",
+    "mcp",
+    "mcp server",
     "claude code",
+    "cursor",
     "gsap",
     "ffmpeg",
     "cli"
