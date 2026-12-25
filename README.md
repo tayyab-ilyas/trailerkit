@@ -161,6 +161,16 @@ trailerkit motion .reanimate/cta-hover/spec.md --out trailerkit/motion.js
 
 The page plays them with `reel.motion(window.TRAILERKIT_MOTION.hero, 0.4, { map })`, and a hover with `reel.motion.hover('#cta', 3, rows, { cursor: 0.6, out: 4.2 })`: the cursor arrives, the button's own transition plays, and it runs back when the cursor leaves. Easings are read as CSS reads them (`cubic-bezier()`, `steps()`, `linear()`) or as springs, and everything sits on the timeline, so it scrubs and renders frame by frame. Use it on your own product only. The method is in [skill/motion.md](skill/motion.md).
 
+## Premium packs
+
+trailerkit is free and MIT licensed, and stays that way. Optional paid packs add more looks and sounds:
+
+- **[Styles Pro](https://buy.polar.sh/polar_cl_EpwQ8dVeEMcyfO0rByxJWLkwhIh7ChJnMSpTX20ZUUQ)** ($19): three more styles: phosphor (a glowing monitor, for CLIs and developer tools), clay and mercury.
+- **[Scores Pro](https://buy.polar.sh/polar_cl_qHqTvp4Od1iSrMKmoQXLVZ4IhXfDbuiUNOlxh2wFqEC)** ($15): four tuned presets for the built-in score.
+- **[Both packs](https://buy.polar.sh/polar_cl_81h6QB8oj2E20BGS3C7mcH5Ss3CS26fppbKoG2zaGcQ)** ($25).
+
+Each is a one-time purchase: a zip and a licence key for up to 3 computers. Install with `trailerkit pack add` ([docs/packs.md](docs/packs.md#after-you-buy-a-pack)). Payments go through Polar.
+
 ## Documentation
 
 - [docs/setup.md](docs/setup.md): requirements, install, the MCP server, the optional pieces and troubleshooting.
