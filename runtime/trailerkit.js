@@ -1829,6 +1829,6 @@
     return btoa(s);
   }
 
-  global.Trailerkit = { create, defineStyle, rng, ease: easeFn, spring, MOODS, GENRES, STYLES: Object.keys(STYLES), version: '0.11.1' };
+  global.Trailerkit = { create, defineStyle, rng, ease: easeFn, spring, MOODS, GENRES, STYLES: Object.keys(STYLES), version: '0.11.2' };
   global.Trailerkit.captionChunks = captionChunks;
 })(window);

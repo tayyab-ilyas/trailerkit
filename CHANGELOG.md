@@ -6,6 +6,17 @@ Each version is released when a PR that bumps `version` in `package.json` is mer
 
 ## [Unreleased]
 
+## [0.11.2] - 2026-12-25
+
+### Added
+- **`trailerkit --version`** (or `-v`) prints the installed version.
+- **After you buy a pack**, a short guide in [docs/packs.md](docs/packs.md#after-you-buy-a-pack): which zip goes with which key, the two commands, and how to move a key to another computer.
+
+### Changed
+- **Clearer pack messages.** A key for a different pack now says which pack it belongs to, and that each pack has its own key. A key from another store gets its own message. After `pack add`, the CLI says to run `init` again in each project.
+- **The website moved to [trailerkit.xyz](https://trailerkit.xyz).** The README, `package.json` (`homepage`) and `server.json` (`websiteUrl`) point there, and the old address redirects. The README links the new guides and the premium packs.
+- **npm keywords** add promo video, Product Hunt, video generator, vertical video, MCP and Cursor.
+
 ## [0.11.1] - 2026-12-25
 
 ### Changed
@@ -220,7 +231,8 @@ First release to use (0.1.0 was published by mistake with a wrong `npx` command)
 ### Fixed
 - `init` takes the `npx` command it writes into the skill from `package.json`, so agents always run this package. 0.1.0 wrote `npx trailerkit`, a name this project doesn't own; don't use 0.1.0.
 
-[Unreleased]: https://github.com/tayyab-ilyas/trailerkit/compare/v0.11.1...HEAD
+[Unreleased]: https://github.com/tayyab-ilyas/trailerkit/compare/v0.11.2...HEAD
+[0.11.2]: https://github.com/tayyab-ilyas/trailerkit/compare/v0.11.1...v0.11.2
 [0.11.1]: https://github.com/tayyab-ilyas/trailerkit/compare/v0.11.0...v0.11.1
 [0.11.0]: https://github.com/tayyab-ilyas/trailerkit/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/tayyab-ilyas/trailerkit/compare/v0.9.1...v0.10.0
