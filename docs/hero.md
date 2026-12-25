@@ -10,7 +10,7 @@ seconds in the `hype` style, on trailerkit's generated score, with an ElevenLabs
 - the render scene counts the frame you are watching.
 
 Every feature the video names is the real thing at work. This page walks through how it was built,
-as a worked example of the whole pipeline. [Watch it](https://tayyab-ilyas.github.io/trailerkit/media/hero-hype-720.mp4).
+as a worked example of the whole pipeline. [Watch it](https://trailerkit.xyz/media/hero-hype-720.mp4).
 
 ## The files
 
