@@ -6,6 +6,19 @@ Each version is released when a PR that bumps `version` in `package.json` is mer
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-25
+
+### Added
+- **Score packs can bring their own band.** `Trailerkit.defineBand(name, { band(kit), runup })` registers a band: its own instruments, drums and arrangements, played per section of the score. A pack preset names its band script with `band`, and `score.genre` (or a style's `genre`) can then name the band.
+  - The kit hands a band the score's audio context, tempo, key and scale, the drop, the mix buses and the built-in synths and drums, so a band can reuse them or build its own.
+  - `Trailerkit.bands()` lists the bands loaded on the page. An unknown genre now says to load the band's script.
+  - `trailerkit pack score` prints the `<script>` tag for a preset's band, `init` lists it in the skill's `music.md`, and `music.script` in the storyboard points the page at it.
+  - See "A preset with its own band" in [docs/packs.md](docs/packs.md). Scores Pro 1.1 uses it for six scores with their own bands, and needs trailerkit 0.12.0 or later.
+
+### Changed
+- **Preset arcs fit short videos.** A preset's resolve (`from_end`) is kept to the last quarter of the video, so a 12-second video still gets its build and drop before it resolves.
+- **README:** the premium packs section describes Styles Pro 1.1 (five styles) and Scores Pro 1.1 (six scores).
+
 ## [0.11.2] - 2026-12-25
 
 ### Added
@@ -231,7 +244,8 @@ First release to use (0.1.0 was published by mistake with a wrong `npx` command)
 ### Fixed
 - `init` takes the `npx` command it writes into the skill from `package.json`, so agents always run this package. 0.1.0 wrote `npx trailerkit`, a name this project doesn't own; don't use 0.1.0.
 
-[Unreleased]: https://github.com/tayyab-ilyas/trailerkit/compare/v0.11.2...HEAD
+[Unreleased]: https://github.com/tayyab-ilyas/trailerkit/compare/v0.12.0...HEAD
+[0.12.0]: https://github.com/tayyab-ilyas/trailerkit/compare/v0.11.2...v0.12.0
 [0.11.2]: https://github.com/tayyab-ilyas/trailerkit/compare/v0.11.1...v0.11.2
 [0.11.1]: https://github.com/tayyab-ilyas/trailerkit/compare/v0.11.0...v0.11.1
 [0.11.0]: https://github.com/tayyab-ilyas/trailerkit/compare/v0.10.0...v0.11.0
