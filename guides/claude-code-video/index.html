@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Make a launch video with Claude Code, Cursor or any MCP client | trailerkit</title>
+<meta name="description" content="Set up trailerkit as a Claude Code skill or an MCP server in Claude Desktop, Cursor or VS Code, then ask your agent for a launch video of your project in plain words.">
+<link rel="canonical" href="https://trailerkit.xyz/guides/claude-code-video/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="trailerkit">
+<meta property="og:title" content="Make a launch video with Claude Code, Cursor or any MCP client | trailerkit">
+<meta property="og:description" content="Set up trailerkit as a Claude Code skill or an MCP server in Claude Desktop, Cursor or VS Code, then ask your agent for a launch video of your project in plain words.">
+<meta property="og:url" content="https://trailerkit.xyz/guides/claude-code-video/">
+<meta property="og:image" content="https://trailerkit.xyz/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Make a launch video with Claude Code, Cursor or any MCP client | trailerkit">
+<meta name="twitter:description" content="Set up trailerkit as a Claude Code skill or an MCP server in Claude Desktop, Cursor or VS Code, then ask your agent for a launch video of your project in plain words.">
+<meta name="twitter:image" content="https://trailerkit.xyz/share.jpg">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#141414">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400..700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/page.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"trailerkit","item":"https://trailerkit.xyz/"},{"@type":"ListItem","position":2,"name":"Guides","item":"https://trailerkit.xyz/guides/"},{"@type":"ListItem","position":3,"name":"Claude Code and MCP","item":"https://trailerkit.xyz/guides/claude-code-video/"}]},{"@type":"TechArticle","headline":"Make a launch video with Claude Code, Cursor or any MCP client","description":"Set up the skill or the MCP server, then ask for a video in plain words.","url":"https://trailerkit.xyz/guides/claude-code-video/","image":"https://trailerkit.xyz/media/step-plan.jpg","datePublished":"2026-12-25","dateModified":"2026-12-25","author":{"@type":"Person","name":"Tayyab","url":"https://github.com/tayyab-ilyas"},"publisher":{"@type":"Organization","name":"trailerkit","url":"https://trailerkit.xyz/","logo":{"@type":"ImageObject","url":"https://trailerkit.xyz/favicon.svg"}},"mainEntityOfPage":"https://trailerkit.xyz/guides/claude-code-video/"}]}</script>
+<script data-goatcounter="https://tayyab.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+<header class="top">
+  <div class="wrap">
+    <a class="logo" href="/"><img src="/favicon.svg" alt="" width="26" height="26">trailerkit</a>
+    <nav aria-label="Main">
+      <a class="opt" href="/#styles">Styles</a>
+      <a href="/guides/" aria-current="page">Guides</a>
+      <a href="/packs/">Packs</a>
+      <a class="opt" href="https://github.com/tayyab-ilyas/trailerkit">GitHub</a>
+    </nav>
+  </div>
+</header>
+<main id="main">
+  <div class="wrap narrow">
+    <div class="hero">
+      <p class="crumbs"><a href="/">trailerkit</a> / <a href="/guides/">Guides</a> / Claude Code and MCP</p>
+      <h1>Make a launch video with Claude Code, Cursor or any MCP client</h1>
+      <p class="lead">trailerkit gives your coding agent everything it needs to plan, build, check and render a product video. Install it as a skill for Claude Code, or as an MCP server for any client, and ask in plain words.</p>
+    </div>
+    <div class="doc">
+      <h2>Option 1: a skill for Claude Code</h2>
+      <p>In your project's root:</p>
+      <pre><code><span class="p">$ </span>npx @txyyxb/trailerkit init</code></pre>
+      <p>Or the one-line installer, which also runs a setup check (<code>trailerkit doctor</code>):</p>
+      <pre><code><span class="p">$ </span>curl -fsSL https://raw.githubusercontent.com/tayyab-ilyas/trailerkit/main/install.sh | sh        <span class="p"># macOS, Linux</span>
+<span class="p">&gt; </span>irm https://raw.githubusercontent.com/tayyab-ilyas/trailerkit/main/install.ps1 | iex            <span class="p"># Windows</span></code></pre>
+      <p>This adds the skill at <code>.claude/skills/trailerkit/</code> and the runtime at <code>trailerkit/runtime/</code>. Claude Code finds the skill on its own. Other agents that read files and run commands can follow it too: point them at <code>.claude/skills/trailerkit/SKILL.md</code>.</p>
+      <h2>Option 2: an MCP server for any client</h2>
+      <p>The same workflow is available as MCP tools, for Claude Desktop, Cursor, VS Code, Windsurf and other MCP clients. Add this server to your client's config:</p>
+      <pre><code>{
+  "mcpServers": {
+    "trailerkit": { "command": "npx", "args": ["-y", "@txyyxb/trailerkit", "mcp"] }
+  }
+}</code></pre>
+      <p>In Claude Code you can add it with <code>claude mcp add trailerkit -- npx -y @txyyxb/trailerkit mcp</code>. The server gives the model tools to check a storyboard, snap frames it can look at, list and preview beats, generate a voice, analyse a song, and start and follow render jobs. Client-by-client steps are in the <a href="https://github.com/tayyab-ilyas/trailerkit/blob/main/docs/mcp.md">MCP setup guide</a>.</p>
+      <h2>Then ask for the video</h2>
+      <p>&ldquo;Make a launch video for this project.&rdquo; From there the agent:</p>
+      <ol>
+        <li><strong>Reads the repo</strong>: code, README, styles, the screens worth showing.</li>
+        <li><strong>Writes a storyboard</strong> (<code>storyboard.json</code>) with every beat, time and caption, and waits for your yes.</li>
+        <li><strong>Rebuilds your interface</strong> as one HTML page using your real CSS, then animates it with trailerkit's runtime.</li>
+        <li><strong>Checks its work</strong> on a contact sheet of frames and fixes clipped text or empty shots.</li>
+        <li><strong>Renders</strong> the page frame by frame to an MP4 with a generated score.</li>
+      </ol>
+      <h2>Ask for changes in plain words</h2>
+      <p>Each beat is its own block in the page, so you can say &ldquo;make the pricing scene punchier&rdquo; and only that scene is rewritten. The agent previews just that beat (<code>snap --beat pricing</code>) before rendering the whole video again.</p>
+      <h2>What it costs</h2>
+      <p>trailerkit is free and MIT licensed, and calls no AI model or paid service itself; it runs on your machine. The model is whichever agent you already use. A voiceover is optional and uses your own ElevenLabs key or a free local voice. <a href="/packs/">Premium packs</a> add more styles and scores for a one-time price.</p>
+      <h2>Requirements</h2>
+      <ul>
+        <li>Node 22.12 or newer.</li>
+        <li>Chrome, Edge, Chromium or Brave, for rendering.</li>
+        <li>ffmpeg, which comes with the install.</li>
+      </ul>
+      <section class="cta">
+        <h2>Make yours</h2>
+        <p>trailerkit is free and open source. Run this in your project's root, then ask your coding agent to &ldquo;make a launch video for this project&rdquo;.</p>
+        <div class="row"><div class="cmd"><code id="cmd-mcp">npx @txyyxb/trailerkit init</code><button type="button" data-copy="#cmd-mcp" data-goatcounter-click="copy-cmd-mcp">Copy</button></div><a class="btn" href="/packs/">See the premium packs</a></div>
+      </section>
+      <h2>More guides</h2>
+      <ul>
+        <li><a href="/guides/product-hunt-launch-video/">How to make a Product Hunt launch video</a>: From repo to gallery video in an afternoon: length, structure, captions and the files Product Hunt takes.</li>
+        <li><a href="/guides/cli-demo-video/">How to make a demo video of a command-line tool</a>: Skip the screen recording: rebuild the terminal so every keystroke and line of output is clean and readable.</li>
+        <li><a href="/guides/vertical-video-tiktok-reels-shorts/">Turn a launch video into TikTok, Reels and Shorts</a>: One page, three shapes: a 9:16 cut laid out for the phone, with captions for people watching on mute.</li>
+      </ul>
+    </div>
+  </div>
+</main>
+<footer class="foot">
+  <div class="wrap">
+    <a class="logo" href="/"><img src="/favicon.svg" alt="" width="26" height="26">trailerkit</a>
+    <nav aria-label="Site">
+      <a href="/">Home</a>
+      <a href="/guides/">Guides</a>
+      <a href="/packs/">Premium packs</a>
+      <a href="https://github.com/tayyab-ilyas/trailerkit">GitHub</a>
+      <a href="https://www.npmjs.com/package/@txyyxb/trailerkit">npm</a>
+      <a href="https://github.com/tayyab-ilyas/trailerkit/blob/main/docs/mcp.md">MCP setup</a>
+    </nav>
+    <small>&copy; 2026 trailerkit. The core is MIT licensed; the premium packs are sold separately.</small>
+  </div>
+</footer>
+<script>
+document.querySelectorAll('[data-copy]').forEach((b) => b.addEventListener('click', async () => {
+  const t = document.querySelector(b.dataset.copy).textContent;
+  try { await navigator.clipboard.writeText(t); b.textContent = 'Copied'; } catch { b.textContent = 'Select it'; }
+  setTimeout(() => (b.textContent = 'Copy'), 1600);
+}));
+
+</script>
+</body>
+</html>

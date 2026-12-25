@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>How to make a Product Hunt launch video (from your repo) | trailerkit</title>
+<meta name="description" content="A practical guide to a Product Hunt launch video: how long, what to show first, captions, music, and how to make one from your own repo with your coding agent.">
+<link rel="canonical" href="https://trailerkit.xyz/guides/product-hunt-launch-video/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="trailerkit">
+<meta property="og:title" content="How to make a Product Hunt launch video (from your repo) | trailerkit">
+<meta property="og:description" content="A practical guide to a Product Hunt launch video: how long, what to show first, captions, music, and how to make one from your own repo with your coding agent.">
+<meta property="og:url" content="https://trailerkit.xyz/guides/product-hunt-launch-video/">
+<meta property="og:image" content="https://trailerkit.xyz/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="How to make a Product Hunt launch video (from your repo) | trailerkit">
+<meta name="twitter:description" content="A practical guide to a Product Hunt launch video: how long, what to show first, captions, music, and how to make one from your own repo with your coding agent.">
+<meta name="twitter:image" content="https://trailerkit.xyz/share.jpg">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#141414">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400..700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/page.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"trailerkit","item":"https://trailerkit.xyz/"},{"@type":"ListItem","position":2,"name":"Guides","item":"https://trailerkit.xyz/guides/"},{"@type":"ListItem","position":3,"name":"Product Hunt launch video","item":"https://trailerkit.xyz/guides/product-hunt-launch-video/"}]},{"@type":"TechArticle","headline":"How to make a Product Hunt launch video","description":"From repo to gallery video in an afternoon: length, structure, captions and the files Product Hunt takes.","url":"https://trailerkit.xyz/guides/product-hunt-launch-video/","image":"https://trailerkit.xyz/media/poster-hype.jpg","datePublished":"2026-12-25","dateModified":"2026-12-25","author":{"@type":"Person","name":"Tayyab","url":"https://github.com/tayyab-ilyas"},"publisher":{"@type":"Organization","name":"trailerkit","url":"https://trailerkit.xyz/","logo":{"@type":"ImageObject","url":"https://trailerkit.xyz/favicon.svg"}},"mainEntityOfPage":"https://trailerkit.xyz/guides/product-hunt-launch-video/"},{"@type":"VideoObject","name":"trailerkit launch video, made with trailerkit","description":"trailerkit's own 45-second launch video, rendered by trailerkit from its repo, with its generated score and a voiceover.","contentUrl":"https://trailerkit.xyz/media/hero-hype-720.mp4","thumbnailUrl":["https://trailerkit.xyz/media/poster-hype.jpg"],"uploadDate":"2026-12-22","duration":"PT45S"}]}</script>
+<script data-goatcounter="https://tayyab.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+<header class="top">
+  <div class="wrap">
+    <a class="logo" href="/"><img src="/favicon.svg" alt="" width="26" height="26">trailerkit</a>
+    <nav aria-label="Main">
+      <a class="opt" href="/#styles">Styles</a>
+      <a href="/guides/" aria-current="page">Guides</a>
+      <a href="/packs/">Packs</a>
+      <a class="opt" href="https://github.com/tayyab-ilyas/trailerkit">GitHub</a>
+    </nav>
+  </div>
+</header>
+<main id="main">
+  <div class="wrap narrow">
+    <div class="hero">
+      <p class="crumbs"><a href="/">trailerkit</a> / <a href="/guides/">Guides</a> / Product Hunt launch video</p>
+      <h1>How to make a Product Hunt launch video</h1>
+      <p class="lead">The gallery video is often the first thing a visitor plays on your launch page. Here is what makes one work, and how to make it from your own repo in an afternoon, without a screen recorder or a video editor.</p>
+    </div>
+    <div class="doc">
+      <figure class="film">
+        <video controls playsinline preload="none" poster="/media/poster-hype.jpg" aria-label="trailerkit's own launch video"><source src="/media/hero-hype-720.mp4" type="video/mp4"></video>
+        <figcaption>trailerkit's own launch video, made with trailerkit: 45 s, hype style, generated score, voiceover and captions.</figcaption>
+      </figure>
+      <h2>What a good launch video does</h2>
+      <p>Most people who open a launch page give it a few seconds. A gallery video has to earn the next ten. The ones that work tend to share a shape:</p>
+      <ul>
+        <li><strong>The product on screen in the first three seconds.</strong> Not a logo animation, not a slow title card. Show the thing.</li>
+        <li><strong>20 to 45 seconds.</strong> Long enough to show one real task from start to finish, short enough to watch twice.</li>
+        <li><strong>One idea per beat.</strong> Each shot answers one question: what is it, what does it do, why is it better, where do I get it.</li>
+        <li><strong>Readable on mute.</strong> Many people watch without sound, so the words on screen should carry the story. Short captions, big type.</li>
+        <li><strong>Your real interface.</strong> Mockups and stock footage read as marketing. Your own screens, at a size people can read, read as a product.</li>
+        <li><strong>An ending that names you.</strong> Name, one-line pitch and URL, held long enough to read.</li>
+      </ul>
+      <h2>A structure you can copy</h2>
+      <ol>
+        <li><strong>The problem, in one line</strong> (2&ndash;4 s). &ldquo;Your logs are in six places.&rdquo;</li>
+        <li><strong>The product appears</strong> (2&ndash;3 s). Name and the screen people will use.</li>
+        <li><strong>One task, start to finish</strong> (10&ndash;20 s). Type, click, result. Zoom in on the moments that matter.</li>
+        <li><strong>One or two proof beats</strong> (5&ndash;10 s). The feature that makes it different, or a number that matters.</li>
+        <li><strong>The end card</strong> (3&ndash;5 s). Name, one line, the URL or the install command.</li>
+      </ol>
+      <h2>Make it from your repo with trailerkit</h2>
+      <p>trailerkit is a free, open-source tool your coding agent uses to make this kind of video. The agent reads your code and README, plans the beats above, rebuilds your screens as one HTML page with your real styles, and renders it frame by frame to an MP4 with music.</p>
+      <h3>1. Install it in your project</h3>
+      <pre><code><span class="p">$ </span>npx @txyyxb/trailerkit init</code></pre>
+      <p>This adds an agent skill and the runtime. Claude Code finds the skill by itself; other agents can be pointed at it, or use the MCP server (see the <a href="/guides/claude-code-video/">Claude Code and MCP guide</a>).</p>
+      <h3>2. Ask for the video</h3>
+      <p>&ldquo;Make a launch video for this project for Product Hunt.&rdquo; The agent writes <code>storyboard.json</code>: every beat with its time, caption and what is on screen. Nothing is built until you approve it, so this is where you fix the story.</p>
+      <h3>3. Let it check its own work</h3>
+      <p>Before rendering, the agent snaps a frame at every beat and reviews the contact sheet for clipped text, empty frames and slideshow habits. You can look at the same sheet.</p>
+      <h3>4. Render</h3>
+      <pre><code><span class="p">$ </span>trailerkit render video.html --out out/launch.mp4</code></pre>
+      <p>You get a 1080p MP4 with a generated score cut to the beat. Add <code>--captions</code> if the video has a voiceover, so it reads on mute. Pick a style to match your product: <a href="/#styles">five come free</a>, and <a href="/packs/">Styles Pro</a> adds three more, including phosphor for CLIs and developer tools.</p>
+      <h2>Getting it onto Product Hunt</h2>
+      <ul>
+        <li><strong>The gallery video</strong> is a link to a hosted video, typically YouTube. Upload the MP4 there and paste the link into your launch's gallery.</li>
+        <li><strong>Gallery images</strong> work best at 1270&times;760 (or 2540&times;1520 for sharp screens). <code>trailerkit snap</code> gives you stills from any moment of the video.</li>
+        <li><strong>A vertical cut</strong> for X, TikTok, Reels and Shorts comes from the same page with <code>--vertical</code>. See <a href="/guides/vertical-video-tiktok-reels-shorts/">the vertical guide</a>.</li>
+        <li><strong>Your README</strong> deserves the video too: a short GIF or MP4 at the top tells GitHub visitors what the project does before they read a word.</li>
+      </ul>
+      <p class="note">trailerkit's own Product Hunt launch video, and the one at the top of this page, were made this way, from trailerkit's repo.</p>
+      <section class="cta">
+        <h2>Make yours</h2>
+        <p>trailerkit is free and open source. Run this in your project's root, then ask your coding agent to &ldquo;make a launch video for this project&rdquo;.</p>
+        <div class="row"><div class="cmd"><code id="cmd-ph">npx @txyyxb/trailerkit init</code><button type="button" data-copy="#cmd-ph" data-goatcounter-click="copy-cmd-ph">Copy</button></div><a class="btn" href="/packs/">See the premium packs</a></div>
+      </section>
+      <h2>More guides</h2>
+      <ul>
+        <li><a href="/guides/cli-demo-video/">How to make a demo video of a command-line tool</a>: Skip the screen recording: rebuild the terminal so every keystroke and line of output is clean and readable.</li>
+        <li><a href="/guides/vertical-video-tiktok-reels-shorts/">Turn a launch video into TikTok, Reels and Shorts</a>: One page, three shapes: a 9:16 cut laid out for the phone, with captions for people watching on mute.</li>
+        <li><a href="/guides/claude-code-video/">Make a launch video with Claude Code, Cursor or any MCP client</a>: Set up the skill or the MCP server, then ask for a video in plain words.</li>
+      </ul>
+    </div>
+  </div>
+</main>
+<footer class="foot">
+  <div class="wrap">
+    <a class="logo" href="/"><img src="/favicon.svg" alt="" width="26" height="26">trailerkit</a>
+    <nav aria-label="Site">
+      <a href="/">Home</a>
+      <a href="/guides/">Guides</a>
+      <a href="/packs/">Premium packs</a>
+      <a href="https://github.com/tayyab-ilyas/trailerkit">GitHub</a>
+      <a href="https://www.npmjs.com/package/@txyyxb/trailerkit">npm</a>
+      <a href="https://github.com/tayyab-ilyas/trailerkit/blob/main/docs/mcp.md">MCP setup</a>
+    </nav>
+    <small>&copy; 2026 trailerkit. The core is MIT licensed; the premium packs are sold separately.</small>
+  </div>
+</footer>
+<script>
+document.querySelectorAll('[data-copy]').forEach((b) => b.addEventListener('click', async () => {
+  const t = document.querySelector(b.dataset.copy).textContent;
+  try { await navigator.clipboard.writeText(t); b.textContent = 'Copied'; } catch { b.textContent = 'Select it'; }
+  setTimeout(() => (b.textContent = 'Copy'), 1600);
+}));
+
+</script>
+</body>
+</html>

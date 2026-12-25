@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:video="http://www.google.com/schemas/sitemap-video/1.1">
+  <url><loc>https://trailerkit.xyz/</loc><lastmod>2026-12-25</lastmod><priority>1.0</priority>
+    <video:video><video:thumbnail_loc>https://trailerkit.xyz/media/poster-hype.jpg</video:thumbnail_loc><video:title>trailerkit's launch video, made with trailerkit</video:title><video:description>A 45-second launch video rendered by trailerkit from its own repo.</video:description><video:content_loc>https://trailerkit.xyz/media/hero-hype-720.mp4</video:content_loc><video:duration>44</video:duration></video:video></url>
+  <url><loc>https://trailerkit.xyz/packs/</loc><lastmod>2026-12-25</lastmod><priority>0.9</priority>
+    <video:video><video:thumbnail_loc>https://trailerkit.xyz/media/packs/phosphor.jpg</video:thumbnail_loc><video:title>Styles Pro: the phosphor style</video:title><video:description>A made-up log search tool in the phosphor style.</video:description><video:content_loc>https://trailerkit.xyz/media/packs/phosphor.mp4</video:content_loc><video:duration>24</video:duration></video:video></url>
+  <url><loc>https://trailerkit.xyz/guides/</loc><lastmod>2026-12-25</lastmod><priority>0.7</priority></url>
+  <url><loc>https://trailerkit.xyz/guides/product-hunt-launch-video/</loc><lastmod>2026-12-25</lastmod><priority>0.8</priority></url>
+  <url><loc>https://trailerkit.xyz/guides/cli-demo-video/</loc><lastmod>2026-12-25</lastmod><priority>0.8</priority>
+    <video:video><video:thumbnail_loc>https://trailerkit.xyz/media/poster-fzf.jpg</video:thumbnail_loc><video:title>fzf demo made with trailerkit</video:title><video:description>An unofficial fzf demo rebuilt from its source.</video:description><video:content_loc>https://trailerkit.xyz/media/clip-mont-fzf.webm</video:content_loc><video:duration>6</video:duration></video:video></url>
+  <url><loc>https://trailerkit.xyz/guides/vertical-video-tiktok-reels-shorts/</loc><lastmod>2026-12-25</lastmod><priority>0.8</priority>
+    <video:video><video:thumbnail_loc>https://trailerkit.xyz/media/starter-vertical.jpg</video:thumbnail_loc><video:title>A 9:16 launch video</video:title><video:description>The starter example rendered at 1080x1920.</video:description><video:content_loc>https://trailerkit.xyz/media/starter-vertical.mp4</video:content_loc><video:duration>25</video:duration></video:video></url>
+  <url><loc>https://trailerkit.xyz/guides/claude-code-video/</loc><lastmod>2026-12-25</lastmod><priority>0.8</priority></url>
+</urlset>

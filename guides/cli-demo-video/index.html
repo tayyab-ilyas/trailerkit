@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>How to make a demo video of a command-line tool | trailerkit</title>
+<meta name="description" content="Make a clean, readable demo video of a CLI or terminal tool without screen recording: rebuild the terminal in HTML and render it frame by frame with trailerkit.">
+<link rel="canonical" href="https://trailerkit.xyz/guides/cli-demo-video/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="trailerkit">
+<meta property="og:title" content="How to make a demo video of a command-line tool | trailerkit">
+<meta property="og:description" content="Make a clean, readable demo video of a CLI or terminal tool without screen recording: rebuild the terminal in HTML and render it frame by frame with trailerkit.">
+<meta property="og:url" content="https://trailerkit.xyz/guides/cli-demo-video/">
+<meta property="og:image" content="https://trailerkit.xyz/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="How to make a demo video of a command-line tool | trailerkit">
+<meta name="twitter:description" content="Make a clean, readable demo video of a CLI or terminal tool without screen recording: rebuild the terminal in HTML and render it frame by frame with trailerkit.">
+<meta name="twitter:image" content="https://trailerkit.xyz/share.jpg">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#141414">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400..700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/page.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"trailerkit","item":"https://trailerkit.xyz/"},{"@type":"ListItem","position":2,"name":"Guides","item":"https://trailerkit.xyz/guides/"},{"@type":"ListItem","position":3,"name":"CLI demo video","item":"https://trailerkit.xyz/guides/cli-demo-video/"}]},{"@type":"TechArticle","headline":"How to make a demo video of a command-line tool","description":"Skip the screen recording: rebuild the terminal so every keystroke and line of output is clean and readable.","url":"https://trailerkit.xyz/guides/cli-demo-video/","image":"https://trailerkit.xyz/media/poster-fzf.jpg","datePublished":"2026-12-25","dateModified":"2026-12-25","author":{"@type":"Person","name":"Tayyab","url":"https://github.com/tayyab-ilyas"},"publisher":{"@type":"Organization","name":"trailerkit","url":"https://trailerkit.xyz/","logo":{"@type":"ImageObject","url":"https://trailerkit.xyz/favicon.svg"}},"mainEntityOfPage":"https://trailerkit.xyz/guides/cli-demo-video/"},{"@type":"VideoObject","name":"fzf demo video made with trailerkit","description":"An unofficial demo of fzf, the command-line fuzzy finder, rebuilt from its source and rendered by trailerkit.","contentUrl":"https://trailerkit.xyz/media/clip-mont-fzf.webm","thumbnailUrl":["https://trailerkit.xyz/media/poster-fzf.jpg"],"uploadDate":"2026-12-22","duration":"PT6S"}]}</script>
+<script data-goatcounter="https://tayyab.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+<header class="top">
+  <div class="wrap">
+    <a class="logo" href="/"><img src="/favicon.svg" alt="" width="26" height="26">trailerkit</a>
+    <nav aria-label="Main">
+      <a class="opt" href="/#styles">Styles</a>
+      <a href="/guides/" aria-current="page">Guides</a>
+      <a href="/packs/">Packs</a>
+      <a class="opt" href="https://github.com/tayyab-ilyas/trailerkit">GitHub</a>
+    </nav>
+  </div>
+</header>
+<main id="main">
+  <div class="wrap narrow">
+    <div class="hero">
+      <p class="crumbs"><a href="/">trailerkit</a> / <a href="/guides/">Guides</a> / CLI demo video</p>
+      <h1>How to make a demo video of a command-line tool</h1>
+      <p class="lead">Screen recordings of a terminal are hard to watch: typos, waiting, tiny text, a cursor that wanders. A better demo rebuilds the terminal so every keystroke and every line of output is exactly where you want it.</p>
+    </div>
+    <div class="doc">
+      <figure class="film">
+        <video controls playsinline preload="none" poster="/media/poster-fzf.jpg" aria-label="A demo of fzf made with trailerkit"><source src="/media/clip-mont-fzf.webm" type="video/webm"></video>
+        <figcaption>An unofficial fzf demo, made with trailerkit from the fzf repo alone. Not endorsed by the fzf project.</figcaption>
+      </figure>
+      <h2>Why screen recordings of terminals fall flat</h2>
+      <ul>
+        <li><strong>Text is too small.</strong> A terminal that is comfortable on your monitor is unreadable in a gallery thumbnail or on a phone.</li>
+        <li><strong>Timing is real time.</strong> Real commands wait on the network, the disk and you. Viewers don't wait.</li>
+        <li><strong>Every take is different.</strong> Fix one typo and you re-record everything, and the output changes between runs.</li>
+        <li><strong>No emphasis.</strong> The important line scrolls past at the same size as the noise around it.</li>
+      </ul>
+      <h2>Rebuild the terminal instead</h2>
+      <p>A CLI demo is a sequence of states: a prompt, a command being typed, output arriving, one line that matters. Rebuilt as HTML, each of those is just text and styles, so you control all of it:</p>
+      <ul>
+        <li><strong>Typing at a readable pace</strong>, with no typos unless you want one.</li>
+        <li><strong>Output that is exactly your tool's output</strong>, taken from the code and README, at a size people can read.</li>
+        <li><strong>A camera</strong> that zooms into the line that matters and back out.</li>
+        <li><strong>The same video every render</strong>, because each frame is computed from the timeline, not captured live.</li>
+      </ul>
+      <h2>How to do it with trailerkit</h2>
+      <p>trailerkit's agent skill does the rebuilding. Your coding agent reads the CLI's source and README, works out the commands worth showing and what they print, and writes the terminal scenes as one HTML page. trailerkit renders that page frame by frame in headless Chrome to an MP4.</p>
+      <pre><code><span class="p">$ </span>npx @txyyxb/trailerkit init
+<span class="p"># then ask your agent:</span>
+"Make a launch video for this CLI. Show the main command and its output."</code></pre>
+      <p>The agent plans a storyboard for you to approve, checks a contact sheet of frames, and renders. The fzf video above was made this way from fzf's repo, with no access to a running fzf.</p>
+      <h2>Make it look like a terminal people remember</h2>
+      <p>The free styles work well for CLIs: <strong>hype</strong> for a fast, punchy cut, <strong>classic</strong> for a calm walkthrough. If you want a terminal with character, <a href="/packs/">Styles Pro</a> includes <strong>phosphor</strong>: glowing green type, scanlines and a monitor that powers on and off, made for CLIs and developer tools.</p>
+      <h2>Tips for a better CLI demo</h2>
+      <ul>
+        <li>Show one command doing one useful thing before showing flags.</li>
+        <li>Cut the output to the lines that prove the point; trailerkit's camera can zoom to them.</li>
+        <li>End on the install command, typed out, so people can copy it from the frame.</li>
+        <li>Render a <a href="/guides/vertical-video-tiktok-reels-shorts/">vertical cut</a> for social: terminal text gets bigger, not smaller, in 9:16.</li>
+      </ul>
+      <section class="cta">
+        <h2>Make yours</h2>
+        <p>trailerkit is free and open source. Run this in your project's root, then ask your coding agent to &ldquo;make a launch video for this project&rdquo;.</p>
+        <div class="row"><div class="cmd"><code id="cmd-cli">npx @txyyxb/trailerkit init</code><button type="button" data-copy="#cmd-cli" data-goatcounter-click="copy-cmd-cli">Copy</button></div><a class="btn" href="/packs/">See the premium packs</a></div>
+      </section>
+      <h2>More guides</h2>
+      <ul>
+        <li><a href="/guides/product-hunt-launch-video/">How to make a Product Hunt launch video</a>: From repo to gallery video in an afternoon: length, structure, captions and the files Product Hunt takes.</li>
+        <li><a href="/guides/vertical-video-tiktok-reels-shorts/">Turn a launch video into TikTok, Reels and Shorts</a>: One page, three shapes: a 9:16 cut laid out for the phone, with captions for people watching on mute.</li>
+        <li><a href="/guides/claude-code-video/">Make a launch video with Claude Code, Cursor or any MCP client</a>: Set up the skill or the MCP server, then ask for a video in plain words.</li>
+      </ul>
+    </div>
+  </div>
+</main>
+<footer class="foot">
+  <div class="wrap">
+    <a class="logo" href="/"><img src="/favicon.svg" alt="" width="26" height="26">trailerkit</a>
+    <nav aria-label="Site">
+      <a href="/">Home</a>
+      <a href="/guides/">Guides</a>
+      <a href="/packs/">Premium packs</a>
+      <a href="https://github.com/tayyab-ilyas/trailerkit">GitHub</a>
+      <a href="https://www.npmjs.com/package/@txyyxb/trailerkit">npm</a>
+      <a href="https://github.com/tayyab-ilyas/trailerkit/blob/main/docs/mcp.md">MCP setup</a>
+    </nav>
+    <small>&copy; 2026 trailerkit. The core is MIT licensed; the premium packs are sold separately.</small>
+  </div>
+</footer>
+<script>
+document.querySelectorAll('[data-copy]').forEach((b) => b.addEventListener('click', async () => {
+  const t = document.querySelector(b.dataset.copy).textContent;
+  try { await navigator.clipboard.writeText(t); b.textContent = 'Copied'; } catch { b.textContent = 'Select it'; }
+  setTimeout(() => (b.textContent = 'Copy'), 1600);
+}));
+
+</script>
+</body>
+</html>
