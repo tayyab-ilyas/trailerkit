@@ -115,6 +115,10 @@ test('presets are checked, and make scores on bar lines', () => {
   const short = P.scoreFromPreset(preset('glow', { drop: { bar: 6 } }), { duration: 8 }).score;
   assert.equal(short.drop, undefined);
   assert.equal(short.sections[0].at, 0);
+  // a short video keeps its resolve to the last quarter, so the drop still gets its drive
+  const twelve = P.scoreFromPreset(preset('glow', { drop: { fraction: 0.4 } }), { duration: 12 }).score;
+  assert.deepEqual(twelve.sections.map((x) => x.mood), ['build', 'drive', 'resolve']);
+  assert.ok(twelve.sections[2].at >= 12 * 0.75 - 240 / 110 / 2, `resolve at ${twelve.sections[2].at}`);
   assert.throws(() => P.scoreFromPreset(preset(), {}), /duration/);
 });
 
@@ -306,6 +310,71 @@ test('runtime: defineStyle registers a pack style; score.mix leaves the default 
     assert.equal(r.style, 'glow');
     assert.ok(r.neutral <= Math.max(200, 4 * r.noise), `a neutral mix renders the default score (${r.neutral} vs ${r.noise} differing characters)`);
     assert.ok(r.mixed > r.len / 4, `a mix changes the balance (${r.mixed} of ${r.len})`);
+  } finally {
+    await browser.close();
+  }
+});
+
+test('a score pack can bring its own band: band presets validate, and scores and docs name the script', () => {
+  const banded = preset('orbit', { genre: 'orbit-band' });
+  assert.match(P.validatePreset(banded).join(), /genre must be one of/, 'a band genre needs a band script');
+  assert.deepEqual(P.validatePreset(banded, { band: 'bands/orbit.js' }), []);
+  assert.match(P.validatePreset(preset('orbit', { genre: 'trap' }), { band: 'bands/orbit.js' }).join(), /not a built-in genre/);
+
+  const dir = join(tmp, 'band-pack');
+  const m = { name: 'band-scores', version: '1.0.0', kind: 'score', title: 'Band Scores', license: 'proprietary', min_trailerkit: '0.10.0',
+    presets: [{ name: 'orbit', title: 'Glow', file: 'presets/orbit.json', band: 'bands/orbit.js' }], files: ['presets/orbit.json', 'bands/orbit.js'] };
+  write(dir, { 'pack.json': m, 'presets/orbit.json': banded, 'bands/orbit.js': "Trailerkit.defineBand('orbit-band', { band: (k) => ({ play() {} }) });" });
+  assert.deepEqual(P.validatePack(m, dir).errors, []);
+  rmSync(join(dir, 'bands', 'orbit.js'));
+  assert.match(P.validatePack(m, dir).errors.join(), /bands\/orbit\.js/);
+
+  const { score, music } = P.scoreFromPreset({ ...banded, band: 'bands/orbit.js', pack: 'band-scores' }, { duration: 20 });
+  assert.equal(score.genre, 'orbit-band');
+  assert.equal(music.script, 'packs/band-scores/bands/orbit.js');
+  assert.equal(P.scoreFromPreset(preset(), { duration: 20 }).music.script, undefined, 'built-in genres need no script');
+});
+
+test('runtime: defineBand adds a genre that plays every section with its own instruments', { skip: !hasBrowser && 'no Chrome/Edge/Chromium/Brave', timeout: 90000 }, async () => {
+  const { default: puppeteer } = await import('puppeteer-core');
+  const browser = await puppeteer.launch({ executablePath: findBrowser(), headless: true });
+  try {
+    const page = await browser.newPage();
+    const file = join(tmp, 'band.html');
+    writeFileSync(file, `<!doctype html><html><head><script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+      <script src="${pathToFileURL(join(ROOT, 'runtime', 'trailerkit.js')).href}"></script></head><body><div class="tk-stage"></div></body></html>`);
+    await page.goto(pathToFileURL(file).href + '?render=1', { waitUntil: 'load' });
+    const r = await page.evaluate(async () => {
+      const out = {}, calls = [];
+      const err = (f) => { try { f(); return null; } catch (e) { return e.message; } };
+      out.builtin = err(() => Trailerkit.defineBand('trap', { band: () => ({ play() {} }) }));
+      out.noBand = err(() => Trailerkit.defineBand('hum', {}));
+      out.badRunup = err(() => Trailerkit.defineBand('hum', { band: () => ({ play() {} }), runup: [1, 2] }));
+      out.unknown = await (async () => { try { Trailerkit.create({ duration: 1, score: { bpm: 100, genre: 'hum', sections: [{ at: 0, mood: 'drive' }] } }); await window.trailerkit.stems.music(); return null; } catch (e) { return e.message; } })();
+      Trailerkit.defineBand('hum', { runup: [400, 3000, 0.4], band: (k) => {
+        out.kit = ['ctx', 'B', 'bar', 'chord', 'tonic', 'buses', 'kik', 'n808', 'piano', 'strings', 'pad'].filter((x) => !(x in k));
+        return {
+          play(mood, t0, t1) { calls.push(mood); for (let t = t0; t < t1 - 0.05; t += k.B) { k.kik(t, 0.4); k.piano(k.buses.keys, t, k.chord('I').notes[0], 0.05, 1); } },
+          impact(t) { calls.push('impact'); k.boom(t, 0.4); },
+        };
+      } });
+      out.bands = Trailerkit.bands();
+      Trailerkit.defineStyle('humstyle', { extends: 'hype', genre: 'hum' });
+      Trailerkit.create({ duration: 4, score: { bpm: 120, genre: 'hum', drop: 2, sections: [{ at: 0, mood: 'build' }, { at: 2, mood: 'drive' }] } });
+      const bin = atob(await window.trailerkit.stems.music()), pcm = new Int16Array(Uint8Array.from(bin, (c) => c.charCodeAt(0)).buffer.slice(44));
+      let peak = 0; for (const v of pcm) peak = Math.max(peak, Math.abs(v) / 32768);
+      out.peak = peak; out.calls = calls;
+      return out;
+    });
+    assert.match(r.builtin, /built-in genre/);
+    assert.match(r.noBand, /needs band\(kit\)/);
+    assert.match(r.badRunup, /runup must be/);
+    assert.match(r.unknown, /unknown score genre "hum".*band loads with its script/);
+    assert.deepEqual(r.kit, [], 'the kit has the score context and instruments');
+    assert.deepEqual(r.bands, ['hum']);
+    assert.deepEqual(r.calls.filter((c) => c !== 'impact'), ['build', 'drive']);
+    assert.ok(r.calls.includes('impact'), 'the band plays its own drop hit');
+    assert.ok(r.peak > 0.05, `the band is heard (peak ${r.peak})`);
   } finally {
     await browser.close();
   }

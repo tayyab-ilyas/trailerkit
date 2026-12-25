@@ -165,8 +165,8 @@ The page plays them with `reel.motion(window.TRAILERKIT_MOTION.hero, 0.4, { map 
 
 trailerkit is free and MIT licensed, and stays that way. Optional paid packs add more looks and sounds:
 
-- **[Styles Pro](https://buy.polar.sh/polar_cl_EpwQ8dVeEMcyfO0rByxJWLkwhIh7ChJnMSpTX20ZUUQ)** ($19): three more styles: phosphor (a glowing monitor, for CLIs and developer tools), clay and mercury.
-- **[Scores Pro](https://buy.polar.sh/polar_cl_qHqTvp4Od1iSrMKmoQXLVZ4IhXfDbuiUNOlxh2wFqEC)** ($15): four tuned presets for the built-in score.
+- **[Styles Pro](https://buy.polar.sh/polar_cl_EpwQ8dVeEMcyfO0rByxJWLkwhIh7ChJnMSpTX20ZUUQ)** ($19): five more styles, each with its own motion: phosphor (a glowing monitor, for CLIs), clay (soft pastel, for consumer apps), mercury (liquid chrome), blueprint (a technical drawing, for infrastructure and hardware) and riso (a two-ink print, for indie apps).
+- **[Scores Pro](https://buy.polar.sh/polar_cl_qHqTvp4Od1iSrMKmoQXLVZ4IhXfDbuiUNOlxh2wFqEC)** ($15): six scores, each with its own band of instruments: cinematic, pop, lo-fi jazz, trap, synthwave and future bass. Hear them on [the packs page](https://trailerkit.xyz/packs/).
 - **[Both packs](https://buy.polar.sh/polar_cl_81h6QB8oj2E20BGS3C7mcH5Ss3CS26fppbKoG2zaGcQ)** ($25).
 
 Each is a one-time purchase: a zip and a licence key for up to 3 computers. Install with `trailerkit pack add` ([docs/packs.md](docs/packs.md#after-you-buy-a-pack)). Payments go through Polar.

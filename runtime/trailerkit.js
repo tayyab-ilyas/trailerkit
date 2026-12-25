@@ -269,7 +269,7 @@
     if (BUILTIN.includes(name)) throw new Error(`trailerkit: "${name}" is a built-in style and can't be redefined`);
     const base = def.extends ?? 'classic', B = STYLES[base];
     if (!BUILTIN.includes(base)) throw new Error(`trailerkit: style "${name}" extends "${base}", which is not a built-in style (use ${BUILTIN.join(', ')})`);
-    if (def.genre != null && !GENRES.includes(def.genre)) throw new Error(`trailerkit: style "${name}" uses unknown score genre "${def.genre}" (use ${GENRES.join(', ')})`);
+    if (def.genre != null && !isGenre(def.genre)) throw new Error(`trailerkit: style "${name}" uses unknown score genre "${def.genre}" (use ${GENRES.join(', ')})`);
     if (def.mood != null && !MOODS.includes(def.mood)) throw new Error(`trailerkit: style "${name}" uses unknown mood "${def.mood}"`);
     const { extends: _x, caption, appear, ...rest } = def;
     STYLES[name] = { ...B, ...rest, caption: { ...B.caption, ...(caption || {}) }, appear: { ...B.appear, ...(appear || {}) }, base };
@@ -1367,6 +1367,24 @@
    * lead), garage (2-step shuffle, organ stabs, hopping sub, chopped vocals). Each style picks one.
    */
   const GENRES = ['pop', 'cinematic', 'lofi', 'trap', 'garage'];
+  /**
+   * Bands from score packs (docs/packs.md): defineBand(name, { band(kit), runup }) adds a genre with
+   * its own instruments and arrangements. band(kit) is called once per render with the score's
+   * context, buses and the built-in instruments, and returns { play(mood, t0, t1, len, prev),
+   * impact(t, crashed), sweep?(t0, t1) }. runup is [highpass Hz, lowpass Hz, level] for the two bars
+   * before a drop. Built-in genres can't be redefined.
+   */
+  const BANDS = {};
+  function defineBand(name, def = {}) {
+    if (!/^[a-z][a-z0-9-]{1,31}$/.test(String(name))) throw new Error(`trailerkit: a band name is 2-32 lowercase letters, digits and dashes (got "${name}")`);
+    if (GENRES.includes(name)) throw new Error(`trailerkit: "${name}" is a built-in genre and can't be redefined`);
+    if (typeof def.band !== 'function') throw new Error(`trailerkit: band "${name}" needs band(kit), which returns { play, impact }`);
+    const ru = def.runup;
+    if (ru != null && !(Array.isArray(ru) && ru.length === 3 && ru.every((v) => typeof v === 'number' && v > 0))) throw new Error(`trailerkit: band "${name}" runup must be [highpass Hz, lowpass Hz, level]`);
+    BANDS[name] = { band: def.band, runup: ru ?? null };
+    return name;
+  }
+  const isGenre = (g) => GENRES.includes(g) || Object.prototype.hasOwnProperty.call(BANDS, g);
 
   async function renderAudio({ stem, DURATION, SFX, score, fx = 1 }) {
     const SR = 44100, ctx = new OfflineAudioContext(2, Math.ceil(SR * DURATION), SR), r = rng(42);
@@ -1384,7 +1402,7 @@
       // the top closes in the genre's way and the level dips; then half a beat of silence, and on the
       // drop everything is back at full. Each genre sets how far its filters move.
       const g0 = Math.max(0, DROP - 30 / score.bpm), r0 = Math.max(0, DROP - 480 / score.bpm);
-      const shape = { pop: [600, 9000, 0.4], cinematic: [320, 2600, 0.4], lofi: [380, 650, 0.3], trap: [520, 12000, 0.4], garage: [560, 3200, 0.32] }[score.genre || 'pop'] || [500, 8000, 0.4];
+      const shape = { pop: [600, 9000, 0.4], cinematic: [320, 2600, 0.4], lofi: [380, 650, 0.3], trap: [520, 12000, 0.4], garage: [560, 3200, 0.32] }[score.genre || 'pop'] || BANDS[score.genre]?.runup || [500, 8000, 0.4];
       const r1 = Math.min(g0, r0 + 60 / score.bpm); // the run-up settles within a beat
       const hp = ctx.createBiquadFilter(), lp = ctx.createBiquadFilter(); hp.type = 'highpass'; lp.type = 'lowpass'; hp.Q.value = 0.9; lp.Q.value = 1.6;
       gate = ctx.createGain(); gate.connect(hp); hp.connect(lp); lp.connect(master);
@@ -1484,7 +1502,8 @@
       // and is rendered by the mood code further down; the others are built here from their own
       // instruments. Every genre plays every mood.
       const genre = score.genre || 'pop';
-      if (!GENRES.includes(genre)) throw new Error(`trailerkit: unknown score genre "${genre}" (use ${GENRES.join(', ')})`);
+      if (!isGenre(genre)) throw new Error(`trailerkit: unknown score genre "${genre}" (use ${[...GENRES, ...Object.keys(BANDS)].join(', ')}; a pack's band loads with its script)`);
+      const PACK = GENRES.includes(genre) ? null : BANDS[genre];
       const GEN = genre === 'pop' ? null : (() => {
         const sat = ctx.createWaveShaper(); { const n = 1024, c = new Float32Array(n); for (let i = 0; i < n; i++) { const x = (i / (n - 1)) * 2 - 1; c[i] = Math.tanh(x * 2.4) / Math.tanh(2.4); } sat.curve = c; }
         const satOut = ctx.createGain(); satOut.gain.value = 0.85; sat.connect(satOut); satOut.connect(beatBus);
@@ -1582,6 +1601,20 @@
         }
         if (genre === 'lofi') crackle(0, DURATION);
         const bar = 4 * B;
+
+        // ---- a pack's band (defineBand): its own arrangement, built from these instruments or its own nodes
+        if (PACK) {
+          const kit = {
+            ctx, SR, DURATION, B, bar, r, N, env, noise, noiseSrc, chord, tonic, score, drop: DROP, scale: score.scale === 'minor' ? 'minor' : 'major',
+            buses: { music: musicBus, beat: beatBus, fx: fxBus, gate, verb, keys, strings: strBus, lead, organ: orgBus, vox: voxBus, sat },
+            bus, lfo,
+            pad, pluck, kick, hat, riser, pumpBus, padTo, bassNote, arpNote, clap, snare, bell, crash,
+            piano, strings, ep, organ, vox, glass, sub, bass, n808, kik, tick, snr, hh, rim, boom, crackle, roll,
+          };
+          const b = PACK.band(kit);
+          if (!b || typeof b.play !== 'function') throw new Error(`trailerkit: band "${genre}" must return { play(mood, t0, t1, len, prev), impact(t, crashed) }`);
+          return { impact: (t, crashed) => (b.impact ? b.impact(t, crashed) : (kik(t, 0.4, 140, 48, 0.3), crash(t, 0.06))), sweep: b.sweep ? (t0, t1) => b.sweep(t0, t1) : null, [genre]: (...a) => b.play(...a) };
+        }
 
         // ---- the bands
         return {
@@ -1730,6 +1763,7 @@
         if (RUNUP && RUNUP[1] - RUNUP[0] > 0.3) { // the genre's own sweep into the gap
           if (genre === 'lofi') { const o = ctx.createOscillator(); o.type = 'triangle'; o.frequency.setValueAtTime(N(chord('I').bass + 24), RUNUP[0]); o.frequency.exponentialRampToValueAtTime(N(chord('I').bass), RUNUP[1]);
             const g = ctx.createGain(); g.gain.setValueAtTime(0, RUNUP[0]); g.gain.linearRampToValueAtTime(0.03, RUNUP[1] - 0.1); g.gain.linearRampToValueAtTime(0, RUNUP[1]); o.connect(g); g.connect(musicBus); o.start(RUNUP[0]); o.stop(RUNUP[1] + 0.05); }
+          else if (GEN?.sweep) GEN.sweep(RUNUP[0], RUNUP[1]);
           else riser(RUNUP[0], RUNUP[1], genre === 'cinematic' ? 0.05 : 0.08);
         }
         if (GEN) GEN.impact(DROP, crashed);
@@ -1829,6 +1863,6 @@
     return btoa(s);
   }
 
-  global.Trailerkit = { create, defineStyle, rng, ease: easeFn, spring, MOODS, GENRES, STYLES: Object.keys(STYLES), version: '0.11.2' };
+  global.Trailerkit = { create, defineStyle, defineBand, bands: () => Object.keys(BANDS), rng, ease: easeFn, spring, MOODS, GENRES, STYLES: Object.keys(STYLES), version: '0.11.2' };
   global.Trailerkit.captionChunks = captionChunks;
 })(window);

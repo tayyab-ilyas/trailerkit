@@ -112,7 +112,7 @@ Laying a page out for both: write the 16:9 layout, then a block of `.tk-portrait
 
 `Trailerkit.STYLES` lists the names; `reel.style` is the page's style.
 
-`Trailerkit.defineStyle(name, { extends, … })` registers a style from a pack ([docs/packs.md](https://github.com/tayyab-ilyas/trailerkit/blob/main/docs/packs.md)): the defaults of the built-in style it `extends`, with the ones it names replaced. Its look is the pack's CSS on `.tk-style-<name>`.
+`Trailerkit.defineStyle(name, { extends, … })` registers a style from a pack ([docs/packs.md](https://github.com/tayyab-ilyas/trailerkit/blob/main/docs/packs.md)): the defaults of the built-in style it `extends`, with the ones it names replaced. Its look is the pack's CSS on `.tk-style-<name>`. `Trailerkit.defineBand(name, { band(kit), runup })` registers a score band from a pack, which `score.genre` (or a style's `genre`) can then name; `Trailerkit.bands()` lists them.
 
 ## Text
 
