@@ -176,11 +176,24 @@ p { margin: 0; text-wrap: pretty; }
 .card__media--tall { background: #f7d9c9; }
 .card__media--fit { background: #0e0e0e; }
 .card__media--fit img { object-fit: contain; }
-.packs__shots { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 2px; }
-.packs__shots img:first-child { grid-row: 1 / 3; object-position: 0% 50%; }
 .packs__buy { padding: 16px 22px 22px; margin-top: auto; }
 .packs__buy .btn { width: 100%; }
 .card--best { border-color: var(--accent); }
+.packs-gallery { margin-bottom: 40px; }
+.scores { margin-bottom: 40px; }
+.scores__h { margin: 0 0 14px; font-size: 20px; }
+.score-list { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+.score-btn { display: grid; grid-template-columns: 40px 1fr; gap: 4px 12px; width: 100%; height: 100%; padding: 16px; border: 1px solid var(--line); border-radius: var(--r); background: var(--bg-2); color: inherit; font: inherit; text-align: left; cursor: pointer; transition: border-color .2s, transform .2s var(--ease); }
+.score-btn:hover { border-color: var(--line-2); transform: translateY(-2px); }
+.score-btn[aria-pressed="true"] { border-color: var(--accent); }
+.score-btn__icon { grid-row: 1 / 4; width: 40px; height: 40px; border-radius: 50%; background: var(--accent); position: relative; }
+.score-btn__icon::after { content: ""; position: absolute; left: 15px; top: 12px; border-style: solid; border-width: 8px 0 8px 13px; border-color: transparent transparent transparent var(--bg); }
+.score-btn[aria-pressed="true"] .score-btn__icon::after { left: 13px; top: 13px; width: 14px; height: 14px; border: 0; background: linear-gradient(90deg, var(--bg) 0 35%, transparent 35% 65%, var(--bg) 65%); }
+.score-btn__name { font-weight: 600; }
+.score-btn__line { color: var(--muted); font-size: 14px; line-height: 1.45; }
+.score-btn__meta { font: 12px/1.4 var(--mono); color: var(--muted); }
+@media (max-width: 1023px) { .score-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 639px) { .score-list { grid-template-columns: minmax(0, 1fr); } }
 .card__media--tall video { object-fit: contain; }
 .card:hover .card__media--tall video { transform: none; }
 
@@ -560,14 +573,36 @@ p { margin: 0; text-wrap: pretty; }
         <h2 id="packs-h">Premium packs, on top of the free core</h2>
         <p>trailerkit stays free and MIT licensed. The packs add looks and sounds to it: a one-time purchase, a zip and a key for up to 3 computers, with free updates to the pack. <a class="link" href="https://github.com/tayyab-ilyas/trailerkit/blob/main/docs/packs.md#after-you-buy-a-pack" data-goatcounter-click="out-packs-guide">How they install</a></p>
       </div>
+      <div class="styles packs-gallery">
+        <ul class="style-list" aria-label="Styles Pro styles">
+          <li><button class="style-btn" type="button" aria-pressed="true" data-pstyle="phosphor"><span class="style-btn__n">01</span><span class="style-btn__name">Phosphor</span><span class="style-btn__line">A phosphor monitor: glowing green type, scanlines, power on and off. For CLIs and developer tools.</span><span class="style-btn__meta">Styles Pro &middot; 18&ndash;30 s</span></button></li>
+          <li><button class="style-btn" type="button" aria-pressed="false" data-pstyle="clay"><span class="style-btn__n">02</span><span class="style-btn__name">Clay</span><span class="style-btn__line">Soft and tactile: puffy pastel surfaces, rounded type, things that drop in and squash. For friendly consumer apps.</span><span class="style-btn__meta">Styles Pro &middot; 18&ndash;32 s</span></button></li>
+          <li><button class="style-btn" type="button" aria-pressed="false" data-pstyle="mercury"><span class="style-btn__n">03</span><span class="style-btn__name">Mercury</span><span class="style-btn__line">Liquid chrome on black: metal type with a moving sheen and glints on the beat. For bold music, creative and AI launches.</span><span class="style-btn__meta">Styles Pro &middot; 15&ndash;28 s</span></button></li>
+        </ul>
+        <div class="player">
+          <video id="pack-video" controls playsinline preload="none" poster="media/packs/phosphor.jpg" aria-label="Driftlog, a made-up log search tool, in the phosphor style">
+            <source src="media/packs/phosphor.mp4" type="video/mp4">
+          </video>
+          <div class="player__ask"><span>you &rarr; <b id="pack-ask">make a launch video in the phosphor style</b></span></div>
+        </div>
+      </div>
+      <div class="scores">
+        <h3 class="scores__h">Scores Pro: hear the four presets</h3>
+        <ul class="score-list" aria-label="Scores Pro presets">
+          <li><button class="score-btn" type="button" aria-pressed="false" data-score="low-orbit"><span class="score-btn__icon" aria-hidden="true"></span><span class="score-btn__name">Low Orbit</span><span class="score-btn__line">Dark and wide: felt piano and strings that hold their breath, then low hits on the drop.</span><span class="score-btn__meta">cinematic &middot; 68 bpm &middot; D minor</span></button></li>
+          <li><button class="score-btn" type="button" aria-pressed="false" data-score="bright-side"><span class="score-btn__icon" aria-hidden="true"></span><span class="score-btn__name">Bright Side</span><span class="score-btn__line">Sunny and quick: a one-bar build, a four-on-the-floor drop, a bright ending.</span><span class="score-btn__meta">pop &middot; 116 bpm &middot; E major</span></button></li>
+          <li><button class="score-btn" type="button" aria-pressed="false" data-score="tape-room"><span class="score-btn__icon" aria-hidden="true"></span><span class="score-btn__name">Tape Room</span><span class="score-btn__line">Warm and close: swung boom-bap, Rhodes and tape hiss, low enough to talk over.</span><span class="score-btn__meta">lo-fi &middot; 84 bpm &middot; G major</span></button></li>
+          <li><button class="score-btn" type="button" aria-pressed="false" data-score="pressure"><span class="score-btn__icon" aria-hidden="true"></span><span class="score-btn__name">Pressure</span><span class="score-btn__line">Heavy and dark: a two-bar build into half-time 808s and hi-hat rolls.</span><span class="score-btn__meta">trap &middot; 136 bpm &middot; G minor</span></button></li>
+        </ul>
+        <audio id="pack-audio" preload="none"></audio>
+      </div>
       <div class="cards packs">
         <article class="card">
-          <div class="card__media packs__shots"><img src="media/packs/phosphor.jpg" alt="The phosphor style: a glowing green terminal grouping log lines" loading="lazy" width="960" height="540"><img src="media/packs/clay.jpg" alt="The clay style: soft sticky notes on a pastel ground" loading="lazy" width="960" height="540"><img src="media/packs/mercury.jpg" alt="The mercury style: a chrome drum machine with lit pads" loading="lazy" width="960" height="540"></div>
           <div class="card__body"><span class="card__kind">Styles Pro &middot; $19</span><h3>Three more styles</h3><p><b>phosphor</b>, a glowing monitor for CLIs and developer tools; <b>clay</b>, soft and friendly for consumer apps; <b>mercury</b>, chrome and dark for creative tools. Each brings its own layouts, type, pacing and camera.</p></div>
           <div class="packs__buy"><a class="btn btn--ghost" href="https://buy.polar.sh/polar_cl_EpwQ8dVeEMcyfO0rByxJWLkwhIh7ChJnMSpTX20ZUUQ" data-goatcounter-click="buy-styles">Buy Styles Pro</a></div>
         </article>
         <article class="card">
-          <div class="card__body"><span class="card__kind">Scores Pro &middot; $15</span><h3>Four more scores</h3><p><b>low-orbit</b>, dark and wide; <b>bright-side</b>, upbeat pop; <b>tape-room</b>, warm and lo-fi; <b>pressure</b>, tense and driving. Each is a tuned preset for the built-in score, synthesised on your machine, so there is nothing to license.</p></div>
+          <div class="card__body"><span class="card__kind">Scores Pro &middot; $15</span><h3>Four more scores</h3><p><b>low-orbit</b>, dark and wide; <b>bright-side</b>, sunny pop; <b>tape-room</b>, warm lo-fi; <b>pressure</b>, heavy trap. Each is a tuned preset for the built-in score, synthesised on your machine, so there is nothing to license.</p></div>
           <pre><span class="p">$</span> trailerkit pack score low-orbit \
     --duration 30</pre>
           <div class="packs__buy"><a class="btn btn--ghost" href="https://buy.polar.sh/polar_cl_qHqTvp4Od1iSrMKmoQXLVZ4IhXfDbuiUNOlxh2wFqEC" data-goatcounter-click="buy-scores">Buy Scores Pro</a></div>
@@ -739,10 +774,10 @@ p { margin: 0; text-wrap: pretty; }
   // ---------- styles ----------
   const sv = $('#style-video'), ask = $('#style-ask');
   const SAMPLE = { classic: 'Formwell, a made-up form builder,', keynote: 'Palettro, a made-up colour app,', pitch: 'Queuebird, a made-up job queue,', hype: 'Zapcut, a made-up video shrinker,', studio: 'Kitebase, a made-up feature-flag service,' };
-  document.querySelectorAll('.style-btn').forEach((b) => b.addEventListener('click', () => {
+  document.querySelectorAll('#styles .style-btn').forEach((b) => b.addEventListener('click', () => {
     const s = b.dataset.style;
     if (b.getAttribute('aria-pressed') === 'true') { if (sv.paused) sv.play().catch(() => {}); return; }
-    document.querySelectorAll('.style-btn').forEach((o) => o.setAttribute('aria-pressed', String(o === b)));
+    document.querySelectorAll('#styles .style-btn').forEach((o) => o.setAttribute('aria-pressed', String(o === b)));
     sv.poster = `media/styles/${s}.jpg`;
     sv.src = `media/styles/${s}.mp4`;
     sv.setAttribute('aria-label', `${SAMPLE[s]} in the ${s} style`);
@@ -750,6 +785,39 @@ p { margin: 0; text-wrap: pretty; }
     sv.play().catch(() => {});
     if (window.goatcounter && goatcounter.count) goatcounter.count({ path: 'style-' + s, event: true });
   }));
+
+  // ---------- premium packs: style previews and score clips ----------
+  const pv = $('#pack-video'), pask = $('#pack-ask'), pa = $('#pack-audio');
+  const PSAMPLE = { phosphor: 'Driftlog, a made-up log search tool,', clay: 'Puddle, a made-up shared grocery list,', mercury: 'Loopwell, a made-up drum machine,' };
+  document.querySelectorAll('#packs .style-btn').forEach((b) => b.addEventListener('click', () => {
+    const s = b.dataset.pstyle;
+    if (b.getAttribute('aria-pressed') === 'true') { if (pv.paused) pv.play().catch(() => {}); return; }
+    document.querySelectorAll('#packs .style-btn').forEach((o) => o.setAttribute('aria-pressed', String(o === b)));
+    pv.poster = `media/packs/${s}.jpg`;
+    pv.src = `media/packs/${s}.mp4`;
+    pv.setAttribute('aria-label', `${PSAMPLE[s]} in the ${s} style`);
+    pask.textContent = `make a launch video in the ${s} style`;
+    pa.pause();
+    pv.play().catch(() => {});
+    if (window.goatcounter && goatcounter.count) goatcounter.count({ path: 'pack-style-' + s, event: true });
+  }));
+  pv.addEventListener('play', () => pa.pause());
+  const scoreBtns = document.querySelectorAll('.score-btn');
+  const scoreUpd = () => scoreBtns.forEach((o) => {
+    const on = !pa.paused && pa.dataset.score === o.dataset.score;
+    o.setAttribute('aria-pressed', String(on));
+    o.setAttribute('aria-label', `${on ? 'Pause' : 'Play'} ${o.querySelector('.score-btn__name').textContent}`);
+  });
+  scoreBtns.forEach((b) => b.addEventListener('click', () => {
+    const s = b.dataset.score;
+    if (pa.dataset.score === s && !pa.paused) { pa.pause(); return; }
+    if (pa.dataset.score !== s) { pa.src = `media/packs/${s}.m4a`; pa.dataset.score = s; }
+    pv.pause();
+    pa.play().catch(() => {});
+    if (window.goatcounter && goatcounter.count) goatcounter.count({ path: 'pack-score-' + s, event: true });
+  }));
+  ['play', 'pause', 'ended'].forEach((e) => pa.addEventListener(e, scoreUpd));
+  scoreUpd();
 
   // ---------- nav, copy ----------
   const nav = $('.nav');
