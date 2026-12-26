@@ -276,16 +276,75 @@
     return name;
   }
 
+  // ---------------- the studio's edit: time maths ----------------
+  // window.TRAILERKIT_EDIT (studio/CONTRACT.md) says which ranges of the page's own ("native")
+  // timeline play, in what order and at what speed. These mirror lib/edit.mjs exactly: keep the two the same.
+  /** The clips with their start in the edited video: [{ ...clip, start, len }]. Empty clips → the whole page. */
+  function editLayout(clips, native) {
+    const list = clips && clips.length ? clips : [{ scene: null, in: 0, out: native, speed: 1 }];
+    let start = 0;
+    return list.map((c) => { const len = (c.out - c.in) / (c.speed || 1); const o = { ...c, speed: c.speed || 1, start, len }; start += len; return o; });
+  }
+  /** Video time → page time. A time exactly on a boundary belongs to the clip that starts there. */
+  function editWarp(T, clips, native) {
+    const l = editLayout(clips, native);
+    if (T <= 0) return l[0].in;
+    for (let k = 0; k < l.length; k++) {
+      const c = l[k];
+      if (T < c.start + c.len || k === l.length - 1) return Math.min(c.out, c.in + (T - c.start) * c.speed);
+    }
+    return l[l.length - 1].out;
+  }
+  /** Page time → every video time that shows it, with the clip showing it: [{ t, k }]. */
+  function editShowings(p, clips, native) {
+    const l = editLayout(clips, native), last = l[l.length - 1], out = [];
+    l.forEach((c, k) => {
+      const inside = p >= c.in - 1e-9 && p < c.out - 1e-9;
+      const atEnd = c === last && Math.abs(p - c.out) <= 1e-9 && c.out >= native - 1e-9;
+      if (inside || atEnd) out.push({ t: c.start + (p - c.in) / c.speed, k });
+    });
+    return out;
+  }
+  /** Page time → every video time that shows it (a range used twice shows twice; a cut range, never). */
+  const editUnwarp = (p, clips, native) => editShowings(p, clips, native).map((s) => s.t);
+  /** The video times of the cuts between clips (every clip boundary after 0 and before the end). */
+  function editCuts(clips, native) {
+    const l = editLayout(clips, native);
+    return l.slice(1).map((c) => c.start).filter((t, i) => { const prev = l[i]; return !(Math.abs(prev.out - l[i + 1].in) < 1e-9 && prev.speed === l[i + 1].speed); });
+  }
+  /** window.TRAILERKIT_EDIT checked enough to use (the server and renderer validate it with lib/edit.mjs), or null. */
+  function readEdit(e) {
+    if (!e || typeof e !== 'object') return null;
+    const clips = (Array.isArray(e.clips) ? e.clips : []).map((c, i) => {
+      const inn = +c?.in, out = +c?.out, speed = c?.speed == null ? 1 : +c.speed;
+      if (!(Number.isFinite(inn) && Number.isFinite(out) && out > inn && speed > 0)) throw new Error(`trailerkit: TRAILERKIT_EDIT clip ${i + 1} needs page seconds in < out and a speed above 0`);
+      return { scene: c.scene ?? null, in: inn, out, speed };
+    });
+    const m = e.mute || {};
+    return { clips, text: e.text && typeof e.text === 'object' ? e.text : {}, style: e.style || null, score: e.score && typeof e.score === 'object' ? e.score : null,
+      mute: { sfx: !!m.sfx, music: !!m.music, voice: !!m.voice } };
+  }
+
   function create(opts = {}) {
     if (!global.gsap) throw new Error('trailerkit: load GSAP before trailerkit.js');
     const Q = new URLSearchParams(location.search);
     const RENDER = Q.has('render');
+    // the studio (trailerkit studio) loads the page with ?studio=1: no preview bar, autoplay or keys, and api.studio
+    const STUDIO = /^(1|true)$/i.test(Q.get('studio') ?? '');
+    // the studio's edit, injected before the page's scripts run (no edit: the page exactly as it is)
+    const EDIT = readEdit(global.TRAILERKIT_EDIT), CLIPPED = !!(EDIT && EDIT.clips.length), CLIPS = CLIPPED ? EDIT.clips : [];
+    const MUTE = EDIT ? EDIT.mute : { sfx: false, music: false, voice: false };
     // the frame: the page's own width and height pin it; otherwise ?size=WxH (render --vertical,
     // --size, --formats) picks it, and 1920x1080 is the default
     const PINNED = opts.width != null || opts.height != null, ASKED = PINNED ? null : sizeParam(Q.get('size'));
-    const W = opts.width ?? ASKED?.w ?? 1920, H = opts.height ?? ASKED?.h ?? 1080, DURATION = opts.duration;
-    if (!(DURATION > 0)) throw new Error('trailerkit: create({ duration }) needs the length in seconds');
-    const STYLE = opts.style ?? 'classic', ST = STYLES[STYLE];
+    const W = opts.width ?? ASKED?.w ?? 1920, H = opts.height ?? ASKED?.h ?? 1080, NATIVE = opts.duration;
+    if (!(NATIVE > 0)) throw new Error('trailerkit: create({ duration }) needs the length in seconds');
+    // NATIVE: the page's own timeline (everything the page schedules); DURATION: the video's length,
+    // which an edit's clips change. warpT maps video time to page time.
+    const LAYOUT = editLayout(CLIPS, NATIVE), DURATION = CLIPPED ? LAYOUT.at(-1).start + LAYOUT.at(-1).len : NATIVE;
+    const warpT = (T) => editWarp(T, CLIPS, NATIVE), showings = (p) => editShowings(p, CLIPS, NATIVE);
+    const clipAt = (T) => { let k = 0; while (k + 1 < LAYOUT.length && T >= LAYOUT[k + 1].start) k++; return k; };
+    const STYLE = EDIT?.style ?? opts.style ?? 'classic', ST = STYLES[STYLE];
     if (!ST) throw new Error(`trailerkit: unknown style "${STYLE}" (use ${Object.keys(STYLES).join(', ')}; a pack's style loads its style.js after trailerkit.js)`);
     // the frame's shape: page layouts branch on these (reel.portrait, reel.pick) or on the stage's
     // class (.tk-portrait, .tk-square, .tk-landscape), and the built-in blocks adapt to them
@@ -315,6 +374,9 @@
     addEventListener('resize', fit); fit();
 
     const tl = gsap.timeline({ paused: true });
+    // helper objects the blocks tween (a typing counter, a blur), mapped to the element they draw:
+    // the studio finds the scene that first animates a text through them
+    const PROXY = new WeakMap();
     const SFX = [];
     /** Schedule a sound effect. Types: click key pop marker whoosh swell fly fold shutter fall rise chime. */
     // sfx: false drops every effect (a page cut to the user's own song lets the song carry the sound)
@@ -352,6 +414,9 @@
     }
     // the camera point that puts world point p at the safe area's centre at zoom s
     const safeAim = (p, s) => ({ x: p.x - (SAFE.cx - W / 2) / s, y: p.y - (SAFE.cy - H / 2) / s });
+    // every camera move as scheduled, in page time, for the studio's timeline (api.studio.tracks)
+    const CAMLOG = [];
+    const camRec = (kind, at, dur, s, p, target) => { CAMLOG.push({ at, dur: Math.max(0, dur || 0), kind, zoom: +(+s).toFixed(4), x: +p.x.toFixed(2), y: +p.y.toFixed(2), target: typeof target === 'string' ? target : null }); };
     const camera = {
       /**
        * Move the camera so `target` fills the safe area (fitZoom), centred in it, over `dur` seconds
@@ -360,18 +425,19 @@
       fit(at, dur, target, { pad, min, max, zoom, dx = 0, dy = 0, ease = ST.ease } = {}) {
         const s = zoom ?? fitZoom(target, { pad, min, max }), p = safeAim(pt(target, { dx, dy }), s);
         if (dur > 0) tl.to(CAM, { s, x: p.x, y: p.y, duration: dur, ease }, at); else tl.set(CAM, { s, x: p.x, y: p.y }, at);
+        camRec('fit', at, dur, s, p, target);
         return s;
       },
       /** Frame `target` (element or {x,y}) at zoom `zoom` from the start. */
-      set(target, { zoom = 1, dx = 0, dy = 0 } = {}) { const p = pt(target, { dx, dy }); tl.set(CAM, { s: zoom, x: p.x, y: p.y }, 0); },
+      set(target, { zoom = 1, dx = 0, dy = 0 } = {}) { const p = pt(target, { dx, dy }); tl.set(CAM, { s: zoom, x: p.x, y: p.y }, 0); camRec('set', 0, 0, zoom, p, target); },
       /** Move the camera to `target` over `dur` seconds. */
       move(at, dur, target, { zoom = 1, dx = 0, dy = 0, ease = ST.ease } = {}) {
-        const p = pt(target, { dx, dy }); tl.to(CAM, { s: zoom, x: p.x, y: p.y, duration: dur, ease }, at); },
+        const p = pt(target, { dx, dy }); tl.to(CAM, { s: zoom, x: p.x, y: p.y, duration: dur, ease }, at); camRec('move', at, dur, zoom, p, target); },
       /** Back to the whole stage. */
-      reset(at, dur = 0.9, ease = ST.ease) { tl.to(CAM, { s: 1, x: W / 2, y: H / 2, duration: dur, ease }, at); },
+      reset(at, dur = 0.9, ease = ST.ease) { tl.to(CAM, { s: 1, x: W / 2, y: H / 2, duration: dur, ease }, at); camRec('reset', at, dur, 1, { x: W / 2, y: H / 2 }, null); },
       /** A fast punch-in on `target` that lands hard (hype): `dur` 0.35 s, expo.out. */
       punch(at, target, { zoom = 1.3, dur = 0.35, dx = 0, dy = 0, sound = false } = {}) {
-        const p = pt(target, { dx, dy }); tl.to(CAM, { s: zoom, x: p.x, y: p.y, duration: dur, ease: 'expo.out' }, at);
+        const p = pt(target, { dx, dy }); tl.to(CAM, { s: zoom, x: p.x, y: p.y, duration: dur, ease: 'expo.out' }, at); camRec('punch', at, dur, zoom, p, target);
         if (sound) sfx('whoosh', at - 0.1, { dur: dur + 0.15 }); },
     };
 
@@ -385,7 +451,7 @@
     }
     /** Directional motion blur on `el` from `from` to `to` px. */
     function blurTween(target, at, from, to, dur, { ease = 'power3.out', ax = 1, ay = 0.08 } = {}) {
-      const b = makeBlur(), o = { v: from }, e = $(target);
+      const b = makeBlur(), o = { v: from }, e = $(target); PROXY.set(o, e);
       tl.set(e, { filter: b.url }, at);
       tl.to(o, { v: to, duration: dur, ease, onUpdate() { b.node.setAttribute('stdDeviation', `${(o.v * ax).toFixed(2)} ${(o.v * ay).toFixed(2)}`); } }, at);
       tl.set(e, { filter: 'none' }, at + dur);
@@ -491,7 +557,7 @@
     // ---------------- UI motion ----------------
     /** Type `text` into an element. Returns the time typing ends. */
     function type(target, text, at, { dur, cps = 22, sound = true, hide } = {}) {
-      const e = $(target); dur ??= text.length / cps; const o = { i: 0 };
+      const e = $(target); dur ??= text.length / cps; const o = { i: 0 }; PROXY.set(o, e);
       if (hide) tl.set($(hide), { display: 'none' }, at);
       tl.fromTo(o, { i: 0 }, { i: text.length, duration: dur, ease: 'none', immediateRender: false, onUpdate() { e.textContent = text.slice(0, Math.round(o.i)); } }, at);
       if (sound) for (let k = 0; k < text.length; k++) if (text[k] !== ' ') sfx('key', at + (k * dur) / text.length, { k });
@@ -512,7 +578,7 @@
     }
     /** Change an element's text at `at` (a status, a number, a label). Scrubbing back restores it. */
     function text(target, at, value) {
-      const e = $(target), before = e.textContent, o = { p: 0 };
+      const e = $(target), before = e.textContent, o = { p: 0 }; PROXY.set(o, e);
       tl.fromTo(o, { p: 0 }, { p: 1, duration: 0.001, immediateRender: false, onUpdate() { e.textContent = o.p >= 1 ? value : before; } }, at);
     }
     /** Blink an element (a text caret) from `at` until `until`. */
@@ -560,7 +626,7 @@
     }
     /** Count a number from `from` to `to`. `format` turns the value into text. */
     function count(target, at, dur, from, to, { format = (v) => Math.round(v).toLocaleString('en-US'), ease = 'power2.out' } = {}) {
-      const e = $(target), o = { v: from }; e.textContent = format(from);
+      const e = $(target), o = { v: from }; PROXY.set(o, e); e.textContent = format(from);
       tl.fromTo(o, { v: from }, { v: to, duration: dur, ease, immediateRender: false, onUpdate() { e.textContent = format(o.v); } }, at);
     }
     /** Draw an SVG path or line, like a chart line being plotted. */
@@ -646,9 +712,38 @@
     if (Q.has('gain')) MUSIC.gain = +Q.get('gain');
     // window.__trailerkitScore (set by `render --music-ref`) is merged last, so a reference track can
     // swap the music under an existing page
-    const score = opts.score === false ? null : normScore({ bpm: ST.bpm, key: 'F', genre: ST.genre, sections: [{ at: 0, mood: ST.mood }, { at: Math.max(0, DURATION - 5.5), mood: 'resolve' }], ...(opts.score || {}),
-      ...(global.__trailerkitScore && typeof global.__trailerkitScore === 'object' ? global.__trailerkitScore : {}) });
-    const buildAudio = (stem) => renderAudio({ stem, DURATION, SFX, score, fx: ST.fx });
+    // An edit's score fields (genre, bpm, key, scale) come before it. Through an edit's clips the score
+    // (the page's, or the one injected for the edit, which is made for the page's own length) is re-placed.
+    const SCORE_IN = global.__trailerkitScore && typeof global.__trailerkitScore === 'object' ? global.__trailerkitScore : {};
+    const EDIT_SC = {}; if (EDIT?.score) for (const k of ['genre', 'bpm', 'key', 'scale']) if (EDIT.score[k] != null) EDIT_SC[k] = EDIT.score[k];
+    const pageScore = opts.score === false ? null : normScore({ bpm: ST.bpm, key: 'F', genre: ST.genre, sections: [{ at: 0, mood: ST.mood }, { at: Math.max(0, NATIVE - 5.5), mood: 'resolve' }], ...(opts.score || {}),
+      ...EDIT_SC, ...SCORE_IN });
+    /**
+     * The page's score through the edit's clips: each clip opens with the mood playing at its `in`,
+     * the section changes inside it follow it, equal neighbours merge; the drop goes to its first
+     * showing (dropped if cut) unless the edit sets one (in video time).
+     */
+    function editScore(sc) {
+      const out = { ...sc };
+      if (CLIPPED) {
+        const secs = [...(sc.sections || [])].sort((a, b) => a.at - b.at), r6 = (x) => Math.round(x * 1e6) / 1e6, placed = [];
+        const moodAt = (p) => { let m = null; for (const x of secs) if (x.at <= p + 1e-9) m = x; return m ?? { mood: 'none' }; };
+        for (const c of LAYOUT) {
+          placed.push({ ...moodAt(c.in), at: r6(c.start) });
+          for (const x of secs) if (x.at > c.in + 1e-9 && x.at < c.out - 1e-9) placed.push({ ...x, at: r6(c.start + (x.at - c.in) / c.speed) });
+        }
+        out.sections = placed.filter((x, i) => i === 0 || x.mood !== placed[i - 1].mood);
+      }
+      let drop = sc.drop;
+      if (CLIPPED && drop != null) drop = showings(drop)[0]?.t;
+      if (EDIT.score?.drop != null) drop = +EDIT.score.drop;
+      if (drop != null) out.drop = Math.round(drop * 1e6) / 1e6; else delete out.drop;
+      return out;
+    }
+    const score = pageScore && (CLIPPED || EDIT?.score?.drop != null) ? editScore(pageScore) : pageScore;
+    // sound effects are scheduled in page time; through an edit each plays once per showing (none if cut), at its own length
+    const sfxOut = () => (CLIPPED ? SFX.flatMap((e) => showings(e.at).map((s) => ({ ...e, at: s.t }))) : SFX);
+    const buildAudio = (stem) => renderAudio({ stem, DURATION, SFX: sfxOut(), score, fx: ST.fx });
 
     // ---------------- video clips ----------------
     const clips = [];
@@ -673,16 +768,17 @@
       }
       return Promise.all(waits);
     }
-    function syncClips(t, playing) { // preview: let videos play, correcting drift
+    function syncClips(t, playing, k = 1) { // preview: let videos play, correcting drift (k: an edit clip's speed)
       for (const c of clips) {
         if (hfOwned(c)) continue;
         const inside = t >= c.at && t < c.at + c.dur;
-        if (playing && inside) { c.v.playbackRate = c.rate; if (c.v.paused) { c.v.currentTime = clipTime(c, t); c.v.play().catch(() => {}); } else if (Math.abs(c.v.currentTime - clipTime(c, t)) > 0.2) c.v.currentTime = clipTime(c, t); }
+        if (playing && inside) { c.v.playbackRate = c.rate * k; if (c.v.paused) { c.v.currentTime = clipTime(c, t); c.v.play().catch(() => {}); } else if (Math.abs(c.v.currentTime - clipTime(c, t)) > 0.2) c.v.currentTime = clipTime(c, t); }
         else { if (!c.v.paused) c.v.pause(); if (Math.abs(c.v.currentTime - clipTime(c, t)) > 0.04) c.v.currentTime = clipTime(c, t); }
       }
     }
     // the tempo blocks count on: the score's, or after react(map) the song's (score: false has none)
-    let bpm = score?.bpm ?? 96, grid = null;
+    // (an edit's score changes the music, not the page: the page keeps counting on its own tempo)
+    let bpm = (EDIT?.score && opts.score !== false ? Math.round(+(opts.score?.bpm ?? ST.bpm) * 10) / 10 : score?.bpm) ?? 96, grid = null;
     /** Time of the n-th beat (or bar) after `from`: on the score's tempo, or after react(map) on the song's actual beats. Land cuts on these. */
     const beat = (n, from = 0) => {
       if (!grid) return from + (n * 60) / bpm;
@@ -799,7 +895,7 @@
       if (!map || !Array.isArray(map.lines)) throw new Error('trailerkit: voice() needs a voice map (trailerkit voice storyboard.json)');
       const lines = map.lines.map((l, i) => ({ ...l, i: l.i ?? i, words: l.words ?? [] }));
       const words = lines.flatMap((l, i) => l.words.map((w) => ({ ...w, line: i })));
-      const total = map.duration > 0 ? map.duration : DURATION;
+      const total = map.duration > 0 ? map.duration : NATIVE;
       const norm = (s) => String(s).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
       const f2 = (x) => (+x).toFixed(2), q = (w) => `\u201c${w}\u201d`;
       /** A line index from a number or a beat role. */
@@ -843,6 +939,7 @@
           });
           // line k shows from just before its first word until a little after its last, or the next line
           const win = lines.map((l, i) => { const a = Math.max(from, l.at - 0.15), b = Math.min(to, l.end + 0.35, lines[i + 1] ? lines[i + 1].at - 0.15 : Infinity); return [a, b]; });
+          const shownWin = win.filter(([a, b]) => b > a); if (shownWin.length) CAPR.push([Math.min(...shownWin.map((w) => w[0])), Math.max(...shownWin.map((w) => w[1]))]);
           let shown = -1;
           onFrame((t) => {
             const k = win.findIndex(([a, b]) => t >= a && t < b);
@@ -911,6 +1008,7 @@
     // HyperFrames project as window.__trailerkitCaptions)
     const capQ = Q.get('captions') ?? (global.__trailerkitCaptions == null ? null : String(global.__trailerkitCaptions));
     const CAP = { map: null, drawn: false, force: /^(1|true|on)$/i.test(capQ ?? ''), off: /^(0|false|off)$/i.test(capQ ?? '') };
+    const CAPR = []; // the page-time ranges captions are drawn in, for the studio
     const CC_SIZE = { sm: 56, md: 64, lg: 80 }, CC_SIZE_V = { sm: 64, md: 80, lg: 96 };
     /**
      * Captions burned into the video from the voice map (reel.voice): the spoken line a few words at
@@ -936,7 +1034,7 @@
       const ctl = { el: null, chunks, at: (t) => chunks.findIndex((c) => t >= c.in && t < c.out) };
       if (CAP.off || !chunks.length) { api.captions = { chunks: 0, off: CAP.off }; return ctl; }
       const box = el('div', `tk-cc tk-cc-${position}${portrait ? ' tk-cc-portrait' : ''}${highlight ? ' tk-cc-hl' : ''} ${className}`.trim(), hud);
-      ctl.el = box;
+      ctl.el = box; CAPR.push([Math.min(...chunks.map((c) => c.in)), Math.max(...chunks.map((c) => c.out))]);
       const edge = (portrait ? (position === 'bottom' ? 0.24 : 0.14) : 0.09) * H;
       Object.assign(box.style, { fontSize: px.toFixed(1) + 'px', maxWidth: maxW.toFixed(0) + 'px' }, position === 'top' ? { top: edge + 'px' } : position === 'bottom' ? { bottom: edge + 'px' } : { top: '50%' });
       if (accent) box.style.setProperty('--tk-cc-accent', accent);
@@ -1086,7 +1184,7 @@
         const ease = sp ? sp.ease(+raw) : easeFn(r.ease), els = targetsOf(sel, r.nth, o), start = +at + delay;
         let repeat = r.repeat ?? 0;
         // a loop runs on the timeline until `until` (the end of the video), never on its own clock
-        if (repeat === -1 || repeat === 'fill' || repeat === Infinity) repeat = Math.max(0, Math.ceil(((o.until ?? DURATION) - start) / Math.max(1e-3, dur + gap)) - 1);
+        if (repeat === -1 || repeat === 'fill' || repeat === Infinity) repeat = Math.max(0, Math.ceil(((o.until ?? NATIVE) - start) / Math.max(1e-3, dur + gap)) - 1);
         if (!(repeat >= 0) || repeat % 1) throw new Error(`trailerkit: ${what}: repeat is a whole number, or -1 to loop to the end`);
         const toV = propVars(r.prop, r.to), fromV = r.from == null ? null : propVars(r.prop, r.from);
         if (fromV) for (const k of Object.keys({ ...fromV, ...toV })) if (k in T0) { fromV[k] ??= T0[k]; toV[k] ??= T0[k]; }
@@ -1159,7 +1257,7 @@
         const big = c.targets().some((tg) => tg === CAM || (tg instanceof Element && (tg === world || (() => { const r = tg.getBoundingClientRect(); return r.width * r.height >= area; })())));
         if (big) out.add(+c.startTime().toFixed(4));
       }
-      return [...out].filter((t) => t > 0 && t < DURATION).sort((a, b) => a - b);
+      return [...out].filter((t) => t > 0 && t < NATIVE).sort((a, b) => a - b);
     }
 
     /**
@@ -1173,7 +1271,7 @@
       const kids = tl.getChildren(true, true, false), ends = new Map();
       for (const c of kids) for (const tg of c.targets?.() ?? []) { const e = ends.get(tg) ?? []; e.push(c.startTime() + c.duration()); ends.set(tg, e); }
       const follow = (c) => c.duration() > 0 && (c.targets?.() ?? []).some((tg) => (ends.get(tg) ?? []).some((e) => Math.abs(e - c.startTime()) < 1e-3));
-      const starts = [...new Set(kids.filter((c) => !follow(c)).map((c) => +c.startTime().toFixed(3)).filter((t) => t > 0.05 && t < DURATION - 0.05))].sort((a, b) => a - b);
+      const starts = [...new Set(kids.filter((c) => !follow(c)).map((c) => +c.startTime().toFixed(3)).filter((t) => t > 0.05 && t < NATIVE - 0.05))].sort((a, b) => a - b);
       const near = (arr, t) => arr.some((x) => Math.abs(x - t) <= tol);
       const onBeat = starts.filter((t) => near(beats, t)), onHit = starts.filter((t) => !near(beats, t) && near(hitT, t));
       const half = starts.filter((t) => !near(beats, t) && !near(hitT, t) && beats.some((b, i) => beats[i + 1] && Math.abs((b + beats[i + 1]) / 2 - t) <= tol));
@@ -1182,18 +1280,32 @@
     }
 
     // ---------------- seek, contract, preview ----------------
-    const seek = (t) => { tl.pause(); tl.time(t, false); if (gsap.ticker.tick) gsap.ticker.tick(); render(t); return seekClips(t); };
+    // seekPage(p): the page's own timeline at page time p. seek(T): the video at video time T, which
+    // through an edit's clips is the page at warp(T).
+    const seekPage = (t) => { tl.pause(); tl.time(t, false); if (gsap.ticker.tick) gsap.ticker.tick(); render(t); return seekClips(t); };
+    // playback through an edit, and in the studio, runs on a video clock that seeks the page each
+    // frame; without either, the timeline plays itself as it always has
+    const CLOCKED = CLIPPED || STUDIO, CLOCK = { on: false, T: 0, wall: 0 };
+    const nowT = () => (!CLOCKED ? tl.time() : CLOCK.on ? Math.min(DURATION, CLOCK.T + (performance.now() - CLOCK.wall) / 1000) : CLOCK.T);
+    const seek = CLOCKED ? (T) => { if (!CLOCK.on) CLOCK.T = Math.min(DURATION, Math.max(0, T)); return seekPage(CLIPPED ? warpT(T) : T); } : seekPage;
+    // the page's hard cuts at each of their showings, and the cuts between clips
+    function editCutsAll() {
+      const set = new Set(editCuts(CLIPS, NATIVE).map((t) => +t.toFixed(4)));
+      for (const p of hardCuts()) for (const s of showings(p)) set.add(+s.t.toFixed(4));
+      return [...set].filter((t) => t > 0 && t < DURATION).sort((a, b) => a - b);
+    }
     let musicBuf = null, sfxBuf = null;
     const api = {
-      W, H, DURATION, tl, seek, ready: false, music: MUSIC, style: STYLE, shape: SHAPE, syncReport: (m, o) => syncReport(m, o), cuts: () => hardCuts(),
+      W, H, DURATION, tl, seek, ready: false, music: MUSIC, style: STYLE, shape: SHAPE, syncReport: (m, o) => syncReport(m, o), cuts: () => (CLIPPED ? editCutsAll() : hardCuts()),
       // the video clips, for export --hyperframes: each <video>'s id and src, and its place on the timeline
       clips: () => clips.map((c) => ({ id: c.v.id || null, src: c.v.getAttribute('src'), at: c.at, from: c.from, dur: c.dur, rate: c.rate })),
       // the beat grid the page was built on, so the renderer can fit it to the user's own track (--sync)
       score: score ? { bpm: score.bpm, drop: score.drop ?? null, sections: score.sections } : null,
       stems: {
-        music: score ? async () => wavBase64((musicBuf ??= await buildAudio('music'))) : undefined,
+        // an edit's mute drops a stem (null)
+        music: score ? async () => (MUTE.music ? null : wavBase64((musicBuf ??= await buildAudio('music')))) : undefined,
         // no effects (sfx: false, or none scheduled): no stem, so the music isn't ducked under silence
-        sfx: async () => (SFX.length ? wavBase64((sfxBuf ??= await buildAudio('sfx'))) : null),
+        sfx: async () => (!MUTE.sfx && sfxOut().length ? wavBase64((sfxBuf ??= await buildAudio('sfx'))) : null),
       },
     };
     global.trailerkit = api;
@@ -1210,7 +1322,7 @@
       hostedClips = true;
       tl.eventCallback('onUpdate', () => render(tl.time()));
       addEventListener('hf-seek', (e) => {
-        const t = Math.min(DURATION, Math.max(0, Number(e.detail?.time) || 0));
+        const t = Math.min(NATIVE, Math.max(0, Number(e.detail?.time) || 0));
         // the event can come before the timeline has moved (a page's first discover pass)
         if (tl.paused() && Math.abs(tl.time() - t) > 1e-6) tl.time(t, false);
         render(tl.time());
@@ -1239,7 +1351,69 @@
       }
       return s;
     }
-    api.scenes = () => SCENES.map((s) => ({ ...s })).sort((a, b) => a.at - b.at);
+    const nativeScenes = () => SCENES.map((s) => ({ ...s })).sort((a, b) => a.at - b.at);
+    /**
+     * The scenes in video time, through an edit's clips: each clip with a scene id runs from its start
+     * to its end (clips of one scene back to back join); a scene used twice reports its first run.
+     * [{ id, at, end, clip }], clip = the index of the run's first clip.
+     */
+    function editScenes() {
+      const out = [], seen = new Set(), r6 = (x) => Math.round(x * 1e6) / 1e6; let run = null;
+      LAYOUT.forEach((c, k) => {
+        if (c.scene == null) { run = null; return; }
+        if (run && run.id === c.scene) { run.end = r6(c.start + c.len); return; }
+        run = null; if (seen.has(c.scene)) return;
+        seen.add(c.scene); run = { id: c.scene, at: r6(c.start), end: r6(c.start + c.len), clip: k }; out.push(run);
+      });
+      return out;
+    }
+    api.scenes = () => (CLIPPED ? editScenes().map(({ id, at, end }) => ({ id, at, end })) : nativeScenes());
+
+    // ---------------- editable text ----------------
+    let TEXTS = null;
+    /**
+     * The stage's leaf elements with text, before build(), keyed as an edit's text keys: `#id` when the
+     * id is unique, `[data-tk-text="name"]` when that is, else the element's path from the stage
+     * (`.tk-world>div:nth-of-type(2)>h1:nth-of-type(1)`), stable across reloads of the same page.
+     */
+    function collectTexts() {
+      const out = [], one = (sel) => { try { return stage.querySelectorAll(sel).length === 1; } catch (e) { return false; } };
+      const path = (e) => {
+        const seg = [];
+        for (let n = e; n && n !== stage; n = n.parentElement) {
+          if (n.parentElement === stage) { const top = n.classList.contains('tk-world') ? '.tk-world' : n.classList.contains('tk-hud') ? '.tk-hud' : null; if (top) { seg.unshift(top); break; } }
+          let i = 1; for (let x = n.previousElementSibling; x; x = x.previousElementSibling) if (x.localName === n.localName) i++;
+          seg.unshift(`${n.localName}:nth-of-type(${i})`);
+          if (n.parentElement === stage) seg[0] = ':scope>' + seg[0];
+        }
+        return seg.join('>');
+      };
+      for (const e of stage.querySelectorAll('*')) {
+        if (e.children.length || !(e.textContent || '').trim() || e.closest('svg, script, style, template, noscript')) continue;
+        const id = e.id ? '#' + CSS.escape(e.id) : null, nm = e.getAttribute('data-tk-text');
+        const dk = nm != null ? `[data-tk-text="${nm.replace(/["\\]/g, '\\$&')}"]` : null;
+        out.push({ key: id && one(id) ? id : dk && one(dk) ? dk : path(e), el: e, original: e.textContent, text: e.textContent, tag: e.localName });
+      }
+      return out;
+    }
+    /** The scene whose range first animates each text (a tween on it, inside it or, failing that, on its nearest animated parent), or null. */
+    function textScenes(list) {
+      const direct = new Map(), sub = new Map(), upd = (m, e, t) => { if (!(m.get(e) <= t)) m.set(e, t); };
+      for (const c of tl.getChildren(true, true, false)) {
+        if (!c.targets) continue;
+        let t = c.startTime(); for (let p = c.parent; p && p !== tl; p = p.parent) t = p.startTime() + t / (p.timeScale() || 1);
+        for (const tg of c.targets()) {
+          const e = tg instanceof Element ? tg : PROXY.get(tg); if (!e) continue;
+          upd(direct, e, t); for (let a = e; a && a !== stage; a = a.parentElement) upd(sub, a, t);
+        }
+      }
+      const sc = nativeScenes(), sceneAt = (t) => (t == null ? null : sc.find((s) => t >= s.at - 1e-6 && t < s.end - 1e-6)?.id ?? null);
+      return list.map((x) => {
+        let t = sub.get(x.el);
+        if (t == null) for (let a = x.el.parentElement; a && a !== stage && a !== world && a !== hud; a = a.parentElement) if (direct.has(a)) { t = direct.get(a); break; }
+        return sceneAt(t);
+      });
+    }
 
     /** Build the video: `build` schedules everything on the timeline. Call once, last. */
     function start(build) {
@@ -1250,9 +1424,16 @@
         // data-fit="none" keeps it as laid out (for a camera that pans across it)
         if (PORTRAIT || SQUARE) for (const f of $$(':scope > .tk-browser, :scope > .tk-window, :scope > .tk-terminal', world))
           if (f.dataset.fit !== 'none' && (f.offsetLeft < 0 || f.offsetLeft + f.offsetWidth > W)) fitFrame(f);
+        // an edit's texts go in before build(), so split and typed text uses the new words
+        const edits = EDIT ? Object.entries(EDIT.text) : [];
+        if (STUDIO || edits.length) TEXTS = collectTexts();
+        for (const [k, v] of edits) {
+          const x = TEXTS.find((t) => t.key === k);
+          if (x) { x.el.textContent = x.text = String(v); } else console.warn(`trailerkit: the edit changes text "${k}", which the page doesn't have (any more)`);
+        }
         build();
         if (CAP.force && !CAP.drawn && CAP.map) captions();
-        tl.to({}, { duration: 0.01 }, DURATION - 0.01);
+        tl.to({}, { duration: 0.01 }, NATIVE - 0.01);
         await Promise.all(clips.map((c) => (c.v.readyState >= 2 ? 0 : new Promise((r) => { c.v.addEventListener('loadeddata', r, { once: true }); c.v.addEventListener('error', r, { once: true }); }))));
         for (const c of clips) { if (c.v.error) throw new Error('trailerkit: cannot load video ' + c.v.currentSrc); if (!(c.dur > 0)) c.dur = Math.max(0, (c.v.duration - c.from) / c.rate); }
         await seek(0); api.ready = true;
@@ -1262,44 +1443,68 @@
         window.__timelines = window.__timelines || {};
         window.__timelines[COMP_ID] = tl;
         if (RENDER || hosted) return;
+        if (STUDIO) { gsap.ticker.add(studioFrame); return; } // the studio drives it: no bar, autoplay or keys
         preview();
         [sfxBuf, musicBuf] = await Promise.all([buildAudio('sfx'), score && MUSIC.mode === 'generate' ? buildAudio('music') : null]);
         autoplay();
       });
     }
 
-    let actx = null, srcs = [], track = null, ui = null, musicGain = null, vtrack = null;
+    let actx = null, srcs = [], track = null, ui = null, musicGain = null, vtrack = null, vclip = -1;
     function audioStop() { for (const s of srcs) { try { s.stop(); } catch (e) {} } srcs = []; musicGain = null; if (track) track.pause(); if (vtrack) vtrack.pause(); }
+    // the stems are in video time; the voice file and the voice map in page time
     function audioStart() {
-      if (!actx || actx.state !== 'running') return; audioStop(); const at = Math.min(tl.time(), DURATION - 0.01);
-      for (const [buf, gain, music] of [[sfxBuf, 1, false], [MUSIC.mode === 'generate' ? musicBuf : null, MUSIC.gain, true]]) {
+      if (!actx || actx.state !== 'running') return; audioStop(); const at = Math.min(nowT(), DURATION - 0.01), pa = CLIPPED ? warpT(at) : at;
+      for (const [buf, gain, music] of [[MUTE.sfx ? null : sfxBuf, 1, false], [MUSIC.mode === 'generate' && !MUTE.music ? musicBuf : null, MUSIC.gain, true]]) {
         if (!buf) continue; const s = actx.createBufferSource(), g = actx.createGain();
         // under a voiceover the music starts ducked if a line is being spoken
-        const f = music && VOICE && VOICE.speaking(at) >= 0 ? VOICE.duck : 1;
+        const f = music && VOICE && VOICE.speaking(pa) >= 0 ? VOICE.duck : 1;
         s.buffer = buf; g.gain.value = gain * f; s.connect(g); g.connect(actx.destination); s.start(0, at); srcs.push(s);
         if (music) musicGain = { g, gain, f };
       }
       // preview only: the level is approximate; renders level-match the track properly
-      if (MUSIC.mode === 'track' && MUSIC.src) { track ??= new Audio(MUSIC.src); track.volume = Math.min(1, 0.5 * MUSIC.gain); track.currentTime = MUSIC.start + at; track.play().catch(() => {}); }
-      if (VOICE && VOICE.src) { vtrack ??= new Audio(VOICE.src); vtrack.volume = Math.min(1, VOICE.gain); vtrack.currentTime = at; vtrack.play().catch(() => {}); }
+      if (MUSIC.mode === 'track' && MUSIC.src && !MUTE.music) { track ??= new Audio(MUSIC.src); track.volume = Math.min(1, 0.5 * MUSIC.gain); track.currentTime = MUSIC.start + at; track.play().catch(() => {}); }
+      if (VOICE && VOICE.src && !MUTE.voice) {
+        vtrack ??= new Audio(VOICE.src); vtrack.volume = Math.min(1, VOICE.gain); vtrack.currentTime = pa;
+        if (CLIPPED) { vclip = clipAt(at); vtrack.playbackRate = LAYOUT[vclip].speed; }
+        vtrack.play().catch(() => {});
+      }
     }
-    const play = (from) => { if (from != null) tl.time(from); tl.play(); audioStart(); if (ui) ui.btn.textContent = 'Pause'; };
-    const pause = () => { tl.pause(); audioStop(); if (ui) ui.btn.textContent = 'Play'; };
+    // the preview's voice through an edit: re-seeked at each clip boundary (or when it drifts), at the
+    // clip's speed (renders cut the voice exactly; this only has to stay with the picture)
+    function voiceFollow(T) {
+      if (!CLIPPED || !vtrack || vtrack.paused) return;
+      const k = clipAt(T), p = warpT(T);
+      if (k !== vclip || Math.abs(vtrack.currentTime - p) > 0.15) { vtrack.currentTime = p; vtrack.playbackRate = LAYOUT[k].speed; vclip = k; }
+    }
+    // clocked playback: the video at video time T
+    const showV = (T, playing) => { const p = CLIPPED ? warpT(T) : T; tl.time(p, false); render(p); syncClips(p, playing, CLIPPED ? LAYOUT[clipAt(T)].speed : 1); if (playing) voiceFollow(T); };
+    const play = (from) => {
+      if (CLOCKED) { let T = from ?? nowT(); if (T >= DURATION - 1e-3) T = 0; Object.assign(CLOCK, { T, wall: performance.now(), on: true }); showV(T, true); }
+      else { if (from != null) tl.time(from); tl.play(); }
+      audioStart(); if (ui) ui.btn.textContent = 'Pause';
+    };
+    const pause = () => { if (CLOCKED) Object.assign(CLOCK, { T: nowT(), on: false }); else tl.pause(); audioStop(); if (ui) ui.btn.textContent = 'Play'; };
     function preview() {
       const bar = el('div', 'tk-ui', document.body); const btn = el('button', '', bar); btn.textContent = 'Play';
       const rs = el('button', '', bar); rs.textContent = 'Restart';
       const scrub = el('input', '', bar); Object.assign(scrub, { type: 'range', min: 0, max: 1000, value: 0 }); const clock = el('span', '', bar);
       ui = { btn }; let scrubbing = false;
-      // every display frame, after GSAP has moved the timeline (preview only: renders seek)
-      const frame = () => { const t = tl.time(); render(t); syncClips(t, !tl.paused()); clock.textContent = t.toFixed(2) + 's'; if (!scrubbing) scrub.value = String((t / DURATION) * 1000); };
+      // every display frame, after GSAP has moved the timeline (preview only: renders seek); through an
+      // edit, the clock moves the video and the video loops at its end
+      const frame = () => {
+        if (!CLOCKED) { const t0 = tl.time(); render(t0); syncClips(t0, !tl.paused()); }
+        else if (CLOCK.on) { if (nowT() >= DURATION - 1e-3) play(0); else showV(nowT(), true); }
+        const t = nowT(); clock.textContent = t.toFixed(2) + 's'; if (!scrubbing) scrub.value = String((t / DURATION) * 1000);
+      };
       frame(); gsap.ticker.add(frame);
-      const toggle = () => { if (tl.paused()) { if (tl.progress() >= 1) tl.progress(0); play(); } else pause(); };
+      const toggle = () => { if (CLOCKED ? !CLOCK.on : tl.paused()) { if (!CLOCKED && tl.progress() >= 1) tl.progress(0); play(); } else pause(); };
       btn.onclick = toggle; rs.onclick = () => play(0);
       scrub.addEventListener('pointerdown', () => { scrubbing = true; pause(); }); addEventListener('pointerup', () => (scrubbing = false));
-      scrub.addEventListener('input', () => { tl.pause(); tl.time((scrub.value / 1000) * DURATION); });
+      scrub.addEventListener('input', () => { if (CLOCKED) { CLOCK.T = (scrub.value / 1000) * DURATION; showV(CLOCK.T, false); return; } tl.pause(); tl.time((scrub.value / 1000) * DURATION); });
       addEventListener('keydown', (e) => { if (e.code === 'Space') { e.preventDefault(); toggle(); } if (/^[rR]$/.test(e.key)) play(0); if (/^[hH]$/.test(e.key)) bar.classList.toggle('on'); });
       if (Q.has('debug')) bar.classList.add('on');
-      tl.eventCallback('onComplete', () => play(0));
+      if (!CLOCKED) tl.eventCallback('onComplete', () => play(0));
     }
     async function autoplay() {
       // start with sound if allowed; otherwise hold frame 0 and start on the first gesture
@@ -1310,8 +1515,84 @@
         addEventListener('pointerdown', go); addEventListener('keydown', go); }
     }
 
+    // ---------------- studio mode (?studio=1) ----------------
+    const studioFrame = () => { if (!CLOCK.on) return; const T = nowT(); if (T >= DURATION - 1e-3) { pause(); CLOCK.T = DURATION; showV(DURATION, false); } else showV(T, true); };
+    async function studioPlay(from) {
+      actx ??= new AudioContext();
+      try { await Promise.race([actx.resume(), new Promise((r) => setTimeout(r, 300))]); } catch (e) {}
+      // the stems are made on the first play (the studio UI can instead play stems itself)
+      if (!sfxBuf && !MUTE.sfx) sfxBuf = await buildAudio('sfx');
+      if (!musicBuf && !MUTE.music && score && MUSIC.mode === 'generate') musicBuf = await buildAudio('music');
+      play(from);
+    }
+    const r6 = (x) => Math.round(x * 1e6) / 1e6, byAt = (a, b) => a.at - b.at;
+    /** Page range [a, b) → the video ranges that show it: [{ at, end, k, lo }] (lo: the page time at `at`). */
+    function mapRange(a, b) {
+      const out = [];
+      LAYOUT.forEach((c, k) => { const lo = Math.max(a, c.in), hi = Math.min(b, c.out); if (hi > lo + 1e-9) out.push({ at: c.start + (lo - c.in) / c.speed, end: c.start + (hi - c.in) / c.speed, k, lo }); });
+      if (!out.length && !(b - a > 1e-9)) for (const s of showings(a)) out.push({ at: s.t, end: s.t, k: s.k, lo: a });
+      return out;
+    }
+    // the score's sections as renderAudio plays them: snapped to bars (or beats) counted from the drop, full on the drop
+    function playedScore() {
+      const bpm = score.bpm, drop = score.drop != null && score.drop > 0 && score.drop < DURATION ? score.drop : null;
+      let secs = [...(score.sections || [])].sort(byAt).map((s) => ({ at: s.at, mood: s.mood }));
+      const snap = score.snap ?? (drop != null || secs.length > 3 ? 'bar' : false);
+      if (snap) {
+        const g = (snap === 'beat' ? 60 : 240) / bpm, o = drop ?? 0;
+        for (const s of secs) s.at = s.at <= 0 ? 0 : Math.max(0, o + Math.round((s.at - o) / g) * g);
+        secs = secs.filter((s, i) => i + 1 >= secs.length || secs[i + 1].at > s.at + 1e-6);
+      }
+      if (drop != null) { const near = secs.find((s) => Math.abs(s.at - drop) < 60 / bpm); if (near) near.at = drop; else secs.push({ at: drop, mood: 'drive' }); secs.sort(byAt); }
+      const sections = secs.map((s, i) => ({ at: r6(s.at), end: r6(Math.min(DURATION, secs[i + 1]?.at ?? DURATION)), mood: s.mood })).filter((s) => s.end > s.at);
+      return { bpm, key: score.key, scale: score.scale ?? 'major', genre: score.genre, drop: score.drop ?? null, sections };
+    }
+    /**
+     * The timeline as the studio draws it, every time in video seconds: the scenes, clips, camera
+     * moves, sound effects, cuts, score, voice, captions, video clips and editable texts.
+     * See studio/CONTRACT.md §2.
+     */
+    function tracks() {
+      const sp = (k) => LAYOUT[k].speed;
+      const vm = VOICE ? api.voiceMap : null;
+      const voice = vm ? { src: VOICE.src, lines: vm.lines.flatMap((l, i) => mapRange(l.at, l.end).map((f) => {
+        const c = LAYOUT[f.k], at = (x) => r6(c.start + (Math.min(x, c.out) - c.in) / c.speed);
+        const words = (l.words || []).filter((w) => w.at >= c.in - 1e-9 && w.at < c.out - 1e-9).map((w) => ({ w: w.w, at: at(w.at), end: at(w.end) }));
+        return { i, text: l.text ?? '', at: r6(f.at), end: r6(f.end), words };
+      })).sort(byAt) } : null;
+      const cr = CAPR.flatMap(([a, b]) => mapRange(a, b));
+      const names = TEXTS ? textScenes(TEXTS) : [];
+      return {
+        duration: DURATION, W, H, shape: SHAPE, style: STYLE,
+        scenes: CLIPPED ? editScenes() : nativeScenes().map((s) => ({ ...s, clip: null })),
+        clips: LAYOUT.map((c) => ({ scene: c.scene ?? null, in: c.in, out: c.out, speed: c.speed, start: r6(c.start), len: r6(c.len) })),
+        camera: CAMLOG.flatMap((c) => showings(c.at).map((s) => ({ ...c, at: r6(s.t), dur: r6(c.dur / sp(s.k)) }))).sort(byAt),
+        sfx: SFX.flatMap((e) => showings(e.at).map((s) => ({ at: r6(s.t), type: e.type, dur: e.dur ?? null }))).sort(byAt),
+        cuts: api.cuts(),
+        score: score ? playedScore() : null,
+        voice,
+        captions: cr.length ? { at: r6(Math.min(...cr.map((x) => x.at))), end: r6(Math.max(...cr.map((x) => x.end))) } : null,
+        media: clips.flatMap((c) => mapRange(c.at, c.at + c.dur).map((f) => ({ id: c.v.id || null, src: c.v.getAttribute('src'), at: r6(f.at), dur: r6(f.end - f.at), from: r6(c.from + (f.lo - c.at) * c.rate), speed: sp(f.k) }))).sort(byAt),
+        texts: (TEXTS || []).map((x, i) => ({ key: x.key, text: x.text, original: x.original, tag: x.tag, scene: names[i] })),
+      };
+    }
+    /**
+     * In the studio (?studio=1): `api.studio`, what the studio's timeline reads and drives.
+     * tracks(): the timeline in video time; native: the page's own { duration, scenes }; warp(T) and
+     * unwarp(p): video time ↔ page time; seekNative(p): the page's own timeline at page time p (the
+     * next seek(T) is in video time again); play(from), pause(), playing(): in-page playback with its
+     * own sound, honouring the edit's mutes.
+     */
+    if (STUDIO) api.studio = {
+      version: 1, tracks,
+      get native() { return { duration: NATIVE, scenes: nativeScenes() }; },
+      warp: (T) => warpT(T), unwarp: (p) => editUnwarp(p, CLIPS, NATIVE),
+      seekNative: (p) => seekPage(p),
+      play: (from) => studioPlay(from), pause: () => pause(), playing: () => CLOCK.on,
+    };
+
     return {
-      W, H, DURATION, tl, stage, world, hud, rng, sfx, onFrame, rect, pt, start, scene, beat, bar, clip, style: STYLE,
+      W, H, DURATION: NATIVE, tl, stage, world, hud, rng, sfx, onFrame, rect, pt, start, scene, beat, bar, clip, style: STYLE,
       portrait: PORTRAIT, square: SQUARE, aspect: ASPECT, shape: SHAPE, safe: SAFE, pick, fit: fitFrame, fitZoom,
       camera, cursor, caption, title, kinetic, splitChars, blurTween,
       type, text, blink, pop, appear, vanish, press, marker, stream, count, draw, terminal,
