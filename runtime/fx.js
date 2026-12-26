@@ -18,6 +18,10 @@
 
   function install(reel) {
     const { tl, hud, world, stage, rect, sfx, onFrame, W, H, rng } = reel;
+    // tell the studio's timeline what was scheduled (page time): frame moves go with the camera
+    // moves, the rest on the effects lane. Outside the studio (or an older runtime) it does nothing.
+    const rec = typeof reel.__record === 'function' ? reel.__record : () => {};
+    const cam = (kind, at, dur, extra) => rec('fx.' + kind, at, dur, { camera: true, ...extra });
 
     /**
      * Staircase wipe: bands with stepped edges cross the screen, one colour after another, like
@@ -47,6 +51,7 @@
         tl.fromTo(b, { x: x0 }, { x: x1, duration: dur, ease: 'power2.inOut', immediateRender: false }, at + i * lag);
       });
       if (sound) sfx('whoosh', at - 0.05, { dur: dur + 0.2 });
+      rec('stairs', at, (colors.length - 1) * lag + dur);
       return { at, mid: at + cover, end: at + (colors.length - 1) * lag + dur };
     }
 
@@ -68,6 +73,7 @@
       tl.fromTo(box, { opacity: 1 }, { opacity: 0, duration: dur * 0.6, ease: 'power2.in', immediateRender: false }, at + dur * 0.4);
       tl.fromTo(s, { scale: 0.7, transformOrigin: `${x}px ${y}px` }, { scale: 1.35, duration: dur, ease: 'expo.out', immediateRender: false }, at);
       if (sound) sfx('swell', at - 0.1, { dur: 0.5 });
+      rec('burst', at, dur);
       return box;
     }
 
@@ -92,6 +98,7 @@
       tl.fromTo(o, { p: 1 }, { p: 0, duration: half, ease: 'power2.in', immediateRender: false, onUpdate: paint }, at + half + 0.02);
       tl.set(box, { opacity: 0 }, at + dur + 0.03);
       if (sound) { sfx('fly', at); sfx('fold', at + half); }
+      rec('dots', at, dur);
       return { at, mid: at + half + 0.01, end: at + dur };
     }
 
@@ -125,6 +132,7 @@
         onUpdate() { for (const [e, off] of rings) e.setAttribute('stroke-dashoffset', (-(o.p * turns + off) * L).toFixed(1)); } }, at);
       tl.to(box, { opacity: 0, duration: 0.3 }, at + dur - 0.3);
       if (sound) sfx('swell', at, { dur: Math.min(1.2, dur) });
+      rec('orbit', at, dur, { target });
       return box;
     }
 
@@ -135,6 +143,7 @@
     function tilt(target, at, dur, from = {}, to = {}, { ease = 'expo.out', persp = 1800 } = {}) {
       const e = $(target), pose = (p) => ({ rotationX: p.rx ?? 0, rotationY: p.ry ?? 0, rotationZ: p.rz ?? 0, z: p.z ?? 0, x: p.x ?? 0, y: p.y ?? 0, scale: p.scale ?? 1, transformPerspective: persp });
       tl.fromTo(e, pose(from), { ...pose(to), duration: dur, ease, immediateRender: false }, at);
+      rec('tilt', at, dur, { target });
     }
 
     /**
@@ -158,6 +167,7 @@
       tl.fromTo(e, { rotationY: ry, rotationX: rx, z, opacity: 0, transformPerspective: 1400 },
         { rotationY: 0, rotationX: 0, z: 0, opacity: 1, transformPerspective: 1400, duration: dur, ease: 'expo.out', immediateRender: false }, at);
       if (sound) sfx('whoosh', at - 0.2, { dur: 0.6 });
+      rec('swing', at, dur, { target });
     }
 
     /**
@@ -197,6 +207,7 @@
         tl.fromTo(t, { opacity: 0, scale: 0.4, y: 30 }, { opacity: 1, scale: 1, y: 0, duration: 0.28, ease: 'back.out(2.4)', immediateRender: false }, at + i * stagger);
         if (sound && i % 2 === 0) sfx('key', at + i * stagger, { k: i });
       });
+      rec('tiles', at, ts.length ? (ts.length - 1) * stagger + 0.28 : 0, { target });
       return at + ts.length * stagger;
     }
 
@@ -214,6 +225,7 @@
       const done = reel.type(txt, text, at, { cps, sound });
       blinkUntil(done, out);
       tl.set(e, { visibility: 'hidden' }, out);
+      rec('typeline', Math.max(0, at - lead), out - Math.max(0, at - lead), { target });
       return done;
     }
 
@@ -223,6 +235,7 @@
       tl.fromTo(e, { visibility: 'visible', clipPath: 'inset(0% 50% 0% 50% round 999px)', opacity: 1 },
         { clipPath: 'inset(0% 0% 0% 0% round 999px)', duration: dur, ease: 'expo.out', immediateRender: false }, at);
       if (sound) sfx('pop', at, { soft: true });
+      rec('pill', at, dur, { target });
     }
 
     /** Halftone backdrop: a dotted gradient field in the second brand colour behind everything. */
@@ -266,6 +279,7 @@
           if (on !== undefined) tl.set(L, { on: on || '' }, at);
           const to = {}; for (const [k, v] of Object.entries({ x, y, r, blur })) if (v != null) to[k] = v;
           tl.to(L, { ...to, duration: Math.max(0.001, dur), ease }, at);
+          rec('lens', at, dur, { target: on || null });
         },
       };
     }
@@ -341,6 +355,7 @@
         return { filter: url, dx: jitter * e * (hsh(k * 2.3 + seed) * 2 - 1), dy: jitter * 0.3 * e * (hsh(k * 5.9 + seed) * 2 - 1) };
       } });
       if (sound) sfx('shutter', at);
+      rec('glitch', at, dur);
       return { at, end: at + dur };
     }
 
@@ -361,6 +376,7 @@
         return { dx: ax * dist * k, dy: ay * dist * k, filter: b > 0.3 ? url : '' };
       } });
       if (sound) sfx('whoosh', at - 0.06, { dur: dur + 0.12 });
+      cam('whip', at, dur);
       return { at, mid, end };
     }
 
@@ -378,6 +394,7 @@
         return { scale: s, ...(h ? { x: C.x, y: C.y } : { x, y }), filter: `${b > 0.2 ? url : ''} brightness(${(1 + expose * w).toFixed(3)})` };
       } });
       if (sound) sfx('whoosh', at - 0.05, { dur: dur + 0.1 });
+      cam('zoom', at, dur, { zoom: depth, x, y });
       return { at, mid, end };
     }
 
@@ -402,6 +419,7 @@
         return w > 0.001 ? { filter: url } : null;
       } });
       if (sound) sfx('whoosh', at - 0.05, { dur: dur + 0.1 });
+      rec('slices', at, dur);
       return { at, mid, end };
     }
 
@@ -412,6 +430,7 @@
         const n = (a, b) => Math.sin(w * a + seed * b) * 0.65 + Math.sin(w * a * 1.93 + seed * b * 2.1) * 0.35;
         return { dx: amount * e * n(1, 1), dy: amount * 0.8 * e * n(1.13, 2.7), rotate: rotate * e * n(0.87, 4.3), scale: 1 + 0.03 * e };
       } });
+      cam('shake', at, dur);
       return { at, end: at + dur };
     }
 
@@ -420,6 +439,7 @@
       post({ at, end: at + dur, frame(t, p) {
         const e = (1 - p) ** 2; return { filter: `brightness(${(1 + (peak - 1) * e).toFixed(3)}) saturate(${(1 + 0.6 * e).toFixed(3)})` };
       } });
+      rec('expose', at, dur);
       return { at, end: at + dur };
     }
 
@@ -427,6 +447,7 @@
     function invert(at, { frames = 2, fps = 30 } = {}) {
       const end = at + frames / fps;
       post({ at, end, frame: () => ({ filter: 'invert(1) hue-rotate(180deg)' }) });
+      rec('invert', at, end - at);
       return { at, end };
     }
 
@@ -444,6 +465,7 @@
       });
       tl.fromTo(box, { opacity: 0 }, { opacity, duration: dur * 0.3, ease: 'power2.out', immediateRender: false }, at);
       tl.to(box, { opacity: 0, duration: dur * 0.45, ease: 'power2.in' }, at + dur * 0.55);
+      rec('leak', at, dur);
       return { at, end: at + dur };
     }
 

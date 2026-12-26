@@ -105,7 +105,8 @@ api.studio = {
   duration, W, H, shape, style,
   scenes:   [{ id, at, end, clip }],                 // clip = index into edit clips (or null)
   clips:    [{ scene, in, out, speed, start, len }], // layout(); the whole page when no clips
-  camera:   [{ at, dur, kind, zoom, x, y, target }], // kind: fit|to|zoom|punch|reset|set|...
+  camera:   [{ at, dur, kind, zoom, x, y, target }], // kind: fit|move|punch|reset|set, or fx.zoom|fx.whip|fx.shake
+  fx:       [{ at, dur, kind, target }],             // fx.js effects that are not frame moves (below)
   sfx:      [{ at, type, dur }],
   cuts:     [t],
   score:    { bpm, key, scale, genre, drop, sections: [{ at, end, mood }] } | null,
@@ -117,7 +118,15 @@ api.studio = {
 ```
 
 Camera moves are recorded where the `camera.*` methods schedule them (kind = the method's name,
-`target` a selector string when one was passed). `texts` keys: `#id` when the element has an id,
+`target` a selector string when one was passed). The fx.js effects (`runtime/fx.js`) record
+themselves through `reel.__record(kind, at, dur, extra)`, which does nothing outside `?studio=1`:
+the moves of the whole frame join `camera` as `fx.zoom` (zoom = its depth, x/y its point),
+`fx.whip` and `fx.shake` (zoom, x and y null); every other timed effect goes in `fx` with kind =
+its name: `glitch`, `slices`, `expose`, `invert`, `leak`, `stairs`, `burst`, `dots`, `orbit`,
+`tilt`, `swing`, `tiles`, `typeline`, `pill` and `lens` (one per `focus()`). `extrude`, `cubes` and
+`halftone` are not on the timeline (they have no time). Both lists go through the edit like the
+sound effects: an effect whose start is cut is dropped, one in a range used twice shows twice, and
+`dur` is divided by the clip's speed. `texts` keys: `#id` when the element has an id,
 `[data-tk-text="name"]` when it has that attribute, else a path such as
 `.tk-world>div:nth-of-type(2)>h1:nth-of-type(1)` from the stage, collected before `build()`.
 `scene` is the scene whose time range first animates the element, or null.

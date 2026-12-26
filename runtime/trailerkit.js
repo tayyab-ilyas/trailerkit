@@ -417,6 +417,17 @@
     // every camera move as scheduled, in page time, for the studio's timeline (api.studio.tracks)
     const CAMLOG = [];
     const camRec = (kind, at, dur, s, p, target) => { CAMLOG.push({ at, dur: Math.max(0, dur || 0), kind, zoom: +(+s).toFixed(4), x: +p.x.toFixed(2), y: +p.y.toFixed(2), target: typeof target === 'string' ? target : null }); };
+    // what plugins (fx.js) schedule, in page time, through reel.__record: a frame move ({ camera: true })
+    // joins the camera moves, anything else the effects (api.studio.tracks().fx). Only in the studio:
+    // elsewhere __record does nothing, so a page renders and reports exactly as it did
+    const FXLOG = [];
+    const num = (v, k) => (Number.isFinite(+v) && v !== null ? +(+v).toFixed(k) : null);
+    const record = (kind, at, dur, { camera: cam = false, zoom = null, x = null, y = null, target = null } = {}) => {
+      if (!Number.isFinite(+at)) return;
+      const e = { at: +at, dur: Math.max(0, +dur || 0), kind: String(kind), target: typeof target === 'string' ? target : null };
+      if (cam) CAMLOG.push({ at: e.at, dur: e.dur, kind: e.kind, zoom: num(zoom, 4), x: num(x, 2), y: num(y, 2), target: e.target });
+      else FXLOG.push(e);
+    };
     const camera = {
       /**
        * Move the camera so `target` fills the safe area (fitZoom), centred in it, over `dur` seconds
@@ -1549,7 +1560,7 @@
     }
     /**
      * The timeline as the studio draws it, every time in video seconds: the scenes, clips, camera
-     * moves, sound effects, cuts, score, voice, captions, video clips and editable texts.
+     * moves, effects, sound effects, cuts, score, voice, captions, video clips and editable texts.
      * See studio/CONTRACT.md §2.
      */
     function tracks() {
@@ -1567,6 +1578,7 @@
         scenes: CLIPPED ? editScenes() : nativeScenes().map((s) => ({ ...s, clip: null })),
         clips: LAYOUT.map((c) => ({ scene: c.scene ?? null, in: c.in, out: c.out, speed: c.speed, start: r6(c.start), len: r6(c.len) })),
         camera: CAMLOG.flatMap((c) => showings(c.at).map((s) => ({ ...c, at: r6(s.t), dur: r6(c.dur / sp(s.k)) }))).sort(byAt),
+        fx: FXLOG.flatMap((e) => showings(e.at).map((s) => ({ ...e, at: r6(s.t), dur: r6(e.dur / sp(s.k)) }))).sort(byAt),
         sfx: SFX.flatMap((e) => showings(e.at).map((s) => ({ at: r6(s.t), type: e.type, dur: e.dur ?? null }))).sort(byAt),
         cuts: api.cuts(),
         score: score ? playedScore() : null,
@@ -1595,6 +1607,8 @@
       W, H, DURATION: NATIVE, tl, stage, world, hud, rng, sfx, onFrame, rect, pt, start, scene, beat, bar, clip, style: STYLE,
       portrait: PORTRAIT, square: SQUARE, aspect: ASPECT, shape: SHAPE, safe: SAFE, pick, fit: fitFrame, fitZoom,
       camera, cursor, caption, title, kinetic, splitChars, blurTween,
+      // for plugins (fx.js): record a scheduled effect for the studio's timeline; a no-op outside the studio
+      __record: STUDIO ? record : () => {},
       type, text, blink, pop, appear, vanish, press, marker, stream, count, draw, terminal,
       wipe, flash, backdrop, react, voice, motion,
       captions,

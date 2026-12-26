@@ -9,13 +9,15 @@ import { isAbsolute, join, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import puppeteer from 'puppeteer-core';
 import { findBrowser } from '../lib/browser.mjs';
-import { validateEdit, warp, unwarp, clipCuts, editDuration } from '../lib/edit.mjs';
+import { validateEdit, warp, unwarp, clipCuts, editDuration, layout } from '../lib/edit.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const PAGE = pathToFileURL(join(ROOT, 'tests', 'fixtures', 'edit-page.html')).href;
 const hasBrowser = (() => { try { const b = findBrowser(); return !!b && (!isAbsolute(b) || existsSync(b)); } catch { return false; } })();
 const skip = !hasBrowser && 'no Chrome/Edge/Chromium/Brave';
 const NATIVE = 12;
+// a real page that uses fx.js (its screen effects: glitch, shake, zoom, whip, slices, leak)
+const HYPE = pathToFileURL(join(ROOT, 'examples', 'styles', 'hype', 'index.html')).href;
 
 // end (page 8–10) first, then intro twice as fast, then part of middle at half speed: 2 + 2 + 4 = 8 s
 const EDIT = validateEdit({
@@ -24,11 +26,11 @@ const EDIT = validateEdit({
   style: 'keynote',
 }, { native: NATIVE });
 
-async function open(browser, { edit, studio = false } = {}) {
+async function open(browser, { edit, studio = false, url = PAGE } = {}) {
   const page = await browser.newPage();
   const errors = []; page.on('pageerror', (e) => errors.push(e.message));
   if (edit) await page.evaluateOnNewDocument((e) => { window.TRAILERKIT_EDIT = e; }, edit);
-  await page.goto(PAGE + (studio ? '?studio=1' : ''), { waitUntil: 'load' });
+  await page.goto(url + (studio ? '?studio=1' : ''), { waitUntil: 'load' });
   await page.waitForFunction(() => window.trailerkit?.ready, { timeout: 30000 });
   assert.deepEqual(errors, []);
   return page;
@@ -81,7 +83,8 @@ test('an edit: duration, seek through the clips, sound effects, score, scenes, c
     assert.equal(r.bar, false); assert.equal(r.playing, false);
 
     const t = r.tracks;
-    assert.deepEqual(Object.keys(t).sort(), ['W', 'H', 'camera', 'captions', 'clips', 'cuts', 'duration', 'media', 'scenes', 'score', 'sfx', 'shape', 'style', 'texts', 'voice'].sort());
+    assert.deepEqual(Object.keys(t).sort(), ['W', 'H', 'camera', 'captions', 'clips', 'cuts', 'duration', 'fx', 'media', 'scenes', 'score', 'sfx', 'shape', 'style', 'texts', 'voice'].sort());
+    assert.deepEqual(t.fx, [], 'a page without fx.js has no effects');
     assert.equal(t.duration, 8); assert.equal(t.W, 1920); assert.equal(t.H, 1080); assert.equal(t.shape, 'landscape'); assert.equal(t.style, 'keynote');
     assert.deepEqual(t.scenes, [{ id: 'end', at: 0, end: 2, clip: 0 }, { id: 'intro', at: 2, end: 4, clip: 1 }, { id: 'middle', at: 4, end: 8, clip: 2 }]);
     assert.deepEqual(t.clips.map((c) => [c.scene, c.in, c.out, c.speed, c.start, c.len]), [['end', 8, 10, 1, 0, 2], ['intro', 0, 4, 2, 2, 2], ['middle', 5, 7, 0.5, 4, 4]]);
@@ -178,5 +181,61 @@ test('an injected score (made for the page\'s own length) follows the clips; ?re
     assert.equal(r.score.bpm, 90); assert.equal(r.score.drop, 3, 'the edit\'s drop, in video time');
     assert.deepEqual(r.score.sections, [{ at: 0, mood: 'build' }, { at: 6, mood: 'drive' }, { at: 10, mood: 'resolve' }]);
     near(r.x, 500, 'no clips: seek is page time'); assert.deepEqual(r.cuts, [6]);
+  } finally { await browser.close(); }
+});
+
+test('fx.js effects are on the studio timeline: frame moves with the camera, the rest as effects, through the edit', { skip, timeout: 120000 }, async () => {
+  const browser = await puppeteer.launch({ executablePath: findBrowser(), headless: true });
+  try {
+    // the page's own timeline (no edit): every effect where the page schedules it
+    const whole = await open(browser, { url: HYPE, studio: true });
+    const n = await whole.evaluate(() => { const t = trailerkit.studio.tracks(); return { duration: t.duration, camera: t.camera, fx: t.fx }; });
+    const B = 60 / 132, BAR = 4 * B, r6 = (x) => Math.round(x * 1e6) / 1e6;
+    const fxNative = n.camera.filter((c) => c.kind.startsWith('fx.'));
+    assert.deepEqual(fxNative.map((c) => [c.kind, c.at, c.dur]), [
+      ['fx.shake', r6(2 * BAR), 0.6], ['fx.zoom', r6(3 * BAR - 0.25), 0.5], ['fx.whip', r6(5 * BAR - 0.21), 0.42],
+      ['fx.shake', r6(5 * BAR + 2 * B), 0.35], ['fx.whip', r6(7 * BAR - 0.21), 0.42], ['fx.shake', r6(9 * BAR), 0.5],
+    ]);
+    const z = fxNative.find((c) => c.kind === 'fx.zoom');
+    assert.deepEqual([z.zoom, z.x, z.y, z.target], [3.4, 960, 560, null], 'a zoom through carries its depth and point');
+    assert.ok(fxNative.filter((c) => c.kind !== 'fx.zoom').every((c) => c.zoom === null && c.x === null && c.y === null), 'a whip or a shake has no zoom');
+    assert.deepEqual(n.fx.map((e) => [e.kind, e.at, e.dur]), [
+      ['glitch', r6(5 * B), 0.3], ['glitch', r6(3 * BAR + 7 * B), 0.3], ['slices', r6(6 * BAR - 0.25), 0.5],
+      ['glitch', r6(8 * BAR), 0.32], ['leak', r6(9 * BAR + 3 * B), 2.2],
+    ]);
+    assert.ok(n.fx.every((e) => e.target === null));
+    // the camera's own moves are still there, before and after the effects
+    assert.deepEqual(n.camera.filter((c) => !c.kind.startsWith('fx.')).map((c) => c.kind), ['set', 'move', 'move', 'move', 'punch', 'punch', 'move', 'punch', 'move']);
+
+    // an edit: 8–11 first, then 2–6 twice as fast, then 2–3 again (a range used twice); 0–2, 6–8 and 11–20 cut
+    const clips = [{ scene: null, in: 8, out: 11, speed: 1 }, { scene: null, in: 2, out: 6, speed: 2 }, { scene: null, in: 2, out: 3, speed: 1 }];
+    const edit = validateEdit({ clips }, { native: n.duration });
+    const page = await open(browser, { url: HYPE, studio: true, edit });
+    const t = await page.evaluate(() => trailerkit.studio.tracks());
+    assert.equal(t.duration, 6);
+    const lay = layout(edit.clips, n.duration);
+    // every native record, through the edit as lib/edit.mjs maps it: once per showing, its length over the clip's speed
+    const expect = (list) => list.flatMap((e) => unwarp(e.at, edit.clips, n.duration).map((at) => {
+      const c = lay.find((q) => at >= q.start - 1e-9 && at < q.start + q.len + 1e-9 && e.at >= q.in - 1e-9 && e.at <= q.out + 1e-9);
+      return [e.kind, r6(at), r6(e.dur / c.speed)];
+    })).sort((a, b) => a[1] - b[1]);
+    const got = (list) => list.map((e) => [e.kind, e.at, e.dur]);
+    assert.deepEqual(got(t.fx), expect(n.fx));
+    assert.deepEqual(got(t.camera.filter((c) => c.kind.startsWith('fx.'))), expect(fxNative));
+    // by hand: the glitch at 5 beats (2.27 s) shows in the 2× clip and again in the last; slices land at 10.66 → 2.66
+    assert.deepEqual(got(t.fx), [
+      ['glitch', r6(3 * BAR + 7 * B - 8), 0.3], ['slices', r6(6 * BAR - 0.25 - 8), 0.5],
+      ['glitch', r6(3 + (5 * B - 2) / 2), 0.15], ['glitch', r6(5 + 5 * B - 2), 0.3],
+    ]);
+    // the zoom through at 5.20 s is in the 2× clip: at 3 + 3.20 / 2, half as long; the shake at 2 bars likewise; the whip at 8.88 → 0.88
+    assert.deepEqual(got(t.camera.filter((c) => c.kind.startsWith('fx.'))), [
+      ['fx.whip', r6(5 * BAR - 0.21 - 8), 0.42], ['fx.shake', r6(5 * BAR + 2 * B - 8), 0.35],
+      ['fx.shake', r6(3 + (2 * BAR - 2) / 2), 0.3], ['fx.zoom', r6(3 + (3 * BAR - 0.25 - 2) / 2), 0.25],
+    ]);
+    assert.equal(t.camera.find((c) => c.kind === 'fx.zoom').zoom, 3.4);
+
+    // outside the studio the hook does nothing and there is no api.studio
+    const plain = await open(browser, { url: HYPE });
+    assert.deepEqual(await plain.evaluate(() => ({ studio: 'studio' in trailerkit })), { studio: false });
   } finally { await browser.close(); }
 });
