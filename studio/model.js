@@ -33,11 +33,11 @@ export function effectiveClips(edit, native, scenes) {
 export function project(clips, loaded, native) {
   const lay = layout(clips, native), D = lay.length ? lay.at(-1).start + lay.at(-1).len : native;
   const tr = loaded?.tracks;
-  const base = { lay, D, camera: [], sfx: [], cuts: clipCuts(clips, native), lines: [], captions: null, sections: [], drop: null, score: tr?.score || null, texts: tr?.texts || [], media: [] };
+  const base = { lay, D, camera: [], fx: [], sfx: [], cuts: clipCuts(clips, native), lines: [], captions: null, sections: [], drop: null, score: tr?.score || null, texts: tr?.texts || [], media: [] };
   if (!tr) return base;
   const lc = loaded.clips || [];
   if (sameVideo(clips, lc, native)) {
-    return { ...base, camera: tr.camera || [], sfx: tr.sfx || [], cuts: [...new Set([...(tr.cuts || []), ...base.cuts])].sort((a, b) => a - b),
+    return { ...base, camera: tr.camera || [], fx: tr.fx || [], sfx: tr.sfx || [], cuts: [...new Set([...(tr.cuts || []), ...base.cuts])].sort((a, b) => a - b),
       lines: tr.voice?.lines || [], captions: tr.captions || null, sections: tr.score?.sections || [], drop: tr.score?.drop ?? null, media: tr.media || [], direct: true };
   }
   const pt = (T) => unwarp(warp(T, lc, native), clips, native);
@@ -48,9 +48,11 @@ export function project(clips, loaded, native) {
   for (const s of tr.score?.sections || []) for (const r of rng(s.at, s.end)) sections.push({ at: r.a, end: r.b, mood: s.mood });
   sections.sort((a, b) => a.at - b.at);
   const merged = []; for (const s of sections) { const p = merged.at(-1); if (p && p.mood === s.mood && Math.abs(p.end - s.at) < 1e-3) p.end = s.end; else merged.push({ ...s }); }
+  const span = (m) => (m.dur > 1e-3 ? rng(m.at, m.at + m.dur).map((r) => ({ ...m, at: r.a, dur: r.b - r.a })) : pt(m.at).map((t) => ({ ...m, at: t })));
   return {
     ...base,
-    camera: (tr.camera || []).flatMap((m) => (m.dur > 1e-3 ? rng(m.at, m.at + m.dur).map((r) => ({ ...m, at: r.a, dur: r.b - r.a })) : pt(m.at).map((t) => ({ ...m, at: t })))).sort((a, b) => a.at - b.at),
+    camera: (tr.camera || []).flatMap(span).sort((a, b) => a.at - b.at),
+    fx: (tr.fx || []).flatMap(span).sort((a, b) => a.at - b.at),
     sfx: (tr.sfx || []).flatMap((s) => pt(s.at).map((t) => ({ ...s, at: t }))).sort((a, b) => a.at - b.at),
     cuts: [...new Set([...cuts, ...base.cuts].map((t) => +t.toFixed(4)))].sort((a, b) => a - b),
     lines: (tr.voice?.lines || []).flatMap((l) => rng(l.at, l.end).map((r) => ({ text: l.text, at: r.a, end: r.b, words: (l.words || []).flatMap((w) => pt(w.at).filter((t) => t >= r.a - 1e-6 && t <= r.b + 1e-6).map((t) => ({ w: w.w, at: t, end: t + (w.end - w.at) }))) }))).sort((a, b) => a.at - b.at),

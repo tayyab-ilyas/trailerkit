@@ -11,7 +11,7 @@ import { h } from './ui.js';
 const SANS = '-apple-system, BlinkMacSystemFont, "Segoe UI Variable Text", "Segoe UI", Inter, Roboto, sans-serif';
 const MONO = 'ui-monospace, "SF Mono", "Cascadia Mono", "JetBrains Mono", Menlo, Consolas, monospace';
 const RULER = 34, PADL = 16, PADR = 200, SNAP_PX = 8, EDGE_PX = 7;
-const ACCENT = '#ff5a1f', SNAPC = '#ffc6ad', DROPC = '#ffbf5a', VOICEC = '#6fd3a8', CAMC = '#9aa7bd', TEXTC = '#e9e4d8';
+const ACCENT = '#ff5a1f', SNAPC = '#ffc6ad', DROPC = '#ffbf5a', VOICEC = '#6fd3a8', CAMC = '#9aa7bd', TEXTC = '#e9e4d8', FXC = '#ff7ad9';
 
 export const LANES = [
   { id: 'scenes', name: 'Scenes', icon: 'scenes', base: 82, min: 54 },
@@ -312,7 +312,7 @@ export class Timeline {
       if (x1 - x0 < 3) { ctx.fillStyle = rgba(CAMC, hov ? 1 : 0.7); diamond(ctx, x0, cy, hov ? 4.5 : 3.2); continue; }
       ctx.fillStyle = rgba(CAMC, hov ? 0.24 : 0.14); ctx.strokeStyle = rgba(CAMC, hov ? 0.7 : 0.38); ctx.lineWidth = 1;
       ctx.beginPath(); ctx.roundRect(x0 + 0.5, cy - bh / 2 + 0.5, Math.max(2, x1 - x0 - 1), bh - 1, 4); ctx.fill(); ctx.stroke();
-      if (x1 - x0 > 50) { ctx.font = `500 10px ${SANS}`; ctx.fillStyle = '#c3cad6'; this.text(ctx, `${m.kind} ${(+m.zoom).toFixed(2)}×`, x0 + 7, cy + 0.5, x1 - x0 - 12); }
+      if (x1 - x0 > 50) { ctx.font = `500 10px ${SANS}`; ctx.fillStyle = '#c3cad6'; this.text(ctx, camLabel(m), x0 + 7, cy + 0.5, x1 - x0 - 12); }
     }
     if (!v.camera.length) this.emptyLane(ctx, cl, 'No camera moves');
     // ---------- text: the storyboard's captions per clip; the spoken captions as a strip
@@ -338,6 +338,22 @@ export class Timeline {
       ctx.fillStyle = 'rgba(255,255,255,.2)'; ctx.fillRect(x, el.y + 5, 1, el.h - 10);
       ctx.fillStyle = 'rgba(255,255,255,.5)'; tri(ctx, x + 0.5, el.y + 4, 2.6, 1); tri(ctx, x + 0.5, el.y + el.h - 4, 2.6, -1);
     }
+    // fx.js effects: a capsule over the effect's length in the lane's top band (sfx diamonds sit
+    // on the centre line, cuts run the full height), its name inside once zoomed in
+    const fh = clamp(Math.round(el.h * 0.26), 5, 9), fy = el.y + 3;
+    let fxEnd = -99;
+    for (const f of v.fx || []) {
+      const x0 = this.X(f.at), x1 = Math.max(x0 + 3, this.X(f.at + f.dur)); if (x1 < -4 || x0 > W + 4) continue;
+      const hov = this.hover?.kind === 'fx' && this.hover.item === f;
+      ctx.fillStyle = rgba(FXC, hov ? 0.42 : 0.22); ctx.strokeStyle = rgba(FXC, hov ? 0.95 : 0.6); ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.roundRect(x0 + 0.5, fy + 0.5, x1 - x0 - 1, fh - 1, 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = rgba(FXC, hov ? 1 : 0.85); ctx.fillRect(Math.round(x0), fy - 1, 1.5, fh + 2);
+      if (this.pps >= 90 && fh >= 8 && x0 > fxEnd) {
+        ctx.font = `600 8.5px ${SANS}`; ctx.textBaseline = 'middle'; const w = ctx.measureText(f.kind).width;
+        const inside = x1 - x0 > w + 8, lx = inside ? x0 + 4 : x1 + 3;
+        ctx.fillStyle = inside ? '#ffe3f6' : rgba(FXC, 0.85); ctx.fillText(f.kind, lx, fy + fh / 2 + 0.5); fxEnd = lx + w + 4;
+      }
+    }
     let lastX = -99, lastType = null;
     const labels = this.pps >= 160;
     for (const s of v.sfx) {
@@ -352,7 +368,7 @@ export class Timeline {
       if (hov) ctx.restore();
       if (labels) { ctx.font = `500 9px ${SANS}`; ctx.fillStyle = rgba(col, 0.75); ctx.fillText(s.type, x + 6, ey + 9); }
     }
-    if (!v.sfx.length && !v.cuts.length) this.emptyLane(ctx, el, 'No effects');
+    if (!v.sfx.length && !v.cuts.length && !v.fx?.length) this.emptyLane(ctx, el, 'No effects');
     // ---------- voice
     const vl = this.lane('voice'), vy0 = vl.y + 4, vh = vl.h - 8, vpk = this.hooks.peaks('voice');
     const clips = d?.clips || this.hooks.clips(), native = v.native ?? this.view?.native;
@@ -583,13 +599,18 @@ export class Timeline {
     const v = this.current(), l = this.laneAt(y); if (!v || !l) return null;
     const T = this.T(x), tol = 6 / this.pps;
     if (l.id === 'effects') {
+      const fxAt = () => (v.fx || []).find((q) => T >= q.at - tol && T <= q.at + Math.max(q.dur, tol));
+      const fxHit = (f) => ({ kind: 'fx', item: f, at: f.at, tip: `Effect · ${fxName(f.kind)}`, tipSub: `${timecode(f.at)}${f.dur > 0.01 ? ` · ${f.dur.toFixed(2)}s` : ''}${f.target ? ' · ' + f.target : ''}` });
+      // the top band is the effects' (drawn there); below it, sound effects and cuts come first
+      if (y < l.y + 6 + clamp(Math.round(l.h * 0.26), 5, 9)) { const f = fxAt(); if (f) return fxHit(f); }
       let best = null, bd = 7;
       for (const s of v.sfx) { const dx = Math.abs(this.X(s.at) - x); if (dx < bd) { bd = dx; best = s; } }
       if (best) return { kind: 'sfx', item: best, at: best.at, tip: soundName(best.type), tipSub: `${timecode(best.at)}${best.dur ? ` · ${(+best.dur).toFixed(2)}s` : ''}` };
       const cut = v.cuts.find((t) => Math.abs(this.X(t) - x) < 4);
       if (cut != null) return { kind: 'cut', at: cut, tip: 'Hard cut', tipSub: timecode(cut) };
+      const f = fxAt(); if (f) return fxHit(f);
     }
-    if (l.id === 'camera') { const m = v.camera.find((q) => T >= q.at - tol && T <= q.at + Math.max(q.dur, tol)); if (m) return { kind: 'camera', item: m, at: m.at, tip: `Camera ${m.kind} · ${(+m.zoom).toFixed(2)}×`, tipSub: `${timecode(m.at)}${m.dur > 0.01 ? ` · ${m.dur.toFixed(2)}s` : ''}${m.target ? ' · ' + m.target : ''}` }; }
+    if (l.id === 'camera') { const m = v.camera.find((q) => T >= q.at - tol && T <= q.at + Math.max(q.dur, tol)); if (m) return { kind: 'camera', item: m, at: m.at, tip: `Camera ${camLabel(m, ' · ')}`, tipSub: `${timecode(m.at)}${m.dur > 0.01 ? ` · ${m.dur.toFixed(2)}s` : ''}${m.target ? ' · ' + m.target : ''}` }; }
     if (l.id === 'voice') { const ln = v.lines.find((q) => T >= q.at && T <= q.end); if (ln) { const w = (ln.words || []).find((q) => T >= q.at && T <= q.end); return { kind: 'line', item: ln, at: ln.at, tip: w ? `“${w.w}”` : ln.text.length > 64 ? ln.text.slice(0, 62) + '…' : ln.text, tipSub: `${timecode(ln.at)} → ${timecode(ln.end)}` }; } }
     if (l.id === 'music') {
       if (v.drop != null && Math.abs(this.X(v.drop) - x) < 7) return { kind: 'drop', at: v.drop, tip: 'The drop', tipSub: timecode(v.drop) };
@@ -826,4 +847,7 @@ function diamond(ctx, x, y, r) { ctx.beginPath(); ctx.moveTo(x, y - r); ctx.line
 function tri(ctx, x, y, r, dir) { ctx.beginPath(); ctx.moveTo(x - r, y); ctx.lineTo(x + r, y); ctx.lineTo(x, y + r * dir); ctx.closePath(); ctx.fill(); }
 const delta = (d) => `${d >= 0 ? '+' : '−'}${Math.abs(d).toFixed(2)}s`;
 const cap = (s) => (s ? s[0].toUpperCase() + s.slice(1) : s);
+// a camera move's label: its kind and zoom (fx.whip and fx.shake have no zoom)
+const camLabel = (m, sep = ' ') => (m.zoom == null ? m.kind : `${m.kind}${sep}${(+m.zoom).toFixed(2)}×`);
+const fxName = (k) => ({ glitch: 'Glitch', slices: 'Slices', expose: 'Overexposure', invert: 'Invert flash', leak: 'Light leak', stairs: 'Staircase wipe', burst: 'Speedline burst', dots: 'Halftone wipe', orbit: 'Light ring', tilt: 'Tilt', swing: 'Swing in', tiles: 'Character tiles', typeline: 'Typed headline', pill: 'Pill', lens: 'Lens focus' }[k] || cap(k));
 const soundName = (t) => ({ key: 'Key press', click: 'Click', pop: 'Pop', whoosh: 'Whoosh', swell: 'Swell', marker: 'Marker', shutter: 'Shutter', chime: 'Chime', rise: 'Rise', fall: 'Fall', fly: 'Fly-by', fold: 'Fold' }[t] || cap(t));
