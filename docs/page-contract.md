@@ -62,4 +62,17 @@ How the renderer mixes:
 
 Previews in the browser play the same choice (`?music=none`, `?src=song.mp3&start=12&gain=.8`), but the track's level there is only approximate.
 
+## The studio's edit
+
+`trailerkit studio` edits a video without rewriting its page: its changes live in `edit.json` next to the page (the format is in [studio/CONTRACT.md](../studio/CONTRACT.md)). The renderer and the studio set it as `window.TRAILERKIT_EDIT` before the page's scripts run, and a page made with `Trailerkit.create()` applies it:
+
+- **clips** (ranges of the page's own timeline, in order, each at a speed): `DURATION`, the stage's `data-duration` and the audio stems take the edited length; `seek(T)` shows the page at the page time the clip under `T` plays; sound effects play once per showing of their time (none if it was cut) at their own length; the score's sections and drop follow the clips; `cuts()` adds the cuts between clips; `scenes()` reports each clip's scene in video time.
+- **text**: new words for the page's text elements, put in before `build()`, so split and typed text uses them.
+- **style**: replaces the page's style.
+- **mute**: `stems.sfx()` / `stems.music()` return `null`, and the preview leaves them (and the voice) out.
+
+The page's own code is unchanged by an edit: `reel.DURATION` and every time the page schedules stay in page time. Without an edit nothing changes.
+
+With `?studio=1` the page shows no controls, does not autoplay and takes no keys, and `window.trailerkit.studio` describes it for the studio's timeline: `tracks()` (scenes, clips, camera moves, sound effects, cuts, score, voice, captions, video clips and editable texts, in video time), `native` (the page's own duration and scenes), `warp(T)` / `unwarp(p)` between video and page time, `seekNative(p)` and in-page `play(from)` / `pause()` / `playing()`.
+
 See [examples/margin-notes/index.html](../examples/margin-notes/index.html) for a full page (GSAP timeline, Web Audio score and effects).
