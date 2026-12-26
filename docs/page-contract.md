@@ -32,12 +32,6 @@ Names: `--out` (default `out/video.mp4`) names the 16:9 cut; other shapes get a 
 
 A page made with `Trailerkit.create()` is also a HyperFrames composition: the `.tk-stage` element carries `data-composition-id`, `data-start`, `data-duration`, `data-width` and `data-height`, and the paused master timeline is registered as `window.__timelines[<composition id>]`. Inside HyperFrames the page does not play itself, and seeking that timeline draws the whole frame. See [hyperframes.md](hyperframes.md).
 
-## The studio's edit
-
-`trailerkit studio` keeps its cuts in `edit.json` next to the page (the clips that play, in order and at what speed, new texts, a style, a score and mutes; see [studio/CONTRACT.md](../studio/CONTRACT.md)). `render`, `snap` and `beats` apply it: before the page's scripts run, the renderer sets `window.TRAILERKIT_EDIT` (and `window.__trailerkitScore` when the edit names a score preset or score fields, made for the page's own length: the runtime places it through the clips, and applies the edit's `score.drop`, which is in edited seconds), and the page reports the edited `DURATION` and `scenes()`. When the edit's style or score needs a pack's files (`trailerkit/packs/`, else the installed packs) and the page doesn't load them, the renderer adds them right after the page's `trailerkit.js` tag, as the studio does: the stylesheet as a `<link>`, the scripts inline. The voice (`voice.wav`) is cut to the clips with `atrim` and retimed with `atempo` (pitch kept), and the subtitles follow it; a line in a cut range is left out. `--no-edit` (MCP: `edit: false`) ignores the file, `--edit <file>` uses another. A page whose `DURATION` doesn't come back as the clips' length has a runtime from before the studio, and the render stops rather than mix a voice that no longer matches. `export --hyperframes` refuses while there is an edit, unless `--no-edit`.
-
-With `TRAILERKIT_PROGRESS=1`, `render` prints `progress <frame> <frames>` lines (one per 1 % or more) in place of its frame counter, and `done <file>` for each file it wrote.
-
 ## Music and effects
 
 The soundtrack comes in two stems so that music can be swapped without losing the effects, which are timed to the animation.
@@ -80,5 +74,9 @@ Previews in the browser play the same choice (`?music=none`, `?src=song.mp3&star
 The page's own code is unchanged by an edit: `reel.DURATION` and every time the page schedules stay in page time. Without an edit nothing changes.
 
 With `?studio=1` the page shows no controls, does not autoplay and takes no keys, and `window.trailerkit.studio` describes it for the studio's timeline: `tracks()` (scenes, clips, camera moves, sound effects, cuts, score, voice, captions, video clips and editable texts, in video time), `native` (the page's own duration and scenes), `warp(T)` / `unwarp(p)` between video and page time, `seekNative(p)` and in-page `play(from)` / `pause()` / `playing()`.
+
+In `render`, `snap` and `beats`: before the page's scripts run, the renderer sets `TRAILERKIT_EDIT` and, when the edit names a score preset or score fields, `window.__trailerkitScore`, made for the page's own length (the runtime places it through the clips and applies the edit's `score.drop`, which is in edited seconds). When the edit's style or score needs a pack's files (`trailerkit/packs/`, else the installed packs) and the page doesn't load them, the renderer adds them right after the page's `trailerkit.js` tag, as the studio does. The voice (`voice.wav`) is cut to the clips with `atrim` and retimed with `atempo` (pitch kept), and the subtitles follow it; a line in a cut range is left out. `--no-edit` (MCP: `edit: false`) ignores the file, `--edit <file>` uses another. A page whose `DURATION` doesn't come back as the clips' length has a runtime from before the studio, and the render stops rather than mix a voice that no longer matches. `export --hyperframes` refuses while there is an edit, unless `--no-edit`.
+
+With `TRAILERKIT_PROGRESS=1`, `render` prints `progress <frame> <frames>` lines (one per 1 % or more) in place of its frame counter, and `done <file>` for each file it wrote.
 
 See [examples/margin-notes/index.html](../examples/margin-notes/index.html) for a full page (GSAP timeline, Web Audio score and effects).
