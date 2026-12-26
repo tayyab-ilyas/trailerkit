@@ -15,6 +15,7 @@ import { readMotion, writeMotion, describeMotion } from '../lib/motion.mjs';
 import { doctor, describeDoctor } from '../lib/doctor.mjs';
 import { sizesFrom, withSuffix } from '../lib/formats.mjs';
 import { addPack, removePack, listPacks, describePacks, findPreset, scoreFromPreset, packsDir } from '../lib/packs.mjs';
+import { readEdit, describeEdit } from '../lib/applyedit.mjs';
 
 const HELP = `trailerkit: launch videos from your codebase
 
@@ -32,7 +33,7 @@ Usage:
                     [--music generate|none|<file>] [--music-ref <song>] [--music-start S] [--music-gain X] [--no-sfx]
                     [--motion-blur N] [--shutter 0.5] [--voice <voice.wav>|none] [--voice-gain X]
                     [--captions|--no-captions] [--beat <id> [--storyboard storyboard.json]]
-                    [--vertical | --size WxH | --formats 16:9,9:16]
+                    [--vertical | --size WxH | --formats 16:9,9:16] [--edit <edit.json> | --no-edit]
       --beat pricing renders just that beat, with its slice of the soundtrack, to <out>-pricing.mp4
       (out/video-pricing.mp4), for a quick look at one scene before the full render.
       --vertical renders the same page at 1080x1920 for TikTok, Reels and Shorts, to <out>-vertical.mp4.
@@ -40,6 +41,10 @@ Usage:
       The page lays itself out for the frame (reel.portrait); one that pins its width and height can't.
       --motion-blur 6 blends 6 sub-frames into each frame, like a camera's motion blur on fast
       moves (2-16; renders take about N times as long). --shutter is how much of a frame it spans.
+      An edit.json next to the page (the studio's cuts, speeds, texts, style, score and mutes) is
+      applied, the voice and subtitles following the clips; --no-edit ignores it, --edit <file>
+      uses another. snap and beats apply it too. TRAILERKIT_PROGRESS=1 prints "progress <frame>
+      <frames>" and "done <file>" lines for scripts.
   trailerkit music  <song> [--duration S] [--start S] [--style STYLE] [--genre GENRE] [--bpm N] [--json]
       Reads a song's tempo, beat grid, key, scale, energy and drops, and prints a score that follows
       them for a video --duration seconds long, the storyboard music block and the beats to cut on.
@@ -60,7 +65,8 @@ Usage:
                     [--captions|--no-captions]
       Writes the page as a HyperFrames project: index.html, the runtime and the page's files, and
       the soundtrack mixed to WAV as <audio> clips. Open it with npx hyperframes preview or render
-      it with npx hyperframes render. See docs/hyperframes.md.
+      it with npx hyperframes render. See docs/hyperframes.md. A page with a studio edit.json
+      exports only with --no-edit (ask your agent to bake the edit into the page first).
   trailerkit motion <spec.md|inspect.json|rows.json|capture-dir> [--out trailerkit/motion.js] [--name NAME]
       Turns an animation captured from the product (reanimate's spec.md or inspect.json) into
       timeline rows: window.TRAILERKIT_MOTION.<name>, for reel.motion(rows, at) in the page.
@@ -136,6 +142,8 @@ try {
       bpm: { type: 'string' },
       json: { type: 'boolean' },
       'no-sfx': { type: 'boolean' },
+      edit: { type: 'string' },
+      'no-edit': { type: 'boolean' },
       captions: { type: 'boolean' },
       'no-captions': { type: 'boolean' },
       storyboard: { type: 'string' },
@@ -197,6 +205,20 @@ function captionsOption() {
   return values.captions ? true : values['no-captions'] ? false : undefined;
 }
 
+// --edit <file> / --no-edit: the studio's edit to apply (default: edit.json next to the page)
+function editOption() {
+  if (values.edit && values['no-edit']) throw new Error('--edit and --no-edit: pick one');
+  return values['no-edit'] ? false : values.edit;
+}
+// the edit as read once for the whole command, after saying what it does
+function announceEdit() {
+  const E = readEdit(pagePath, editOption());
+  if (E) console.log(describeEdit(E));
+  return E ?? false;
+}
+// TRAILERKIT_PROGRESS=1: machine-readable lines on stdout for the studio's server, in place of the frame counter
+const PROGRESS = process.env.TRAILERKIT_PROGRESS === '1';
+
 try {
   if (cmd === 'mcp' && !values.help) {
     const { serve } = await import('../lib/mcp.mjs');
@@ -252,7 +274,8 @@ try {
     console.log(HELP);
     process.exit(values.help ? 0 : 1);
   } else if (cmd === 'beats') {
-    const res = await listBeats(pagePath, { storyboard: values.storyboard });
+    const edit = /\.json$/i.test(pagePath) ? false : announceEdit();
+    const res = await listBeats(pagePath, { storyboard: values.storyboard, edit });
     if (values.json) console.log(JSON.stringify({ beats: res.beats, notes: res.notes, storyboard: res.storyboard ?? null }, null, 2));
     else {
       console.log(describeBeats(res.beats, res.notes));
@@ -309,7 +332,7 @@ try {
     if (!values.hyperframes) throw new Error('export needs --hyperframes <dir>: the folder to write the HyperFrames project to');
     for (const k of ['sync', 'motion-blur', 'shutter', 'frames']) if (values[k] != null) throw new Error(`--${k} doesn't carry over to HyperFrames (see docs/hyperframes.md)`);
     for (const k of ['vertical', 'size', 'formats']) if (values[k] != null) throw new Error(`--${k}: export writes the page at its own size (see docs/hyperframes.md)`);
-    const res = await exportHyperFrames(pagePath, { dir: values.hyperframes, ...soundOptions(), captions: captionsOption() });
+    const res = await exportHyperFrames(pagePath, { dir: values.hyperframes, ...soundOptions(), captions: captionsOption(), edit: editOption() });
     const what = res.music === 'track' ? 'your track' : res.music === 'generate' ? 'generated music' : 'no music';
     console.log(`wrote a HyperFrames project to ${res.dir} (${res.width}×${res.height}, ${res.duration} s, ${what}):`);
     for (const f of res.files) console.log(`  ${f}`);
@@ -321,6 +344,7 @@ try {
     const fps = Number(values.fps);
     const ref = values['music-ref'];
     const sizes = sizesFrom(values) ?? [null];
+    const edit = announceEdit();
     for (const size of sizes) {
       if (sizes.length > 1) console.log(`${size.width}×${size.height}:`);
       const { music, musicRef, sfx, voice } = soundOptions();
@@ -340,8 +364,10 @@ try {
         captions: captionsOption(),
         beat: values.beat,
         storyboard: values.storyboard,
+        edit,
         onProgress: (f, n) => {
-          if (f % fps === 0 || f === n) process.stdout.write(`\rframe ${f}/${n}`);
+          if (PROGRESS) { if (f % Math.max(1, Math.ceil(n / 100)) === 0 || f === n) process.stdout.write(`progress ${f} ${n}\n`); }
+          else if (f % fps === 0 || f === n) process.stdout.write(`\rframe ${f}/${n}`);
         },
       });
       const what = res.music === 'track' ? `your track (${res.track})` : res.music === 'generate' ? (res.ref ? `generated music shaped on ${ref} (${res.ref.score.bpm} bpm, ${res.ref.score.key} ${res.ref.score.scale}, ${res.ref.score.genre})` : 'generated music') : 'no music';
@@ -358,7 +384,9 @@ try {
       if (res.captions) console.log(`captions: ${res.captions.chunks} burned in (${res.captions.size} px, ${res.captions.position}${res.captions.portrait ? ', vertical' : ''})`);
       if (res.captionNote) console.log(`captions: ${res.captionNote}`);
       if (res.beatSync) console.log(describeSync(res.beatSync));
+      for (const n of res.edit?.notes ?? []) console.log(`edit: ${n}`);
       if (res.music === 'track' && size === sizes.at(-1)) console.log(`\nNote: ${RIGHTS_NOTICE}`);
+      if (PROGRESS) console.log(`done ${resolve(res.out)}`);
     }
   } else if (cmd === 'snap') {
     let times = rest;
@@ -368,8 +396,10 @@ try {
       times = [...sb.times, ...rest.map(Number)];
     }
     if (!times.length && !values.beat) throw new Error('snap needs times in seconds (snap page.html 1 5 12), --storyboard storyboard.json or --beat <id>');
+    const edit = announceEdit();
+    if (edit && edit.edit.clips.length && values.storyboard && !values.beat) console.log('edit: the storyboard\'s times are the page\'s own; the edit\'s clips move them (snap --beat <id>, or --no-edit for the page as it is)');
     for (const size of sizesFrom(values) ?? [null]) {
-      const { sheet, errors, voiceNotes, stills, beat, beatNotes, width, height } = await snap(pagePath, times, { outDir: values['out-dir'], captions: captionsOption(), beat: values.beat, storyboard: values.beat ? values.storyboard : undefined, size: size ?? undefined });
+      const { sheet, errors, voiceNotes, stills, beat, beatNotes, width, height } = await snap(pagePath, times, { outDir: values['out-dir'], captions: captionsOption(), beat: values.beat, storyboard: values.beat ? values.storyboard : undefined, size: size ?? undefined, edit });
       for (const e of [...new Set(errors)]) console.log(`page error: ${e}`);
       for (const n of voiceNotes) console.log(`voice: ${n}`);
       if (beat) {

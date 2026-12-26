@@ -397,3 +397,31 @@ reel.start(() => { reel.tl.to('#d', { x: 300, duration: 1 }, 0); reel.sfx('click
   assert.equal(wav.toString('ascii', 0, 4), 'RIFF');
   assert.ok(Math.abs(wav.length - 44 - 1.5 * 48000 * 4) < 4800, `soundtrack is ${wav.length} bytes`);
 });
+
+test('render and snap apply the studio\'s edit.json unless edit is false; an export refuses it', { skip: (!hasBrowser && 'no Chrome/Edge/Chromium/Brave') || (!hasFfmpeg && 'no ffmpeg binary (installed with --ignore-scripts?)'), timeout: 120000 }, async () => {
+  const { cpSync, mkdirSync } = await import('node:fs');
+  const dir = join(tmp, 'studio-edit');
+  mkdirSync(dir);
+  cpSync(join(ROOT, 'tests', 'fixtures', 'studio'), dir, { recursive: true });
+  writeFileSync(join(dir, 'edit.json'), JSON.stringify({ clips: [{ in: 2, out: 3 }, { in: 0, out: 1, speed: 2 }] }));
+  const page = join(dir, 'page.html');
+  (await import('node:child_process')).spawnSync(ffmpeg, ['-y', '-loglevel', 'error', '-f', 'lavfi', '-i', 'sine=f=220:d=3:sample_rate=48000', join(dir, 'voice.wav')]);
+  const snapped = await client.callTool({ name: 'snap', arguments: { page, times: [0.5] } });
+  assert.ok(!snapped.isError, textOf(snapped));
+  assert.match(textOf(snapped), /The studio's edit .* is applied: 2 clips \(1\.50 s\)\. Pass edit: false/);
+  const plain = await client.callTool({ name: 'snap', arguments: { page, times: [0.5], edit: false } });
+  assert.doesNotMatch(textOf(plain), /studio's edit/);
+  const hf = await client.callTool({ name: 'render', arguments: { page, hyperframes: 'hf-edit' } });
+  assert.ok(hf.isError && /isn't baked into the page.*edit: false/.test(textOf(hf)), textOf(hf));
+  const started = textOf(await client.callTool({ name: 'render', arguments: { page, out: join(dir, 'out', 'e.mp4'), fps: 12 } }));
+  assert.match(started, /render-\d+/, started);
+  const id = started.match(/render-\d+/)[0];
+  let status;
+  for (let i = 0; i < 4; i++) {
+    status = await client.callTool({ name: 'render_status', arguments: { job_id: id, wait_seconds: 30 } });
+    if (!/is (starting|running)/.test(textOf(status))) break;
+  }
+  assert.ok(!status.isError, textOf(status));
+  assert.match(textOf(status), /1\.5 s/);
+  assert.match(textOf(status), /The studio's edit was applied \(2 clips \(1\.50 s\)\)/);
+});

@@ -1,0 +1,3 @@
+{ "name": "demo-score", "version": "1.0.0", "kind": "score", "title": "Demo score", "license": "MIT",
+  "presets": [{ "file": "presets/orbit.json", "band": "band.js" }],
+  "files": ["presets/orbit.json", "band.js"] }
