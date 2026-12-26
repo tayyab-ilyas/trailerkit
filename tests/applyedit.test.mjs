@@ -155,7 +155,11 @@ test('editNeeds finds a pack style and a score preset\'s band in the project\'s 
   assert.deepEqual(n.assets.map((a) => [a.kind, a.suffix]), [['js', 'packs/demo-score/band.js'], ['css', 'packs/demo-look/demo.css'], ['js', 'packs/demo-look/demo.js']]);
   assert.match(n.assets[0].code, /defineBand\('orbit-band'/);
   const s = n.scoreFor(8).score;
-  assert.equal(s.genre, 'orbit-band'); assert.equal(s.bpm, 120); assert.equal(s.drop, 1, 'the edit\'s drop wins');
+  assert.equal(s.genre, 'orbit-band'); assert.equal(s.bpm, 180);
+  assert.equal(s.drop, 4, 'the preset\'s own drop, for the page\'s length: the edit\'s drop (edited seconds) is the runtime\'s to apply');
+  assert.deepEqual(editNeeds(page, validateEdit({ score: { genre: 'lofi', drop: 2 } })).score, { genre: 'lofi' }, 'a built-in score is a genre; no drop in the score');
+  writeFileSync(join(dir, 'own.html'), '<script src="stub.js"></script><script src="packs/demo-look/demo.js"></script>');
+  assert.deepEqual(editNeeds(join(dir, 'own.html'), validateEdit({ style: 'demo-look' })).assets.map((a) => a.suffix), ['packs/demo-look/demo.css'], 'what the page loads itself is left out');
   assert.equal(editNeeds(page, validateEdit({ style: 'keynote' })).assets.length, 0, 'built-in styles need nothing');
   assert.match(editNeeds(page, validateEdit({ style: 'nowhere' })).notes[0], /not a built-in style or in an installed pack/);
   assert.throws(() => editNeeds(page, validateEdit({ score: { preset: 'nope' } })), /score preset "nope" is not installed/);
@@ -183,6 +187,7 @@ test('the edit, its score and its pack files reach the page before create()', { 
         edit: window.TRAILERKIT_EDIT ?? null, created: window.__created,
         css: getComputedStyle(document.documentElement).getPropertyValue('--demo-look').trim(),
         injected: [...document.querySelectorAll('[data-trailerkit-edit]')].length,
+        order: [...document.querySelectorAll('script[src],[data-trailerkit-edit]')].slice(0, 4).map((n) => n.dataset.trailerkitEdit ?? n.getAttribute('src')),
       }))) };
     } finally { await browser.close(); }
   };
@@ -193,7 +198,9 @@ test('the edit, its score and its pack files reach the page before create()', { 
   assert.ok(r.created.styleDefined, 'the pack style registered before create()');
   assert.deepEqual(r.created.bands, ['orbit-band'], 'the preset\'s band too');
   assert.equal(r.created.score.genre, 'orbit-band');
-  assert.equal(r.created.score.bpm, 120);
+  assert.equal(r.created.score.bpm, 180);
+  close(r.created.score.drop, 1.333, 1e-3); // made for the page's own 3 s (2.5 s would have no room for a drop)
+  assert.deepEqual(r.order, ['stub.js', 'packs/demo-score/band.js', 'packs/demo-look/demo.css', 'packs/demo-look/demo.js'], 'right after the runtime\'s tag');
   assert.equal(r.css, 'loaded', 'the style sheet applies');
   assert.equal(r.injected, 3);
   // a page that loads the style itself doesn't get it twice

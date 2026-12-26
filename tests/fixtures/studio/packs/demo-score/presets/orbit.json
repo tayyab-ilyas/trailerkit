@@ -1,2 +1,2 @@
-{ "name": "orbit", "title": "Orbit", "summary": "a test preset", "genre": "orbit-band", "bpm": 120, "key": "A", "scale": "minor",
-  "arc": [{ "bar": 0, "mood": "drive" }] }
+{ "name": "orbit", "title": "Orbit", "summary": "a test preset", "genre": "orbit-band", "bpm": 180, "key": "A", "scale": "minor",
+  "arc": [{ "bar": 0, "mood": "drive" }], "drop": { "fraction": 0.5 } }
