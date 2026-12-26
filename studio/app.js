@@ -227,7 +227,7 @@ async function loadAudio(cur, token) {
 async function fetchThumbs() {
   try {
     const r = await api.thumbs();
-    if (r.hash !== thumbHash) { thumbHash = r.hash; }
+    if (r.hash !== thumbHash) { thumbHash = r.hash; thumbMap = new Map(); } // a new look: new frames
     for (const u of r.urls || []) thumbMap.set(u.t, u.url);
     syncThumbs();
   } catch (e) { /* no browser for thumbnails (503): placeholder frames */ }
@@ -452,7 +452,7 @@ async function boot() {
     render: (r) => r?.id && upsertRender(r),
     thumbs: (d) => {
       if (!d || d.t == null) { if (d?.done) fetchThumbs(); return; }
-      if (d.hash && d.hash !== thumbHash) thumbHash = d.hash;
+      if (d.hash && d.hash !== thumbHash) { thumbHash = d.hash; thumbMap = new Map(); }
       thumbMap.set(d.t, d.url); clearTimeout(events.tt); events.tt = setTimeout(syncThumbs, 60);
     },
     request: (d) => {
