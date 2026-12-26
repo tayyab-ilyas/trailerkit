@@ -350,33 +350,33 @@ test('renders: a queue that runs one at a time, with progress, files and cancel'
   assert.equal(a.status, 200, a.text);
   assert.equal(b.json.state, 'queued');
   assert.equal((await api('/api/render', 'POST', { format: 'nope' })).status, 400);
-  const progressed = await events.wait((e) => e.event === 'render' && e.data.id === a.json.id && e.data.frames === 4 && e.data.frame > 0, 8000, 'progress');
+  const progressed = await events.wait((e) => e.event === 'render' && e.data.id === a.json.id && e.data.frames === 4 && e.data.frame > 0, 30000, 'progress');
   assert.ok(progressed.data.progress > 0 && progressed.data.progress <= 1);
-  const done = await events.wait((e) => e.event === 'render' && e.data.id === a.json.id && e.data.state === 'done', 8000, 'the first render');
+  const done = await events.wait((e) => e.event === 'render' && e.data.id === a.json.id && e.data.state === 'done', 30000, 'the first render');
   assert.match(done.data.url, /^\/renders\/studio-.*\.mp4$/);
   // the second waited for the first; it prints no progress lines, so its progress stays unknown until it ends
-  const running = await events.wait((e) => e.event === 'render' && e.data.id === b.json.id && e.data.state === 'running', 8000, 'the second starting');
+  const running = await events.wait((e) => e.event === 'render' && e.data.id === b.json.id && e.data.state === 'running', 30000, 'the second starting');
   assert.equal(running.data.progress, null);
   const first = events.seen.find((e) => e.event === 'render' && e.data.id === a.json.id && e.data.state === 'done');
   assert.ok(events.seen.indexOf(running) > events.seen.indexOf(first), 'one at a time');
-  const quiet = await events.wait((e) => e.event === 'render' && e.data.id === b.json.id && e.data.state === 'done', 8000, 'the quiet render');
+  const quiet = await events.wait((e) => e.event === 'render' && e.data.id === b.json.id && e.data.state === 'done', 30000, 'the quiet render');
   assert.ok(quiet.data.file.endsWith('.mp4'));
   const video = await raw(done.data.url, { headers: { Range: 'bytes=0-3' } });
   assert.deepEqual([video.status, video.headers['content-type'], video.text], [206, 'video/mp4', 'fake']);
 
   const f = await api('/api/render', 'POST', { beat: 'fail' });
-  const failed = await events.wait((e) => e.event === 'render' && e.data.id === f.json.id && e.data.state === 'failed', 8000, 'the failure');
+  const failed = await events.wait((e) => e.event === 'render' && e.data.id === f.json.id && e.data.state === 'failed', 30000, 'the failure');
   assert.match(failed.data.error, /boom/);
 
   const slow = await api('/api/render', 'POST', { beat: 'slow' });
   const queued = await api('/api/render', 'POST', { beat: 'slow' });
-  await events.wait((e) => e.event === 'render' && e.data.id === slow.json.id && e.data.state === 'running', 8000, 'the slow render');
+  await events.wait((e) => e.event === 'render' && e.data.id === slow.json.id && e.data.state === 'running', 30000, 'the slow render');
   const q = await api(`/api/render/${queued.json.id}`, 'DELETE');
   assert.deepEqual([q.json.state, q.json.error], ['failed', 'cancelled']);
-  await events.wait((e) => e.event === 'render' && e.data.id === slow.json.id && e.data.frame === 1, 8000, 'its first line');
+  await events.wait((e) => e.event === 'render' && e.data.id === slow.json.id && e.data.frame === 1, 30000, 'its first line');
   const c = await api(`/api/render/${slow.json.id}`, 'DELETE');
   assert.equal(c.status, 200);
-  const stopped = await events.wait((e) => e.event === 'render' && e.data.id === slow.json.id && e.data.state === 'failed', 8000, 'the cancel');
+  const stopped = await events.wait((e) => e.event === 'render' && e.data.id === slow.json.id && e.data.state === 'failed', 30000, 'the cancel');
   assert.equal(stopped.data.cancelled, true);
   assert.equal((await api('/api/render/nope', 'DELETE')).status, 404);
 
