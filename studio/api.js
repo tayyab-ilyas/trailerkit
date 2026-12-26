@@ -1,0 +1,57 @@
+// The server's API (CONTRACT.md §4). Every call throws an ApiError with the server's message.
+export class ApiError extends Error {
+  constructor(message, status, body) { super(message); this.status = status; this.body = body; }
+}
+
+async function call(method, path, body, { timeout = 15000 } = {}) {
+  const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), timeout);
+  let res;
+  try {
+    const send = method === 'POST' || method === 'PUT';
+    res = await fetch(path, { method, headers: send ? { 'content-type': 'application/json' } : {}, body: send ? JSON.stringify(body ?? {}) : undefined, signal: ctl.signal, cache: 'no-store' });
+  } catch (e) {
+    throw new ApiError(e.name === 'AbortError' ? 'the studio server did not answer in time' : 'cannot reach the studio server', 0, null);
+  } finally { clearTimeout(timer); }
+  let data = null;
+  const text = await res.text();
+  try { data = text ? JSON.parse(text) : null; } catch { data = { error: text.slice(0, 300) }; }
+  if (!res.ok) throw new ApiError(data?.error || `${method} ${path}: ${res.status}`, res.status, data);
+  return data;
+}
+
+export const api = {
+  project: () => call('GET', '/api/project'),
+  native: (native) => call('POST', '/api/native', native),
+  putEdit: (edit, revision) => call('PUT', '/api/edit', { edit, revision }),
+  undo: () => call('POST', '/api/undo'),
+  redo: () => call('POST', '/api/redo'),
+  render: (o) => call('POST', '/api/render', o),
+  cancelRender: (id) => call('DELETE', `/api/render/${encodeURIComponent(id)}`),
+  renders: () => call('GET', '/api/renders'),
+  thumbs: (every = 0.5, w = 320) => call('GET', `/api/thumbs?every=${every}&w=${w}`, null, { timeout: 30000 }),
+  ask: (o) => call('POST', '/api/ask', o),
+  requests: () => call('GET', '/api/requests'),
+  // not in the contract: the UI copies the path when the server has no /api/reveal
+  reveal: (o) => call('POST', '/api/reveal', o, { timeout: 5000 }),
+};
+
+/**
+ * The server's events, with reconnects. `handlers` maps event names (page, edit, render, thumbs,
+ * request) to functions; `onState(online)` hears when the connection drops and comes back.
+ */
+export function events(handlers, onState) {
+  let es = null, online = null, retry = null, wasDown = false;
+  const set = (v) => { if (v !== online) { online = v; onState?.(v, wasDown); if (!v) wasDown = true; } };
+  const open = () => {
+    es = new EventSource('/api/events');
+    es.onopen = () => set(true);
+    es.onerror = () => {
+      // EventSource retries by itself while CONNECTING; when it gives up (CLOSED) we start again
+      set(false);
+      if (es.readyState === EventSource.CLOSED) { clearTimeout(retry); retry = setTimeout(open, 2000); }
+    };
+    for (const [name, fn] of Object.entries(handlers)) es.addEventListener(name, (e) => { let d = null; try { d = JSON.parse(e.data); } catch {} fn(d); });
+  };
+  open();
+  return { close: () => { clearTimeout(retry); es?.close(); } };
+}

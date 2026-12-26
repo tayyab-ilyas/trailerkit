@@ -1,0 +1,145 @@
+// Playback sound and the clock (CONTRACT.md §5: the UI owns the clock). The page's stems (music, sfx:
+// base64 WAV, already in video time) and the voice (its file in page time, mapped through the clips
+// here) are decoded with Web Audio and started together. The clock is the AudioContext's, so picture
+// and sound never drift; without sound it is performance.now().
+import { layout } from './edit.js';
+import { state } from './state.js';
+
+const PEAKS_PER_SEC = 200;
+
+/** Min/max peaks of a buffer, PEAKS_PER_SEC per second, both channels folded. */
+export function peaksOf(buf) {
+  const n = Math.ceil(buf.duration * PEAKS_PER_SEC), out = new Float32Array(n * 2), step = buf.sampleRate / PEAKS_PER_SEC;
+  const chans = [...Array(buf.numberOfChannels)].map((_, c) => buf.getChannelData(c));
+  for (let i = 0; i < n; i++) {
+    let lo = 0, hi = 0; const a = Math.floor(i * step), b = Math.min(buf.length, Math.floor((i + 1) * step));
+    for (const d of chans) for (let j = a; j < b; j += 2) { const v = d[j]; if (v > hi) hi = v; else if (v < lo) lo = v; }
+    out[2 * i] = lo; out[2 * i + 1] = hi;
+  }
+  let max = 0; for (let i = 0; i < out.length; i++) max = Math.max(max, Math.abs(out[i]));
+  return { data: out, rate: PEAKS_PER_SEC, n, norm: max > 0 ? 1 / max : 1 };
+}
+/** The peak (0–1) of `pk` over [t0, t1) seconds. */
+export function peakAt(pk, t0, t1) {
+  if (!pk) return 0;
+  const a = Math.max(0, Math.floor(t0 * pk.rate)), b = Math.min(pk.n, Math.max(a + 1, Math.ceil(t1 * pk.rate)));
+  let m = 0; for (let i = a; i < b; i++) { const v = Math.max(-pk.data[2 * i], pk.data[2 * i + 1]); if (v > m) m = v; }
+  return Math.min(1, m * pk.norm);
+}
+
+const b64ToBuf = (b64) => { const s = atob(b64), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u.buffer; };
+
+export class Mixer {
+  constructor() {
+    this.ctx = null; this.buf = { music: null, sfx: null, voice: null }; this.peaks = { music: null, sfx: null, voice: null };
+    this.voiceUrl = null; this.nodes = []; this.gains = {}; this.playing = false;
+    this.t0 = 0; this.c0 = 0; this.p0 = 0; this.rate = 1; this.audible = false;
+    this.lines = []; this.clips = []; this.native = 0; this.duck = 0.35;
+  }
+  ensure() {
+    if (this.ctx) return this.ctx;
+    try { this.ctx = new AudioContext({ latencyHint: 'interactive' }); } catch { this.ctx = null; return null; }
+    this.master = this.ctx.createGain(); this.master.connect(this.ctx.destination);
+    for (const k of ['music', 'sfx', 'voice']) { const g = this.ctx.createGain(); g.connect(this.master); this.gains[k] = g; }
+    this.applyMix();
+    return this.ctx;
+  }
+  /** A context to decode in before the first gesture (decoding needs no running context). */
+  decoder() { return this.ctx || (this._off ??= new OfflineAudioContext(2, 44100, 44100)); }
+
+  async setStem(kind, b64) {
+    if (!b64) { this.buf[kind] = null; return null; }
+    const buf = await this.decoder().decodeAudioData(b64ToBuf(b64));
+    this.buf[kind] = buf; this.peaks[kind] = peaksOf(buf);
+    if (this.playing) this.restart();
+    return this.peaks[kind];
+  }
+  async setVoice(url) {
+    if (url === this.voiceUrl) return this.peaks.voice;
+    this.voiceUrl = url;
+    if (!url) { this.buf.voice = null; this.peaks.voice = null; return null; }
+    const res = await fetch(url); if (!res.ok) throw new Error(`voice: ${url} ${res.status}`);
+    const buf = await this.decoder().decodeAudioData(await res.arrayBuffer());
+    if (this.voiceUrl !== url) return null;
+    this.buf.voice = buf; this.peaks.voice = peaksOf(buf);
+    if (this.playing) this.restart();
+    return this.peaks.voice;
+  }
+  /** What the clips of the page in the preview are (voice mapping and the duck follow them). */
+  setTimeline({ clips, native, lines }) { this.clips = clips || []; this.native = native || 0; this.lines = lines || []; }
+
+  applyMix() {
+    if (!this.ctx) return;
+    const m = state.edit?.mute || {}, solo = state.solo;
+    for (const k of ['music', 'sfx', 'voice']) {
+      const on = !m[k] && (!solo.size || solo.has(k));
+      this.gains[k].gain.setTargetAtTime(on ? 1 : 0, this.ctx.currentTime, 0.015);
+    }
+  }
+
+  now() {
+    if (!this.playing) return this.p0;
+    if (this.audible && this.ctx) return this.t0 + (this.ctx.currentTime - this.c0) * this.rate;
+    return this.t0 + ((performance.now() - this.c0) / 1000) * this.rate;
+  }
+
+  /** Start at video time T. A rate other than 1 (J/L shuttle) plays without sound. */
+  async play(T, rate = 1) {
+    this.stop(true);
+    const tok = ++this.tok;
+    // the wall clock runs until the audio clock can take over, so the picture moves at once
+    this.rate = rate; this.t0 = T; this.playing = true; this.audible = false; this.c0 = performance.now();
+    const ctx = rate === 1 ? this.ensure() : null;
+    if (ctx && ctx.state !== 'running') { try { await Promise.race([ctx.resume(), new Promise((r) => setTimeout(r, 400))]); } catch {} }
+    if (tok !== this.tok || !this.playing || !ctx || ctx.state !== 'running') return;
+    const lead = 0.02, Tn = this.now() + lead;
+    this.t0 = Tn; this.c0 = ctx.currentTime + lead; this.audible = true;
+    this.schedule(Tn, this.c0);
+  }
+  restart() { if (this.playing) { const T = this.now(); this.play(T, this.rate); } }
+  schedule(T, when) {
+    const ctx = this.ctx;
+    const src = (buf, dest, at, off, dur, rate = 1) => {
+      const s = ctx.createBufferSource(); s.buffer = buf; s.playbackRate.value = rate; s.connect(dest);
+      s.start(at, Math.max(0, off), dur != null ? Math.max(0, dur) : undefined); this.nodes.push(s); return s;
+    };
+    // music and effects: one source each, from T
+    if (this.buf.sfx && T < this.buf.sfx.duration) src(this.buf.sfx, this.gains.sfx, when, T);
+    if (this.buf.music && T < this.buf.music.duration) {
+      // the music ducks under the voice, as the renderer mixes it
+      const g = ctx.createGain(); g.connect(this.gains.music); this.nodes.push({ stop() { g.disconnect(); } });
+      g.gain.setValueAtTime(this.speaking(T) ? this.duck : 1, when);
+      if (this.buf.voice) for (const l of this.lines) {
+        if (l.end <= T) continue;
+        const a = when + Math.max(0, l.at - T), b = when + Math.max(0, l.end - T);
+        g.gain.setTargetAtTime(this.duck, a, 0.06); g.gain.setTargetAtTime(1, b + 0.05, 0.12);
+      }
+      src(this.buf.music, g, when, T);
+    }
+    // the voice: each clip plays its range of the voice file, at its speed
+    if (this.buf.voice) for (const c of layout(this.clips, this.native)) {
+      const end = c.start + c.len; if (end <= T) continue;
+      const lead = Math.max(0, c.start - T), off = c.in + Math.max(0, T - c.start) * c.speed;
+      if (off >= this.buf.voice.duration) continue;
+      src(this.buf.voice, this.gains.voice, when + lead, off, c.out - off, c.speed);
+    }
+  }
+  speaking(T) { return this.lines.some((l) => T >= l.at && T < l.end); }
+  stop(keep) {
+    const T = this.now(); this.tok = (this.tok || 0) + 1;
+    for (const n of this.nodes) { try { n.stop(); } catch {} }
+    this.nodes = []; this.playing = false; if (!keep) this.p0 = T;
+    return T;
+  }
+  seek(T) { this.p0 = T; if (this.playing) this.play(T, this.rate); }
+  /** A short blip of sound at T while scrubbing (60 ms of the mix). */
+  blip(T) {
+    const ctx = this.ctx; if (!ctx || ctx.state !== 'running' || this.playing) return;
+    const now = ctx.currentTime, g = ctx.createGain(); g.connect(this.master);
+    g.gain.setValueAtTime(0, now); g.gain.linearRampToValueAtTime(0.7, now + 0.008); g.gain.setValueAtTime(0.7, now + 0.05); g.gain.linearRampToValueAtTime(0, now + 0.07);
+    for (const k of ['music', 'sfx']) if (this.buf[k] && T < this.buf[k].duration) {
+      const m = state.edit?.mute || {}; if (m[k] || (state.solo.size && !state.solo.has(k))) continue;
+      const s = ctx.createBufferSource(); s.buffer = this.buf[k]; s.connect(g); s.start(now, T, 0.08);
+    }
+  }
+}

@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>trailerkit studio</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect x='4' y='4' width='120' height='120' rx='30' fill='%231e1e1e' stroke='%233a3a3a' stroke-width='4'/%3E%3Cpath d='M50 36 L94 64 L50 92 Z' fill='%23ff5a1f' stroke='%23ff5a1f' stroke-width='8' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/studio/studio.css">
+<script type="module" src="/studio/app.js"></script>
+</head>
+<body class="is-loading">
+<a class="skip" href="#tl-focus">Skip to the timeline</a>
+<div class="app" id="app">
+  <header class="top" id="top">
+    <div class="top-l">
+      <span class="brand" aria-label="trailerkit studio"><span id="logo"></span><span class="brand-name">studio</span></span>
+      <span class="top-sep" aria-hidden="true"></span>
+      <div class="proj">
+        <span class="proj-title" id="proj-title"><span class="sk sk-text" style="width:132px"></span></span>
+        <span class="status" id="status" role="status" aria-live="polite"></span>
+      </div>
+    </div>
+    <div class="top-c" id="top-c"></div>
+    <div class="top-r" id="top-r"></div>
+  </header>
+  <div class="banner" id="banner" role="alert" hidden></div>
+  <main class="work" id="work">
+    <section class="stage" aria-label="Preview">
+      <div class="well" id="well">
+        <div class="frame" id="frame">
+          <div class="guides" id="guides" aria-hidden="true"><div class="g-safe"></div><div class="g-thirds"><i></i><i></i><i></i><i></i></div></div>
+        </div>
+        <div class="well-state" id="well-state"></div>
+      </div>
+      <div class="transport" id="transport"></div>
+    </section>
+    <aside class="inspector" id="inspector" aria-label="Inspector"></aside>
+  </main>
+  <div class="splitter" id="splitter" role="separator" aria-orientation="horizontal" aria-label="Resize the timeline" tabindex="0"></div>
+  <section class="timeline" id="timeline" aria-label="Timeline">
+    <div class="tl-toolbar" id="tl-toolbar"></div>
+    <div class="tl-host" id="tl-host"></div>
+  </section>
+</div>
+<div id="popovers"></div>
+<div class="toasts" id="toasts"></div>
+<div class="sr" id="live" aria-live="polite" aria-atomic="true"></div>
+</body>
+</html>
