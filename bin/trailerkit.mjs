@@ -81,6 +81,15 @@ Usage:
       installed packs into the project's trailerkit/packs/.
   trailerkit pack   score <preset> --duration S [--bpm N] [--key K] [--json]
       The score object and storyboard music block a score preset makes for a video S seconds long.
+  trailerkit studio [page.html|dir] [--port 4600] [--host 127.0.0.1] [--no-open]
+      Opens a local editor for the video: the page next to a timeline to trim, reorder and speed up
+      scenes, change texts, the style and the score, render, and send requests to your coding agent.
+      Edits go to edit.json next to the page (the page itself is never rewritten). Default page:
+      trailerkit/video.html, then index.html. Serves 127.0.0.1 only unless --host is given.
+  trailerkit studio requests [--dir DIR] [--json]
+  trailerkit studio resolve <id> working|done|failed ["note"] [--dir DIR]
+      The requests sent from the studio to your coding agent, and answering one (skill/studio.md).
+      DIR is the project, the page's folder or the page (default: the current folder).
 
 Music (default: whatever the page sets, usually generate):
   --music generate     the page's own score, no license needed
@@ -153,6 +162,9 @@ try {
       size: { type: 'string' },
       formats: { type: 'string' },
       key: { type: 'string' },
+      port: { type: 'string' },
+      host: { type: 'string' },
+      'no-open': { type: 'boolean' },
       help: { type: 'boolean', short: 'h' },
       version: { type: 'boolean', short: 'v' },
     },
@@ -248,6 +260,37 @@ try {
         console.log(`\nIn the page: Trailerkit.create({ …, score: ${JSON.stringify(s.score)} })`);
       }
     } else throw new Error(`Unknown pack command "${pagePath}" (use add, list, remove or score)`);
+  } else if (cmd === 'studio' && !values.help && (pagePath === 'requests' || pagePath === 'resolve')) {
+    const { findPageDir, readRequests, resolveRequest } = await import('../lib/studio.mjs');
+    const dir = findPageDir(values.dir ?? '.');
+    if (pagePath === 'resolve') {
+      const [id, state, ...note] = rest;
+      if (!id || !state) throw new Error('studio resolve needs a request id and a state: trailerkit studio resolve r3 done "what changed"');
+      const r = resolveRequest(dir, id, state, note.length ? note.join(' ') : undefined);
+      console.log(`${r.id} is ${r.state}${r.note ? `: ${r.note}` : ''}`);
+    } else {
+      const list = readRequests(dir).filter((r) => values.json || r.state === 'pending' || r.state === 'working');
+      if (values.json) console.log(JSON.stringify(list, null, 2));
+      else if (!list.length) console.log(`No open studio requests in ${dir}.`);
+      else for (const r of list) {
+        console.log(`${r.id}  [${r.state}${r.kind === 'bake' ? ', bake' : ''}]  ${r.text}`);
+        const where = [r.scene && `scene ${r.scene}`, r.at != null && `at ${r.at} s${r.pageAt != null ? ` (page ${r.pageAt} s)` : ''}`, r.selection && `selection ${JSON.stringify(r.selection)}`].filter(Boolean);
+        if (where.length) console.log(`     ${where.join(' · ')}`);
+      }
+    }
+  } else if (cmd === 'studio' && !values.help) {
+    const { startStudio } = await import('../lib/studio.mjs');
+    const port = values.port == null ? 4600 : Number(values.port);
+    if (!(Number.isInteger(port) && port >= 0 && port <= 65535)) throw new Error('--port must be a port number (0-65535)');
+    const host = values.host ?? '127.0.0.1';
+    const studio = await startStudio({ page: pagePath ?? '.', port, host, open: !values['no-open'] });
+    console.log(`trailerkit studio: ${studio.url}\npage: ${studio.page}`);
+    if (!['127.0.0.1', 'localhost', '::1'].includes(host)) console.log(`warning: --host ${host} lets anyone who can reach this machine on the network open and change this video`);
+    console.log('Ctrl+C stops it.');
+    let stopping = false;
+    const stop = async () => { if (stopping) process.exit(1); stopping = true; await studio.close(); process.exit(0); };
+    process.on('SIGINT', stop);
+    process.on('SIGTERM', stop);
   } else if (values.help || !cmd || !pagePath) {
     console.log(HELP);
     process.exit(values.help ? 0 : 1);

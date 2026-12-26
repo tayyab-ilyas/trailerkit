@@ -47,7 +47,7 @@ test('identifies itself and lists its tools, resources and prompt', async () => 
   assert.equal(client.getServerVersion().version, PKG.version);
   assert.match(client.getInstructions() ?? '', /launch videos/);
   const { tools } = await client.listTools();
-  assert.deepEqual(tools.map((t) => t.name).sort(), ['analyze_music', 'check_storyboard', 'doctor', 'generate_voice', 'guide', 'init', 'list_beats', 'list_packs', 'preview_beat', 'render', 'render_status', 'snap']);
+  assert.deepEqual(tools.map((t) => t.name).sort(), ['analyze_music', 'check_storyboard', 'doctor', 'generate_voice', 'guide', 'init', 'list_beats', 'list_packs', 'preview_beat', 'render', 'render_status', 'snap', 'studio_requests', 'studio_resolve']);
   const { resources } = await client.listResources();
   assert.ok(resources.some((r) => r.uri === 'trailerkit://docs/SKILL.md'));
   const { prompts } = await client.listPrompts();
@@ -99,7 +99,7 @@ test('guide returns the workflow with the MCP substitutions, and every reference
   assert.match(wf, /through its MCP server/);
   assert.match(wf, /## Workflow/);
   assert.doesNotMatch(wf, /^---\nname: trailerkit/, 'frontmatter is stripped');
-  for (const topic of ['style', 'styles', 'storyboard', 'review', 'music', 'revise', 'components', 'page-contract', 'template', 'example']) {
+  for (const topic of ['style', 'styles', 'storyboard', 'review', 'music', 'revise', 'studio', 'components', 'page-contract', 'template', 'example']) {
     const res = await client.callTool({ name: 'guide', arguments: { topic } });
     assert.ok(!res.isError && textOf(res).length > 500, topic);
   }
