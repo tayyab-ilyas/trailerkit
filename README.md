@@ -91,6 +91,16 @@ node bin/trailerkit.mjs snap examples/starter/index.html 1 6.5 13 22   # stills 
 
 Open the page directly in a browser to preview it with sound (`?debug=1` adds a scrub bar).
 
+### Edit it in the studio
+
+`trailerkit studio` opens the video in a local editor: a timeline of its scenes, camera, effects, voice and score, with the page as the player. Trim, reorder, split and retime scenes, change the words on screen, swap the style or score, render, and send what the timeline can't do to your coding agent.
+
+```sh
+npx @txyyxb/trailerkit studio          # trailerkit/video.html
+```
+
+Edits go to `edit.json` next to the page, which the preview and `render` both apply, so the page itself is never rewritten. See [docs/studio.md](docs/studio.md).
+
 ### Open it in HyperFrames
 
 A trailerkit page is also a [HyperFrames](https://github.com/heygen-com/hyperframes) composition. `export` writes it as a HyperFrames project, with the runtime, the page's files and the soundtrack mixed to WAV:
@@ -177,6 +187,7 @@ Each is a one-time purchase: a zip and a licence key for up to 3 computers. Inst
 - [docs/components.md](docs/components.md): the building blocks a page is made of.
 - [docs/page-contract.md](docs/page-contract.md): how a page talks to the renderer.
 - [docs/voice.md](docs/voice.md): writing, generating and mixing a voiceover.
+- [docs/studio.md](docs/studio.md): the studio, a local timeline editor for a video.
 - [docs/hyperframes.md](docs/hyperframes.md): opening a page in HyperFrames.
 - [docs/mcp.md](docs/mcp.md): the MCP server and its tools.
 - [Guides](https://trailerkit.xyz/guides/): making a [Product Hunt launch video](https://trailerkit.xyz/guides/product-hunt-launch-video/), a [CLI demo](https://trailerkit.xyz/guides/cli-demo-video/), [TikTok, Reels and Shorts cuts](https://trailerkit.xyz/guides/vertical-video-tiktok-reels-shorts/), and [setup for Claude Code and MCP clients](https://trailerkit.xyz/guides/claude-code-video/).
