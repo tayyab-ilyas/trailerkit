@@ -1,0 +1,28 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<!-- A tiny video page for the studio's render tests. It doesn't use the runtime: it applies
+     window.TRAILERKIT_EDIT itself (clips only, the maths of lib/edit.mjs), so the renderer's side
+     (injection, length, the voice and subtitles following the clips) is tested on its own. -->
+<style>html,body{margin:0}#s{width:320px;height:180px;background:#141414;position:relative;overflow:hidden}
+#b{position:absolute;top:70px;left:0;width:40px;height:40px;background:#ff5a1f}</style>
+<script src="stub.js"></script>
+</head><body><div id="s"><div id="b"></div></div>
+<script>
+const E = window.TRAILERKIT_EDIT || null, NATIVE = 3;
+Trailerkit.create({ style: (E && E.style) || 'classic' });
+const clips = E && E.clips.length ? E.clips : [{ scene: null, in: 0, out: NATIVE, speed: 1 }];
+let at = 0;
+const lay = clips.map((c) => { const len = (c.out - c.in) / c.speed, o = Object.assign({}, c, { start: at, len }); at += len; return o; });
+const warp = (T) => { for (let k = 0; k < lay.length; k++) { const c = lay[k]; if (T < c.start + c.len || k === lay.length - 1) return Math.min(c.out, c.in + Math.max(0, T - c.start) * c.speed); } };
+window.trailerkit = {
+  W: 320, H: 180, DURATION: at, ready: false,
+  voice: { src: 'voice.wav' },
+  voiceMap: { duration: NATIVE, lines: [
+    { text: 'One two.', at: 0.2, end: 0.9, words: [{ w: 'One', at: 0.2, end: 0.5 }, { w: 'two', at: 0.6, end: 0.9 }] },
+    { text: 'Gone.', at: 1.2, end: 1.6, words: [{ w: 'Gone', at: 1.2, end: 1.6 }] },
+    { text: 'Last words.', at: 2.1, end: 2.8, words: [{ w: 'Last', at: 2.1, end: 2.4 }, { w: 'words', at: 2.5, end: 2.8 }] },
+  ] },
+  seek(t) { document.getElementById('b').style.left = Math.round(warp(t) / NATIVE * 280) + 'px'; },
+};
+window.trailerkit.seek(0); window.trailerkit.ready = true;
+</script></body></html>
