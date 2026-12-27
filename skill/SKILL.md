@@ -18,7 +18,7 @@ Files you work with (all relative to the project root):
 | `trailerkit/runtime/` | The runtime (`trailerkit.js`, `trailerkit.css`). Don't edit it. |
 | `trailerkit/out/` | Stills, contact sheets and MP4s (git-ignored): `video.mp4`, and `video-vertical.mp4` (1080×1920) when the user wants a vertical cut. |
 
-References, read when you reach that step: [style.md](style.md) (what makes it good, read before storyboarding), [styles.md](styles.md) (the style presets: classic, keynote, pitch, hype, studio), [components.md](components.md) (the API), [review.md](review.md) (the checklist), [voice.md](voice.md) (a voiceover the video is cut to), [motion.md](motion.md) (the product's real motion, captured with reanimate), [revise.md](revise.md) (changing one scene of a finished video), [example.html](example.html) (a complete 24-second video), [page-contract.md](page-contract.md) (music modes and the render contract).
+References, read when you reach that step: [style.md](style.md) (what makes it good, read before storyboarding), [styles.md](styles.md) (the style presets: classic, keynote, pitch, hype, studio), [components.md](components.md) (the API), [review.md](review.md) (the checklist), [voice.md](voice.md) (a voiceover the video is cut to), [motion.md](motion.md) (the product's real motion, captured with reanimate), [revise.md](revise.md) (changing one scene of a finished video), [studio.md](studio.md) (requests from the timeline editor), [example.html](example.html) (a complete 24-second video), [page-contract.md](page-contract.md) (music modes and the render contract).
 
 ## Workflow
 
@@ -92,3 +92,5 @@ Add `--music path/to/song.mp3 --sync` for the user's own track (it plays the son
 Read `storyboard.json` and `video.html` first. Keep the storyboard and the page in sync: if you move a beat, move its block, its captions and its score section. Snap the beats you touched before rendering again.
 
 **One scene, in plain words** ("make the pricing scene punchier", "scene 3: show the dark mode instead", "make the demo shorter", "swap these two"): follow [revise.md](revise.md). In short: `{{CLI}} beats trailerkit/video.html` to find the beat the user means, change only that beat's storyboard entry and its `reel.scene` block, run `voice` again only if its line changed (the other lines come from the cache), check it with `{{CLI}} snap trailerkit/video.html --beat <id> --out-dir trailerkit/out`, and render the whole video once at the end.
+
+**From the studio.** `{{CLI}} studio` opens a timeline editor next to the video; its trims, reorders, speeds, texts, style and score go to `trailerkit/edit.json`, which preview and `render` apply over the page. What the timeline can't do, the user sends you as requests: list them with `{{CLI}} studio requests` (MCP: `studio_requests`), work each with the one-scene workflow, and answer it, following [studio.md](studio.md). Read `edit.json` before you change times in a page that has one.

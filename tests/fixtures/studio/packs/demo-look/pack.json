@@ -1,0 +1,3 @@
+{ "name": "demo-look", "version": "1.0.0", "kind": "style", "title": "Demo look", "license": "MIT",
+  "styles": [{ "name": "demo-look", "title": "Demo look", "summary": "a test style", "css": "demo.css", "js": "demo.js" }],
+  "files": ["demo.css", "demo.js"] }
