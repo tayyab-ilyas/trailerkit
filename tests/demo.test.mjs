@@ -1,7 +1,7 @@
 // `trailerkit studio --demo` (lib/demo.mjs): the sample folder and its sample suggestions.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { prepareDemo, seedDemo, demoReady, DEMO_AUTHOR } from '../lib/demo.mjs';
@@ -15,6 +15,8 @@ test('the demo folder is made once, reused, and never takes over a folder that i
     const a = prepareDemo(join(root, 'demo'));
     assert.equal(a.fresh, true);
     assert.ok(existsSync(a.page));
+    assert.ok(existsSync(join(root, 'demo', 'runtime', 'trailerkit.js')), 'its own runtime');
+    assert.doesNotMatch(readFileSync(a.page, 'utf8'), /\.\.\/\.\.\/runtime/, 'loaded from the copy');
     assert.equal(prepareDemo(join(root, 'demo')).fresh, false);
     mkdirSync(join(root, 'mine'));
     assert.throws(() => prepareDemo(join(root, 'mine')), /not a trailerkit demo/);
