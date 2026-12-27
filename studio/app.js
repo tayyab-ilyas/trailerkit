@@ -3,7 +3,7 @@
 // Edits are optimistic: the UI changes at once, PUT /api/edit saves them with the revision they were
 // made on, and the page reloads into a hidden frame that replaces the visible one when it is ready.
 import { state, on, emit, FPS, clamp, timecode, frameOf, MOD, reducedMotion } from './state.js';
-import { api, events } from './api.js';
+import { api, events, OFFLINE } from './api.js';
 import { validateEdit, emptyEdit, isEmptyEdit, layout, splitAt, removeClips, duplicateClip, clipAt, warp } from './edit.js';
 import { Preview, sameVideo, SIZES, DEFAULT } from './preview.js';
 import { Mixer } from './audio.js';
@@ -15,7 +15,7 @@ import { baseScenes, effectiveClips, project as projectView } from './model.js';
 import { handleKey, shortcutSheet } from './keys.js';
 import { STEM_KINDS, stemSig, stemKey, b64ToBytes } from './stems.js';
 import { icon, logo } from './icons.js';
-import { h, $, toast, announce, installTooltips, closePopover } from './ui.js';
+import { h, $, toast, announce, installTooltips, closePopover, modal, ensureUiStyle, toastsShown } from './ui.js';
 
 const S = state;
 let preview, mixer, tl, insp, top;
@@ -101,19 +101,53 @@ function step(dt) { if (S.playing) pause(); setTime(Math.round((S.time + dt) * F
 
 // ---------------------------------------------------------------- edits
 let saving = Promise.resolve(), inflight = 0, laterEvent = null;
+// an edit made while the server was gone: kept on screen, saved when it is back
+const offline = { edit: null, told: false };
 function setStatus(s, text) {
   const el = $('#status'); S.status = s;
   clearTimeout(setStatus.t);
   const label = { saving: 'Saving…', saved: 'Saved', error: text || 'Not saved', edited: 'Edited', idle: '' }[s] ?? '';
   el.dataset.s = s; el.textContent = label;
-  if (s === 'saved') setStatus.t = setTimeout(() => setStatus(isEmptyEdit(S.saved.edit) ? 'idle' : 'edited'), 1400);
+  if (s === 'error' && text) el.title = text === 'Offline' ? OFFLINE : text; else el.removeAttribute('title');
+  if (s === 'saved') setStatus.t = setTimeout(() => settleStatus(), 1400);
+  emit('status');
 }
+/** The pill at rest: offline, an edit not saved yet, edited, or nothing. */
+function settleStatus() {
+  if (!S.online) return setStatus('error', offline.edit ? 'Offline · not saved' : 'Offline');
+  if (offline.edit) return setStatus('error', 'Not saved');
+  setStatus(isEmptyEdit(S.saved.edit) ? 'idle' : 'edited');
+}
+
+// The selection is of clips, not of places: when the clips change under it (undo, redo, an edit
+// from disk, a save that failed) it follows the same clips, by what they are, else by their scene.
+const near = (a, b) => Math.abs(a - b) < 1e-6;
+function selectedClips() { const cl = clips(); return [...S.sel].filter((i) => cl[i]).map((i) => ({ ...cl[i], i })); }
+function reselect(prev) {
+  if (!prev.length) return;
+  const cl = clips(), used = new Set();
+  for (const p of prev) {
+    let k = cl.findIndex((c, j) => !used.has(j) && c.scene === p.scene && near(c.in, p.in) && near(c.out, p.out) && near(c.speed, p.speed));
+    if (k < 0) cl.forEach((c, j) => { if (!used.has(j) && c.scene === p.scene && (k < 0 || Math.abs(j - p.i) < Math.abs(k - p.i))) k = j; });
+    if (k >= 0) used.add(k);
+  }
+  const same = used.size === S.sel.size && [...used].every((k) => S.sel.has(k));
+  if (!same) setSelection(used, { quiet: true });
+}
+/** Show another edit (the server's): the view first, then the selection on the same clips, then everyone else. */
+function showEdit(e) {
+  const prev = selectedClips();
+  S.edit = e; refreshView(); reselect(prev); emit('edit');
+}
+
 function commit(next, { label, select, quiet } = {}) {
   let e;
   try { e = validateEdit(next, { native: nativeD() || undefined }); } catch (err) { toast(err.message.replace(/^edit: /, ''), { kind: 'error' }); return false; }
   S.edit = e;
-  if (select) setSelection(new Set(select.filter((i) => i >= 0 && i < (e.clips.length || clips().length))));
-  refreshView(); emit('edit'); setStatus('saving');
+  // the view before the selection, so whoever draws the selection sees the clips it is of
+  refreshView();
+  if (select) setSelection(new Set(select.filter((i) => i >= 0 && i < (e.clips.length || clips().length))), { quiet: true });
+  emit('edit'); setStatus('saving');
   if (label && !quiet) announce(label);
   inflight++;
   saving = saving.then(() => save(e, label)).finally(() => { inflight--; if (!inflight && laterEvent) { const d = laterEvent; laterEvent = null; if (d.revision > S.saved.revision) adoptRemote(d); } });
@@ -123,21 +157,43 @@ async function save(e, label) {
   try {
     const r = await api.putEdit(e, S.saved.revision);
     adoptState(r);
+    if (offline.edit === e || S.edit === e) offline.edit = null;
     if (S.edit === e) S.edit = r.edit;
-    setStatus('saved'); scheduleReload();
+    setStatus('saved'); scheduleReload('edit');
   } catch (err) {
     if (err.status === 409 && err.body?.edit) {
       adoptState({ ...err.body, canUndo: S.canUndo, canRedo: S.canRedo });
-      S.edit = S.saved.edit; refreshView(); emit('edit'); setStatus('saved'); scheduleReload();
+      showEdit(S.saved.edit); setStatus('saved'); scheduleReload('edit');
       toast('The edit changed somewhere else', { kind: 'conflict', detail: 'You are looking at the latest version. Your last change was not saved.', action: () => commit(e, { label }), actionLabel: 'Apply mine again', timeout: 9000 });
     } else if (err.status === 400 && err.body?.buy) {
-      S.edit = S.saved.edit; refreshView(); emit('edit'); setStatus(isEmptyEdit(S.saved.edit) ? 'idle' : 'edited');
+      showEdit(S.saved.edit); settleStatus();
       toast(err.message.replace(/^edit: /, ''), { kind: 'warn', detail: 'It comes with a Pro pack: install it to use it here.', action: () => window.open(err.body.buy, '_blank', 'noopener'), actionLabel: 'Get it', timeout: 8000 });
+    } else if (err.status === 0) {
+      // the server is gone: keep the change on screen and save it when it is back
+      if (S.edit === e) offline.edit = e;
+      settleStatus();
+      if (!offline.told) { offline.told = true; toast(OFFLINE, { kind: 'error', id: 'offline-edit', detail: 'Your change is kept here and saved when the studio server is back.', timeout: 9000 }); }
     } else {
-      S.edit = S.saved.edit; refreshView(); emit('edit'); setStatus('error', err.status === 0 ? 'Offline' : 'Not saved');
-      toast(err.status === 0 ? 'Not saved: the studio server is not answering' : err.message.replace(/^edit: /, ''), { kind: 'error' });
+      showEdit(S.saved.edit); setStatus('error', 'Not saved');
+      toast(`Not saved: ${err.message.replace(/^edit: /, '')}`, { kind: 'error' });
     }
   }
+}
+/** Back online: save the edit made while it was gone, unless the server's changed meanwhile. */
+async function resync() {
+  let r;
+  try { r = await api.edit(); } catch { return; }
+  const mine = offline.edit; offline.told = false;
+  if (mine) {
+    offline.edit = null;
+    if (r.revision === S.saved.revision) { if (commit(mine, { label: 'Saved', quiet: true })) toast('Reconnected: your change is saved', { kind: 'success', id: 'reconnected', timeout: 2400 }); return; }
+    adoptRemote({ ...r, by: 'reconnect' });
+    toast('The edit changed while the server was away', { kind: 'conflict', detail: 'You are looking at its latest version. Your change was not saved.', action: () => commit(mine, { label: 'Applied again' }), actionLabel: 'Apply mine again', timeout: 0 });
+    return;
+  }
+  if (r.revision !== S.saved.revision) adoptRemote({ ...r, by: 'reconnect' });
+  else settleStatus();
+  toast('Reconnected', { kind: 'success', id: 'reconnected', timeout: 1600 });
 }
 function adoptState(r) {
   S.saved = { edit: validateEdit(r.edit || emptyEdit()), revision: r.revision };
@@ -146,18 +202,18 @@ function adoptState(r) {
   emit('edit');
 }
 function adoptRemote(d) {
-  adoptState(d); S.edit = S.saved.edit; refreshView(); emit('edit'); scheduleReload();
-  setStatus(isEmptyEdit(S.saved.edit) ? 'idle' : 'edited');
-  if (d.by === 'file') toast('edit.json changed on disk', { detail: 'The timeline shows it now.' });
+  adoptState(d); showEdit(S.saved.edit); scheduleReload('edit');
+  settleStatus();
+  if (d.by === 'file') toast('edit.json changed on disk', { id: 'edit-disk', detail: 'The timeline shows it now.' });
 }
 async function history(dir) {
   await saving; closePopover();
   if (dir === 'undo' ? !S.canUndo : !S.canRedo) { announce(`Nothing to ${dir}`); return; }
   try {
     const r = await (dir === 'undo' ? api.undo() : api.redo());
-    adoptState(r); S.edit = S.saved.edit; refreshView(); emit('edit'); scheduleReload();
-    setStatus(isEmptyEdit(S.saved.edit) ? 'idle' : 'edited'); announce(dir === 'undo' ? 'Undone' : 'Redone');
-  } catch (err) { toast(err.message, { kind: 'error' }); }
+    adoptState(r); showEdit(S.saved.edit); scheduleReload('edit');
+    settleStatus(); announce(dir === 'undo' ? 'Undone' : 'Redone');
+  } catch (err) { toast(err.status === 0 ? OFFLINE : err.message, { kind: 'error', id: 'history-error' }); }
 }
 const withClips = (cl) => ({ ...S.edit, clips: cl });
 
@@ -185,10 +241,10 @@ function liveClip(k, c) {
   if (Math.abs(prev.in - c.in) > 1e-9) { preview.showNative(c.in); chip(`Showing page ${c.in.toFixed(2)}s`); }
   else if (Math.abs(prev.out - c.out) > 1e-9) { preview.showNative(Math.max(c.in, c.out - 1 / FPS)); chip(`Showing page ${c.out.toFixed(2)}s`); }
 }
-function commitClip(k, c) { chip(null); const cl = clips().map((x, i) => (i === k ? { scene: x.scene, in: c.in, out: c.out, speed: c.speed } : x)); if (!commit(withClips(cl), { label: 'Clip changed', select: [k] })) { S.edit = S.saved.edit; refreshView(); emit('edit'); } showFrame(); }
+function commitClip(k, c) { chip(null); const cl = clips().map((x, i) => (i === k ? { scene: x.scene, in: c.in, out: c.out, speed: c.speed } : x)); if (!commit(withClips(cl), { label: 'Clip changed', select: [k] })) showEdit(S.saved.edit); showFrame(); }
 function setText(key, v) { const text = { ...(S.edit.text || {}) }; if (v == null) delete text[key]; else text[key] = v; commit({ ...S.edit, text }, { label: 'Text changed' }); }
 function setMute(kind, v) { commit({ ...S.edit, mute: { ...S.edit.mute, [kind]: !!v } }, { label: `${kind === 'sfx' ? 'Effects' : kind[0].toUpperCase() + kind.slice(1)} ${v ? 'muted' : 'on'}` }); mixer.applyMix(); }
-function setSelection(sel) { S.sel = sel; emit('selection'); if (sel.size === 1) { const c = view?.lay[[...sel][0]]; if (c) announce(`Selected ${c.scene || 'clip'}, ${c.len.toFixed(2)} seconds`); } }
+function setSelection(sel, { quiet } = {}) { S.sel = sel; emit('selection'); if (sel.size === 1 && !quiet) { const c = view?.lay[[...sel][0]]; if (c) announce(`Selected ${c.scene || 'clip'}, ${c.len.toFixed(2)} seconds`); } }
 function selectStep(d) {
   const n = view?.lay.length || 0; if (!n) return;
   const cur = S.sel.size ? [...S.sel][0] : clipAt(S.time, clips(), nativeD()) - (d > 0 ? 1 : -1);
@@ -196,9 +252,15 @@ function selectStep(d) {
 }
 
 // ---------------------------------------------------------------- the page in the preview
-let reloadTimer = null;
-function scheduleReload() { clearTimeout(reloadTimer); reloadTimer = setTimeout(loadPage, 90); }
-async function loadPage() {
+// Why the page reloads: 'page' (one of its files changed on disk) outranks 'edit' (the edit changed),
+// which outranks 'format' and a plain 'reload'. A failure then blames the right thing.
+const REASONS = ['reload', 'format', 'edit', 'page'];
+let reloadTimer = null, reloadReason = null;
+function scheduleReload(reason = 'reload') {
+  if (!reloadReason || REASONS.indexOf(reason) > REASONS.indexOf(reloadReason)) reloadReason = reason;
+  clearTimeout(reloadTimer); reloadTimer = setTimeout(() => { const r = reloadReason; reloadReason = null; loadPage(r); }, 90);
+}
+async function loadPage(reason = 'reload') {
   const p = S.project; if (!p?.page) return;
   const token = ++loadToken, seq = pageSeq;
   const slow = setTimeout(() => token === loadToken && loadingChip(S.loaded ? 'Updating the preview' : 'Loading the page'), S.loaded ? 350 : 0);
@@ -217,10 +279,14 @@ async function loadPage() {
     scenes = baseScenes(S.native.scenes, p.storyboard, S.native.duration);
     if (changed) api.native({ duration: S.native.duration, scenes: S.native.scenes.map(({ id, at, end }) => ({ id, at, end })) }).catch(() => {});
     S.pageError = null; wellState(null); document.body.classList.remove('no-page'); tl.idle = null;
+    notice('page', null);
     $('#frame').classList.remove('empty');
     refreshView(); emit('tracks');
     setTime(Math.min(S.time, duration()));
-    if (first) { document.body.classList.remove('is-loading'); tl.fit(false); if (cur.studio.basic) banner('This trailerkit runtime has no studio support yet: the edit is saved, but the preview shows the page as it is.', 'warn'); }
+    if (first) {
+      document.body.classList.remove('is-loading'); tl.fit(false); restoreZoom();
+      if (cur.studio.basic) notice('basic', 'This trailerkit runtime has no studio support yet: the edit is saved, but the preview shows the page as it is.');
+    }
     const look = JSON.stringify([S.saved.edit.style, S.saved.edit.text, S.saved.edit.score, S.format]);
     if (look !== lookKey) { lookKey = look; fetchThumbs(); }
     loadAudio(cur, token);
@@ -228,8 +294,13 @@ async function loadPage() {
     if (token !== loadToken) return;
     const d = err.detail || { message: err.message };
     S.pageError = d;
+    const msg = cleanUrls(d.message), at = pageLoc(d);
     if (!S.loaded) { document.body.classList.remove('is-loading'); pageErrorCard(d); }
-    else toast('The page failed to load with this edit', { kind: 'error', detail: d.message, action: () => history('undo'), actionLabel: 'Undo', timeout: 10000 });
+    else if (reason === 'page' || notices.has('page') || isEmptyEdit(S.saved.edit)) {
+      // a file of the page changed and broke it (or there is no edit to blame): a lasting banner, no Undo
+      notice('page', `The page has an error: ${msg}${at ? ` (${at})` : ''}. The preview shows it as it was before; it reloads when the file changes again.`, { kind: 'err',
+        actions: [['Copy', () => copyError(d)], ['Ask the agent to fix it', () => askAgent({ text: `The video page throws an error in the studio: ${msg}${at ? ` (${at})` : ''}. Please fix it.` })]] });
+    } else toast('The page failed to load with this edit', { kind: 'error', id: 'edit-broke-page', detail: `${msg}${at ? ` (${at})` : ''}`, action: () => history('undo'), actionLabel: 'Undo', timeout: 10000 });
   } finally { clearTimeout(slow); if (token === loadToken) loadingChip(null); }
 }
 /**
@@ -294,16 +365,31 @@ function syncThumbs() { S.thumbs = [...thumbMap].map(([t, url]) => ({ t, url }))
 
 // ---------------------------------------------------------------- states in the preview well
 function wellState(el) { const w = $('#well-state'); w.replaceChildren(...(el ? [el] : [])); }
+/** A URL the page reported, as the file it is: /page/video.html?studio=1&rev=3.2 → video.html. */
+function fileOf(u) {
+  try {
+    const x = new URL(u, location.href);
+    if (x.origin !== location.origin) return u;
+    const m = /^\/(page|runtime|packs|studio)\/(.*)$/.exec(x.pathname);
+    return decodeURIComponent(m ? (m[1] === 'page' ? m[2] : `${m[1]}/${m[2]}`) : x.pathname.slice(1));
+  } catch { return u; }
+}
+/** Where an error is: `video.html:42`, or ''. */
+const pageLoc = (d) => (d?.source ? `${fileOf(d.source)}${d.line ? `:${d.line}` : ''}` : '');
+const reEsc = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+/** An error message with the studio's own URLs as file names. */
+const cleanUrls = (m) => String(m ?? '').replace(new RegExp(reEsc(location.origin) + '/[^\\s)\'"]*', 'g'), (u) => fileOf(u));
+function copyError(d) { const at = pageLoc(d); navigator.clipboard?.writeText(`${cleanUrls(d.message)}${at ? ` (${at})` : ''}\n${cleanUrls(d.stack || '')}`).then(() => toast('Copied the error', { kind: 'success', timeout: 1600 })).catch(() => {}); }
 function pageErrorCard(d) {
-  const src = d.source ? `${String(d.source).replace(location.origin, '')}${d.line ? `:${d.line}` : ''}` : '';
-  const pre = h('pre', d.message, src ? h('span.src', src) : null);
+  const src = pageLoc(d);
+  const pre = h('pre', cleanUrls(d.message), src ? h('span.src', src) : null);
   const card = h('div.card', { role: 'alert' }, h('div.card-ic', { html: icon('warning', { size: 18 }) }),
     h('h2', 'The page threw an error'),
     h('p', d.hint || 'The video page stopped before it was ready. This is the error it reported:'), pre,
     h('div.row',
-      h('button.btn.sm.ghost', { type: 'button', onclick: () => navigator.clipboard?.writeText(`${d.message}\n${d.stack || src}`).then(() => toast('Copied the error', { kind: 'success', timeout: 1600 })), html: icon('copy', { size: 14 }) + 'Copy' }),
+      h('button.btn.sm.ghost', { type: 'button', onclick: () => copyError(d), html: icon('copy', { size: 14 }) + 'Copy' }),
       !isEmptyEdit(S.saved.edit) ? h('button.btn.sm', { type: 'button', onclick: () => history('undo') , html: icon('undo', { size: 14 }) + 'Undo the last edit' }) : null,
-      h('button.btn.sm', { type: 'button', onclick: () => askAgent({ text: `The video page throws an error in the studio: ${d.message}${src ? ` (${src})` : ''}. Please fix it.` }), html: icon('sparkle', { size: 14 }) + 'Ask the agent to fix it' }),
+      h('button.btn.sm', { type: 'button', onclick: () => askAgent({ text: `The video page throws an error in the studio: ${cleanUrls(d.message)}${src ? ` (${src})` : ''}. Please fix it.` }), html: icon('sparkle', { size: 14 }) + 'Ask the agent to fix it' }),
       h('button.btn.sm.primary', { type: 'button', onclick: () => { wellState(null); loadPage(); }, html: icon('refresh', { size: 14 }) + 'Reload' })));
   $('#frame').classList.add('empty');
   wellState(card);
@@ -327,11 +413,30 @@ function flashBig() {
   b.innerHTML = icon(S.playing ? 'play' : 'pause', { size: 22 });
   b.classList.add('flash'); requestAnimationFrame(() => requestAnimationFrame(() => b.classList.remove('flash')));
 }
-function banner(text, kind = 'warn', { spin } = {}) {
-  const b = $('#banner');
-  if (!text) { b.hidden = true; b.replaceChildren(); return; }
-  b.hidden = false; b.className = 'banner' + (kind === 'err' ? ' err' : '');
-  b.replaceChildren(h('span', { class: spin ? 'spin' : '', html: icon(spin ? 'spinner' : kind === 'err' ? 'offline' : 'info', { size: 15 }) }), h('span.grow', text));
+// Lasting notices under the top bar, one row each, until what they say is over: the connection
+// ('offline'), a page that broke when a file changed ('page'), a broken edit.json ('editjson'), an old
+// runtime ('basic'), the server gone at start ('server').
+const notices = new Map();
+const NOTICE_ORDER = ['server', 'offline', 'page', 'editjson', 'basic'];
+function notice(id, text, { kind = 'warn', spin = false, actions = [] } = {}) {
+  if (text) notices.set(id, { text, kind, spin, actions }); else if (!notices.delete(id)) return;
+  const b = $('#banner'), list = NOTICE_ORDER.filter((k) => notices.has(k)).map((k) => [k, notices.get(k)]);
+  if (!list.length) { b.hidden = true; b.replaceChildren(); b.className = 'banner'; return; }
+  b.hidden = false;
+  b.className = 'banner' + (list.length > 1 ? ' multi' : list[0][1].kind === 'err' ? ' err' : '');
+  const row = ([k, n]) => h('div.brow' + (n.kind === 'err' && list.length > 1 ? '.err' : ''), { dataset: { notice: k } },
+    h('span', { class: n.spin ? 'spin' : '', html: icon(n.spin ? 'spinner' : n.kind === 'err' ? (k === 'offline' || k === 'server' ? 'offline' : 'warning') : 'info', { size: 15 }) }),
+    h('span.grow', n.text),
+    ...n.actions.map(([label, fn]) => h('button.btn.sm.ghost', { type: 'button', onclick: fn }, label)));
+  if (list.length === 1) { const r = row(list[0]); b.replaceChildren(...r.childNodes); b.dataset.notice = list[0][0]; }
+  else { b.replaceChildren(...list.map(row)); delete b.dataset.notice; }
+}
+/** edit.json on disk is broken (or fine again, with null). */
+function editFileNotice(error) {
+  if (!error) return notice('editjson', null);
+  const why = String(error).replace(/^.*?edit\.json:\s*/, '').replace(/\.$/, '');
+  notice('editjson', `edit.json has an error: ${why}. The studio keeps your last good edit; fix the file, or press Undo or Overwrite to replace it with the studio's edit.`, { kind: 'warn',
+    actions: [['Overwrite', async () => { try { const r = await api.putEdit(S.saved.edit, S.saved.revision); adoptState(r); notice('editjson', null); toast('edit.json is the studio\u2019s edit again', { kind: 'success', timeout: 2400 }); } catch (e) { toast(e.message, { kind: 'error' }); } }]] });
 }
 
 // ---------------------------------------------------------------- chrome: transport, toolbar, splitter
@@ -415,13 +520,86 @@ async function askAgent(o) {
     return true;
   } catch (err) { toast(err.message, { kind: 'error' }); return false; }
 }
+const FINAL = new Set(['done', 'failed']);
+/** A render's news. Done and failed are final: a late progress line (or a stale list) never brings one back. */
 function upsertRender(r) {
   const i = S.renders.findIndex((x) => x.id === r.id), prev = i >= 0 ? S.renders[i] : null;
+  if (prev && FINAL.has(prev.state) && !FINAL.has(r.state)) return;
   if (i >= 0) S.renders[i] = { ...prev, ...r }; else S.renders.push(r);
   if (prev && prev.state !== 'done' && r.state === 'done') toast('Render finished', { kind: 'success', detail: (r.file || '').split(/[\\/]/).pop(), action: () => top.play(S.renders.find((x) => x.id === r.id)), actionLabel: 'Play', timeout: 8000 });
   if (prev && prev.state !== 'failed' && r.state === 'failed' && !r.cancelled) toast('The render failed', { kind: 'error', detail: String(r.error || '').split('\n')[0], action: () => top.drawer(), actionLabel: 'Details', timeout: 10000 });
   emit('renders');
 }
+/** Takes a request out of the history (pending, manual, failed or done). */
+async function dismissRequest(r) {
+  try { await api.dismissRequest(r.id); }
+  catch (err) { if (err.status !== 404) { toast(err.message, { kind: 'error' }); return; } }
+  S.requests = S.requests.filter((x) => x.id !== r.id); emit('requests'); announce('Request dismissed');
+}
+/** What a bake would put into the page, in words: [[what, how], …]. */
+function bakeSummary(e, base) {
+  const out = [], same = (a, b) => a.scene === b.scene && near(a.in, b.in) && near(a.out, b.out) && near(a.speed, b.speed);
+  if (e.clips?.length) {
+    // a split plays the same video: clips that continue each other count as one
+    const merged = [];
+    for (const c of e.clips) { const p = merged.at(-1); if (p && p.scene === c.scene && near(p.out, c.in) && near(p.speed, c.speed)) p.out = c.out; else merged.push({ ...c }); }
+    const splits = e.clips.length - merged.length;
+    const changed = merged.filter((c) => !base.some((b) => same(b, c))).length, removed = base.filter((b) => !e.clips.some((c) => c.scene === b.scene)).length;
+    const kept = merged.filter((c) => base.some((b) => same(b, c))), order = kept.map((c) => base.findIndex((b) => same(b, c)));
+    const moved = order.some((x, i) => i && x < order[i - 1]);
+    const bits = [splits && `${splits} split`, changed && `${changed} changed`, removed && `${removed} cut`, moved && 'reordered'].filter(Boolean);
+    out.push(['Timeline', `${e.clips.length} clip${e.clips.length === 1 ? '' : 's'}${bits.length ? ` (${bits.join(', ')})` : ''}`]);
+  }
+  const nt = Object.keys(e.text || {}).length;
+  if (nt) out.push(['Text', `${nt} text${nt === 1 ? '' : 's'} rewritten`]);
+  if (e.style) out.push(['Style', e.style]);
+  if (e.score) out.push(['Score', e.score.preset || [e.score.genre, e.score.bpm && `${e.score.bpm} bpm`, e.score.key].filter(Boolean).join(' · ') || 'changed']);
+  const muted = ['music', 'sfx', 'voice'].filter((k) => e.mute?.[k]).map((k) => (k === 'sfx' ? 'effects' : k));
+  if (muted.length) out.push(['Muted', muted.join(', ')]);
+  return out;
+}
+/** Bake: say what will go into the page, then ask the agent. */
+function confirmBake() {
+  const e = S.saved.edit;
+  if (isEmptyEdit(e)) { toast('Nothing to bake: the edit is empty', { kind: 'info', timeout: 2400 }); return; }
+  const base = nativeD() > 0 ? effectiveClips(emptyEdit(), nativeD(), scenes) : [];
+  const go = h('button.btn.sm.primary', { type: 'button', autofocus: true, html: icon('sparkle', { size: 14 }) + 'Ask the agent to bake it' });
+  const cancel = h('button.btn.sm.ghost', { type: 'button' }, 'Cancel');
+  const m = modal(h('div', { style: { maxWidth: '460px' } },
+    h('div.modal-h', h('h2', 'Bake the edit into the page?')),
+    h('div', { style: { padding: '4px 20px 0' } },
+      h('p.muted-note', { style: { margin: '6px 0 12px' } }, 'Your agent rewrites the page so it plays this by itself, then empties edit.json. This is what it will bake:'),
+      h('ul.bake-list', ...bakeSummary(e, base).map(([k, v]) => h('li', h('b', k), h('span', v))))),
+    h('div', { style: { display: 'flex', justifyContent: 'flex-end', gap: '8px', padding: '0 20px 18px' } }, cancel, go)), { label: 'Bake the edit into the page' });
+  cancel.onclick = () => m.close();
+  go.onclick = async () => { go.disabled = true; if (await askAgent({ kind: 'bake', text: '' })) m.close(); else go.disabled = false; };
+}
+
+// ---------------------------------------------------------------- what this tab keeps per project
+// format, playhead, loop and zoom, in localStorage under the page's path
+let viewKey = null, persistTimer = null, savedZoom = null;
+function persistNow() {
+  clearTimeout(persistTimer); persistTimer = null;
+  if (!viewKey || !S.loaded) return;
+  const fit = tl && Math.abs(tl.pps - tl.fitNow()) < 0.01;
+  try { localStorage.setItem(viewKey, JSON.stringify({ v: 1, format: S.format, time: +S.time.toFixed(3), loop: S.loop, zoom: tl ? { fit, pps: tl.pps, scrollX: tl.scrollX } : null })); } catch { /* full or off */ }
+}
+function persist() { if (viewKey && !persistTimer) persistTimer = setTimeout(persistNow, 400); }
+function restoreView(p) {
+  viewKey = `tk-studio:view:${p.file || p.page}`;
+  let v = null;
+  try { v = JSON.parse(localStorage.getItem(viewKey) || 'null'); } catch { v = null; }
+  if (!v || v.v !== 1) return;
+  if (SIZES[v.format] !== undefined) S.format = v.format;
+  if (Number.isFinite(v.time) && v.time >= 0) S.time = v.time;
+  if (v.loop && typeof v.loop === 'object') S.loop = { on: !!v.loop.on, in: Number.isFinite(v.loop.in) ? v.loop.in : null, out: Number.isFinite(v.loop.out) ? v.loop.out : null };
+  savedZoom = v.zoom && !v.zoom.fit && v.zoom.pps > 0 ? v.zoom : null;
+}
+function restoreZoom() {
+  if (savedZoom) { tl.zoomTo(savedZoom.pps, 0, false, savedZoom.scrollX ?? null); savedZoom = null; }
+  emit('loop');
+}
+
 async function startRender(o = {}) {
   try { const r = await api.render({ format: S.format, ...(motionBlur ? { motionBlur } : {}), ...o }); upsertRender({ id: r.id, state: r.state || 'queued', format: o.format || S.format, at: Date.now(), progress: null, motionBlur: o.motionBlur ?? motionBlur }); announce('Render started'); }
   catch (err) { toast(err.message, { kind: 'error' }); }
@@ -430,7 +608,7 @@ async function startRender(o = {}) {
 // ---------------------------------------------------------------- start
 async function boot() {
   $('#logo').innerHTML = logo(22);
-  installTooltips();
+  ensureUiStyle(); installTooltips();
   buildTransport(); buildToolbar(); buildSplitter();
   const frame = $('#frame');
   frame.append(h('div.frame-chip', { id: 'frame-chip' }), h('div.frame-big', { id: 'frame-big' }));
@@ -451,13 +629,13 @@ async function boot() {
   insp = new Inspector($('#inspector'), {
     clips, layout: () => view?.lay || [], native: nativeD, duration, roleOf, beatOf: (id) => sceneOf(id)?.beat || null, scenes: () => scenes,
     liveClip, commitClip, split, duplicate, remove, select: setSelection, setText, setMute, ask: askAgent,
-    bake: () => askAgent({ kind: 'bake', text: '' }),
+    bake: confirmBake, dismiss: dismissRequest,
     resetEdit: () => { if (isEmptyEdit(S.edit)) { announce('Nothing to reset'); return; } if (commit(emptyEdit(), { label: 'Edit reset', select: [] })) toast('The edit is reset to the page as it is', { action: () => history('undo'), actionLabel: 'Undo' }); },
     selectScene: (id) => { const k = view?.lay.findIndex((c) => c.scene === id) ?? -1; if (k >= 0) { setSelection(new Set([k])); setTime(view.lay[k].start); tl.reveal(view.lay[k].start); } },
   });
   mountAgent(insp);
   top = new TopBar($('#top-c'), $('#top-r'), {
-    setFormat: (f) => { if (f === S.format) return; S.format = f; emit('project'); scheduleReload(); announce(`Format ${f}`); },
+    setFormat: (f) => { if (f === S.format) return; S.format = f; emit('project'); scheduleReload('format'); announce(`Format ${f}`); persist(); },
     setStyle: (s) => commit({ ...S.edit, style: s }, { label: s ? `Style ${s}` : 'The page’s own style' }),
     setScore: (sc) => commit({ ...S.edit, score: sc }, { label: 'Score changed' }),
     undo: () => history('undo'), redo: () => history('redo'), shortcuts: shortcutSheet,
@@ -483,13 +661,14 @@ async function boot() {
   try { p = await api.project(); }
   catch (err) {
     document.body.classList.remove('is-loading');
-    banner(err.status === 0 ? 'Cannot reach the trailerkit studio server. Is `trailerkit studio` still running?' : err.message, 'err');
+    notice('server', err.status === 0 ? OFFLINE : err.message, { kind: 'err' });
     wellState(h('div.card', h('div.card-ic', { html: icon('offline', { size: 18 }) }), h('h2', 'The studio server is not answering'), h('p', 'Start it again with ', h('code', 'trailerkit studio'), ' in your project, then reload this tab.'), h('div.row', h('button.btn.sm.primary', { type: 'button', onclick: () => location.reload(), html: icon('refresh', { size: 14 }) + 'Reload' }))));
     $('#frame').classList.add('empty'); document.body.classList.add('no-page'); tl.idle = 'Waiting for the studio server'; tl.draw();
     return;
   }
   S.project = p;
   S.pageHash = p.pageHash || null;
+  if (p.page) restoreView(p);
   S.renders = p.renders || [];
   adoptState({ edit: p.edit || emptyEdit(), revision: p.revision ?? 0, canUndo: p.canUndo, canRedo: p.canRedo });
   S.edit = S.saved.edit;
@@ -499,21 +678,36 @@ async function boot() {
   $('#proj-title').title = p.file || p.page || '';
   emit('project'); emit('renders');
   setStatus(isEmptyEdit(S.saved.edit) ? 'idle' : 'edited');
-  if (p.editError) toast('edit.json could not be read', { kind: 'warn', detail: p.editError, timeout: 9000 });
+  if (p.editError) editFileNotice(p.editError);
   if (!p.page) { document.body.classList.remove('is-loading'); emptyCard(); insp.render(); tl.root.classList.add('tl-empty'); return; }
   if (S.native) refreshView();
   insp.render();
   api.requests().then((list) => { S.requests = list || []; emit('requests'); }).catch(() => {});
   loadPage();
+  on('time loop view', persist);
+  addEventListener('pagehide', persistNow);
 
   // the server's events
   events({
     hello: () => {},
-    edit: (d) => { if (!d || d.revision <= S.saved.revision) return; if (inflight) { laterEvent = d; return; } adoptRemote(d); },
+    edit: (d) => {
+      if (!d) return;
+      // edit.json on disk: broken (the server keeps the last good edit), or fine again
+      if (d.error) editFileNotice(d.error); else editFileNotice(null);
+      if (d.revision <= S.saved.revision) return;
+      if (inflight) { laterEvent = d; return; }
+      adoptRemote(d);
+    },
     page: (d) => {
+      // the same files as the page on screen (a write that changed nothing): nothing to reload
+      if (d?.pageHash && d.pageHash === S.pageHash && S.loaded && !S.pageError) return;
       pageSeq++;
       if (d?.pageHash && d.pageHash !== S.pageHash) { S.pageHash = d.pageHash; expectStems(); } // the old sound is not this page's
-      toast('The page changed: reloading', { timeout: 1800 }); api.project().then((np) => { S.project = { ...S.project, ...np }; scenes = baseScenes(S.native?.scenes || [], np.storyboard, nativeD()); emit('project'); }).catch(() => {}); lookKey = null; scheduleReload(); },
+      const files = (d?.files || []).slice(0, 3).join(', ') + ((d?.files?.length || 0) > 3 ? ` and ${d.files.length - 3} more` : '');
+      toast('The page changed: reloading', { id: 'page-changed', detail: files || null, timeout: 1800 });
+      api.project().then((np) => { S.project = { ...S.project, ...np }; scenes = baseScenes(S.native?.scenes || [], np.storyboard, nativeD()); emit('project'); }).catch(() => {});
+      lookKey = null; scheduleReload('page');
+    },
     render: (r) => r?.id && upsertRender(r),
     thumbs: (d) => {
       // only the set this tab asked for (another format, or another tab's, is not ours)
@@ -524,20 +718,29 @@ async function boot() {
     request: (d) => {
       if (!d?.id) return;
       const r = S.requests.find((x) => x.id === d.id);
+      if (d.state === 'dismissed') { if (r) { S.requests = S.requests.filter((x) => x.id !== d.id); emit('requests'); } return; }
       if (r) { const was = r.state; Object.assign(r, { state: d.state, note: d.note ?? r.note }); agentEvent(r, d); if (was !== 'done' && d.state === 'done') toast('Your agent finished a request', { kind: 'success', detail: d.note || r.text, timeout: 6000 }); if (was !== 'failed' && d.state === 'failed') toast('Your agent could not do a request', { kind: 'error', detail: d.note || r.text, timeout: 8000 }); emit('requests'); }
       else api.requests().then((list) => { S.requests = list || []; emit('requests'); }).catch(() => {});
     },
   }, async (online, wasDown) => {
     S.online = online; emit('online');
-    if (!online) { banner('Lost the connection to trailerkit studio. Reconnecting…', 'warn', { spin: true }); return; }
-    banner(null);
+    if (!online) { notice('offline', `${OFFLINE} Reconnecting…`, { spin: true }); if (S.status !== 'saving') settleStatus(); return; }
+    notice('offline', null); notice('server', null);
     if (wasDown) {
-      try { const r = await fetch('/api/edit', { cache: 'no-store' }).then((x) => x.json()); if (r.revision !== S.saved.revision) adoptRemote({ ...r, by: 'reconnect' }); } catch {}
-      api.renders().then((list) => { S.renders = list; emit('renders'); }).catch(() => {});
-      toast('Reconnected', { kind: 'success', timeout: 1600 });
-    }
+      // what happened while it was gone: the edit (ours to save, or theirs to show), the renders
+      await resync();
+      api.renders().then((list) => {
+        list = list || [];
+        // the server's list wins, except that a render it knows is never moved back from done or failed;
+        // a live one it no longer knows (it restarted) is gone
+        S.renders = S.renders.filter((x) => FINAL.has(x.state) || list.some((y) => y.id === x.id));
+        for (const r of list) upsertRender(r);
+        emit('renders');
+      }).catch(() => {});
+      api.requests().then((list) => { S.requests = list || []; emit('requests'); }).catch(() => {});
+    } else settleStatus();
   });
 }
 
-window.__studio = { state, get view() { return view; }, get preview() { return preview; }, get timeline() { return tl; }, get mixer() { return mixer; }, commit, setTime, play, pause };
+window.__studio = { state, get view() { return view; }, get preview() { return preview; }, get timeline() { return tl; }, get mixer() { return mixer; }, commit, setTime, play, pause, notices, toast, toasts: toastsShown, upsertRender, persistNow };
 boot().catch((e) => { console.error(e); toast('The studio failed to start', { kind: 'error', detail: e.message, timeout: 0 }); });

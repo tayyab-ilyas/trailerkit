@@ -58,8 +58,8 @@ function project() {
     version: 'mock', api: 1, page: PAGE, url: '/page/' + PAGE, file: join(PAGE_DIR, PAGE), dir: PAGE_DIR, title: title(), storyboard, ...editState(), editError: null, native, pageHash: pageHash(),
     styles: [{ name: 'classic', source: 'builtin', genre: 'pop' }, { name: 'keynote', source: 'builtin', genre: 'cinematic' }, { name: 'pitch', source: 'builtin', genre: 'lofi' }, { name: 'hype', source: 'builtin', genre: 'trap' }, { name: 'studio', source: 'builtin', genre: 'garage' }],
     scores: [
-      { name: 'pop', source: 'builtin', genre: 'pop', bpm: 112, key: 'F' }, { name: 'cinematic', source: 'builtin', genre: 'cinematic', bpm: 72, key: 'F' },
-      { name: 'lofi', source: 'builtin', genre: 'lofi', bpm: 84, key: 'F' }, { name: 'trap', source: 'builtin', genre: 'trap', bpm: 140, key: 'F' }, { name: 'garage', source: 'builtin', genre: 'garage', bpm: 132, key: 'F' },
+      { name: 'pop', source: 'builtin', genre: 'pop', bpm: 96, key: null }, { name: 'cinematic', source: 'builtin', genre: 'cinematic', bpm: 72, key: null },
+      { name: 'lofi', source: 'builtin', genre: 'lofi', bpm: 100, key: null }, { name: 'trap', source: 'builtin', genre: 'trap', bpm: 124, key: null }, { name: 'garage', source: 'builtin', genre: 'garage', bpm: 120, key: null },
       { name: 'demo-pulse', source: 'demo-pack', genre: 'pop', bpm: 118, key: 'A', scale: 'minor', title: 'Demo pulse', summary: 'An installed preset, to show the picker', preset: true }],
     locked: PRO.map((x) => ({ ...x, buy: BUY[x.kind] })),
     formats: ['16:9', '9:16', '1:1'], renders: renders.map(pub),
@@ -235,6 +235,10 @@ const server = createServer(async (req, res) => {
       return json(res, 200, pub(r));
     }
     if (p === '/api/requests' && m === 'GET') return json(res, 200, requests);
+    const dq = /^\/api\/requests\/([^/]+)$/.exec(p);
+    if (dq && m === 'DELETE') { const i = requests.findIndex((r) => r.id === dq[1]); if (i < 0) return fail(res, 404, `no request "${dq[1]}"`); requests.splice(i, 1); send('request', { id: dq[1], state: 'dismissed', note: null }); return json(res, 200, { id: dq[1], state: 'dismissed' }); }
+    // dev only: send any event to the open editors (tests use it for states the mock can't make)
+    if (p === '/dev/emit' && m === 'POST') { const b = await body(req); send(b.event, b.data); return json(res, 200, { ok: true }); }
     // the agent runner (lib/agentrun.mjs): the mock runs nothing, its requests are answered above
     if (p === '/api/agents' && m === 'GET') return json(res, 200, { providers: [{ id: 'claude', name: 'Claude Code', installed: false, signedIn: null, version: null, experimental: false, signInHint: 'run `claude` once in a terminal to sign in', installHint: '', warning: null }], settings: agentSettings, root: PAGE_DIR, running: null, queued: [] });
     if (p === '/api/settings' && m === 'GET') return json(res, 200, agentSettings);
@@ -246,6 +250,7 @@ const server = createServer(async (req, res) => {
       if (!text) return fail(res, 400, 'text is required: what should the agent change?');
       const r = { id: 'req-' + Date.now().toString(36), kind, text, scene: b.scene ?? null, at: b.at ?? null, selection: b.selection ?? null, state: 'pending', note: null, created: new Date().toISOString() };
       requests.push(r); send('request', { id: r.id, state: 'pending', note: null, kind });
+      if (b.manual) return json(res, 200, { id: r.id, state: 'pending' }); // stays pending (nobody works it)
       setTimeout(() => { Object.assign(r, { state: 'working', note: 'Reading the page and the storyboard' }); send('request', { id: r.id, state: r.state, note: r.note, kind }); }, 2500);
       setTimeout(() => { Object.assign(r, { state: 'done', note: kind === 'bake' ? 'Baked the edit into the page and reset edit.json.' : `Changed ${r.scene ? `scene "${r.scene}"` : 'the video'} and checked it with snap --beat.` }); send('request', { id: r.id, state: r.state, note: r.note, kind }); }, 7000);
       return json(res, 200, { id: r.id, state: 'pending' });

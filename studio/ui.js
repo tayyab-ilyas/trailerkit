@@ -27,23 +27,77 @@ export function announce(text) {
   if (!live) return; live.textContent = ''; setTimeout(() => (live.textContent = text), 30);
 }
 
+// ---------------------------------------------------------------- styles
+// A few rules the stylesheet doesn't have (the toast count, the banner rows, warnings in the inspector).
+let styled = false;
+export function ensureUiStyle() {
+  if (styled || typeof document === 'undefined') return; styled = true;
+  document.head.append(h('style', { id: 'tk-ui-extra' }, `
+.toast-count{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 5px;margin-left:6px;border-radius:9px;background:#3a3a3a;color:#ddd;font:600 10.5px var(--mono,monospace);vertical-align:1px}
+.toast.bump{animation:tk-bump .25s ease}@keyframes tk-bump{50%{transform:scale(1.03)}}
+#banner.multi{flex-direction:column;align-items:stretch;gap:0;padding:0}
+#banner .brow{display:flex;align-items:center;gap:10px;padding:7px 14px}
+#banner.multi .brow+.brow{border-top:1px solid rgba(255,255,255,.07)}
+#banner .brow.err{background:#2a1214;color:#ffc2c4}
+#banner .brow .btn{flex:none}
+.tx-warn{grid-column:1/-1;padding:0 10px 7px;color:#f6c177;font-size:11.5px;line-height:1.35}
+.tx-warn[hidden]{display:none}
+.req-x{margin:-3px -4px -3px 0;color:var(--ink4,#888)}
+.bake-list{margin:4px 0 14px;padding:0;list-style:none;display:grid;gap:6px;font-size:13px}
+.bake-list li{display:flex;gap:10px}.bake-list b{min-width:74px;color:var(--ink3,#aaa);font-weight:500}
+.render-btn .fmt{margin-left:2px;padding:0 5px;border-radius:5px;background:rgba(0,0,0,.18);font:600 11px var(--mono,monospace)}
+`));
+}
+
 // ---------------------------------------------------------------- toasts
-export function toast(message, { kind = 'info', action, actionLabel, timeout = 4200, detail } = {}) {
+const TOASTS_MAX = 3;
+const live_ = []; // the toasts on screen, oldest first: { key, el, close, count }
+/**
+ * A toast. The same toast again (same `id`, or the same kind, message and detail) while it is on
+ * screen counts up on it instead of stacking; at most 3 are shown (the oldest goes).
+ */
+export function toast(message, { kind = 'info', action, actionLabel, timeout = 4200, detail, id } = {}) {
+  ensureUiStyle();
   const host = document.getElementById('toasts');
+  const key = id ? `id:${id}` : `${kind}|${message}|${detail ?? ''}`;
+  const same = live_.find((x) => x.key === key && !x.closing);
+  if (same) { same.again({ message, detail, kind, timeout }); return same.close; }
   const ic = { info: 'info', success: 'check', error: 'warning', conflict: 'refresh', warn: 'warning' }[kind] || 'info';
+  const msgEl = h('div.toast-msg', message), detEl = h('div.toast-detail', detail ?? ''), countEl = h('span.toast-count', { hidden: true });
+  if (!detail) detEl.hidden = true;
+  msgEl.append(countEl);
   const el = h('div.toast.' + kind, { role: kind === 'error' ? 'alert' : 'status' },
     h('span.toast-ic', { html: icon(ic) }),
-    h('div.toast-body', h('div.toast-msg', message), detail ? h('div.toast-detail', detail) : null),
+    h('div.toast-body', msgEl, detEl),
     action ? h('button.btn.sm.ghost.toast-act', { type: 'button', onclick: () => { action(); close(); } }, actionLabel || 'Undo') : null,
     h('button.icon-btn.sm.toast-x', { type: 'button', 'aria-label': 'Dismiss', onclick: () => close(), html: icon('close', { size: 14 }) }));
   host.append(el);
   requestAnimationFrame(() => el.classList.add('in'));
-  let t = timeout ? setTimeout(close, timeout) : null;
-  el.addEventListener('pointerenter', () => clearTimeout(t));
-  el.addEventListener('pointerleave', () => { if (timeout) t = setTimeout(close, 1800); });
-  function close() { clearTimeout(t); el.classList.remove('in'); el.classList.add('out'); setTimeout(() => el.remove(), 220); }
+  let t = timeout ? setTimeout(close, timeout) : null, hover = false;
+  el.addEventListener('pointerenter', () => { hover = true; clearTimeout(t); });
+  el.addEventListener('pointerleave', () => { hover = false; if (timeout) t = setTimeout(close, 1800); });
+  const item = { key, el, close, count: 1, closing: false };
+  item.again = (o) => {
+    item.count++;
+    msgEl.firstChild.textContent = o.message;
+    if (o.detail) { detEl.textContent = o.detail; detEl.hidden = false; }
+    countEl.hidden = false; countEl.textContent = `×${item.count}`;
+    el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump');
+    clearTimeout(t); if (o.timeout && !hover) t = setTimeout(close, o.timeout);
+  };
+  live_.push(item);
+  // the oldest go first when there are more than three
+  const open = live_.filter((x) => !x.closing);
+  if (open.length > TOASTS_MAX) open.slice(0, open.length - TOASTS_MAX).forEach((x) => x.close());
+  function close() {
+    if (item.closing) return; item.closing = true;
+    clearTimeout(t); el.classList.remove('in'); el.classList.add('out');
+    setTimeout(() => { el.remove(); const i = live_.indexOf(item); if (i >= 0) live_.splice(i, 1); }, 220);
+  }
   return close;
 }
+/** The toasts on screen (for tests): [{ message, count }]. */
+export const toastsShown = () => live_.filter((x) => !x.closing).map((x) => ({ message: x.el.querySelector('.toast-msg')?.firstChild?.textContent, count: x.count }));
 
 // ---------------------------------------------------------------- popovers (menus)
 let openPop = null;

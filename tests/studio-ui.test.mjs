@@ -179,6 +179,153 @@ test('a box dragged on empty Scenes space selects the clips it touches', { skip,
   await page.keyboard.press('Escape');
 });
 
+const inspector = () => page.evaluate(() => { const s = window.__studio, k = [...s.state.sel][0]; return { sel: [...s.state.sel], scene: s.view.lay[k]?.scene ?? null, title: document.querySelector('.insp-title')?.textContent, kicker: document.querySelector('.insp-kicker')?.textContent, caption: document.querySelector('.kv dd')?.textContent ?? null, beat: k != null ? s.timeline.hooks.beatOf(s.view.lay[k].scene)?.caption ?? null : null, tags: [...document.querySelectorAll('.insp-head .tags .tag')].map((t) => t.textContent) }; });
+const ctrlZ = async () => { await page.evaluate(() => document.activeElement?.blur()); await page.keyboard.down('Control'); await page.keyboard.press('z'); await page.keyboard.up('Control'); };
+const flat = (v) => [].concat(v ?? []).join('');
+
+test('the inspector shows the selected clip after a reorder and after an undo, tags included', { skip, timeout: 90000 }, async () => {
+  await page.evaluate(() => { window.__studio.timeline.fit(false); window.__studio.timeline.hooks.select(new Set([1])); });
+  const scene = (await inspector()).scene, n = (await sceneOrder()).length;
+  let rev = await page.evaluate(() => window.__studio.state.saved.revision);
+  // what a drag does: the new clips, and the moved clip selected where it landed
+  await page.evaluate((n) => { const s = window.__studio, cl = s.view.lay.map(({ scene, in: i, out, speed }) => ({ scene, in: i, out, speed })); const [m] = cl.splice(1, 1); cl.push(m); s.timeline.hooks.commit(cl, { label: 'Moved', select: [n - 1] }); }, n);
+  let i = await inspector();
+  assert.deepEqual([i.sel, i.scene, i.title], [[n - 1], scene, scene], 'the clip that moved, at once');
+  assert.match(i.kicker, new RegExp(`clip ${n} of ${n}`));
+  if (i.beat) assert.ok(i.caption.includes(flat(i.beat).slice(0, 12)), `its storyboard (${i.caption})`);
+  await settled(rev);
+  rev = await page.evaluate(() => window.__studio.state.saved.revision);
+  await ctrlZ();
+  await page.waitForFunction((r) => window.__studio.state.saved.revision > r, { timeout: 10000 }, rev);
+  i = await inspector();
+  assert.deepEqual([i.sel, i.scene, i.title], [[1], scene, scene], 'the selection follows the clip back');
+  // a speed tag comes with a speed change and goes with its undo
+  rev = await page.evaluate(() => window.__studio.state.saved.revision);
+  await page.evaluate(() => { const s = window.__studio, cl = s.view.lay.map(({ scene, in: i, out, speed }) => ({ scene, in: i, out, speed })); cl[1].speed = 2; s.commit({ ...s.state.edit, clips: cl }); });
+  assert.ok((await inspector()).tags.includes('2×'));
+  await settled(rev);
+  rev = await page.evaluate(() => window.__studio.state.saved.revision);
+  await ctrlZ();
+  await page.waitForFunction((r) => window.__studio.state.saved.revision > r, { timeout: 10000 }, rev);
+  assert.ok(!(await inspector()).tags.includes('2×'), 'no speed tag after the undo');
+});
+
+test('text boxes show the text after an undo, focus and blur write nothing, and an empty text warns', { skip, timeout: 90000 }, async () => {
+  await page.evaluate(() => window.__studio.timeline.hooks.select(new Set()));
+  const box = async () => (await page.$$('.tx textarea'))[0];
+  const orig = await page.$eval('.tx textarea', (t) => t.value);
+  let rev = await page.evaluate(() => window.__studio.state.saved.revision);
+  await (await box()).focus();
+  await page.keyboard.down('Control'); await page.keyboard.press('a'); await page.keyboard.up('Control');
+  await page.keyboard.type('Shipkit'); await page.keyboard.press('Enter');
+  await page.waitForFunction((r) => window.__studio.state.saved.revision > r, { timeout: 10000 }, rev);
+  assert.ok(Object.values(await page.evaluate(() => window.__studio.state.edit.text)).includes('Shipkit'));
+  rev = await page.evaluate(() => window.__studio.state.saved.revision);
+  await ctrlZ();
+  await page.waitForFunction((r) => window.__studio.state.saved.revision > r, { timeout: 10000 }, rev);
+  assert.equal(await page.$eval('.tx textarea', (t) => t.value), orig, 'the box shows the text the edit has now');
+  rev = await page.evaluate(() => window.__studio.state.saved.revision);
+  await (await box()).focus(); await sleep(100); await page.evaluate(() => document.activeElement.blur()); await sleep(1200);
+  assert.equal(await page.evaluate(() => window.__studio.state.saved.revision), rev, 'focus and blur saved nothing');
+  assert.deepEqual(await page.evaluate(() => window.__studio.state.edit.text), {});
+  await (await box()).focus();
+  await page.keyboard.down('Control'); await page.keyboard.press('a'); await page.keyboard.up('Control'); await page.keyboard.press('Backspace');
+  assert.match(await page.$eval('.tx-warn:not([hidden])', (w) => w.textContent), /Empty: this text will disappear/);
+  await page.keyboard.press('Escape');
+  assert.equal(await page.$eval('.tx textarea', (t) => t.value), orig, 'Escape puts back what it showed');
+  assert.equal(await page.$('.tx-warn:not([hidden])'), null);
+});
+
+test('a render that ended never goes back to rendering', { skip, timeout: 20000 }, async () => {
+  const r = await page.evaluate(() => {
+    const s = window.__studio;
+    s.upsertRender({ id: 'render-test-1', state: 'running', progress: 0.03, frame: 3, frames: 100, format: '16:9', at: Date.now() });
+    s.upsertRender({ id: 'render-test-1', state: 'failed', cancelled: true, error: 'cancelled', progress: 0.03 });
+    s.upsertRender({ id: 'render-test-1', state: 'running', progress: 0.04, frame: 4, frames: 100 }); // a late progress line
+    return { state: s.state.renders.find((x) => x.id === 'render-test-1').state, btn: document.querySelector('.render-btn').textContent };
+  });
+  assert.equal(r.state, 'failed');
+  assert.doesNotMatch(r.btn, /%|Starting/);
+  assert.match(r.btn, /Render\s*16:9/, 'and the button says which format renders');
+});
+
+test('the same toast again counts up on it, and at most three are shown', { skip, timeout: 20000 }, async () => {
+  const r = await page.evaluate(async () => {
+    const s = window.__studio;
+    for (let i = 0; i < 4; i++) s.toast('The page changed: reloading', { timeout: 5000 });
+    const one = s.toasts().filter((t) => t.message === 'The page changed: reloading');
+    for (let i = 0; i < 5; i++) s.toast(`Toast ${i}`, { timeout: 5000 });
+    await new Promise((r) => setTimeout(r, 300));
+    return { one, shown: s.toasts().length, onScreen: document.querySelectorAll('#toasts .toast:not(.out)').length };
+  });
+  assert.deepEqual(r.one.map((t) => t.count), [4]);
+  assert.ok(r.shown <= 3 && r.onScreen <= 3, `${r.shown} toasts shown`);
+});
+
+test('a genre from the Score menu plays at the bpm the menu shows', { skip, timeout: 90000 }, async () => {
+  await page.click('button.picker[aria-label="Score"]');
+  const shown = await page.evaluate(() => { const b = [...document.querySelectorAll('.mi')].find((x) => /Cinematic/.test(x.textContent)); return parseInt(b.querySelector('.mi-meta').textContent); });
+  const rev = await page.evaluate(() => window.__studio.state.saved.revision);
+  await page.evaluate(() => [...document.querySelectorAll('.mi')].find((x) => /Cinematic/.test(x.textContent)).click());
+  await settled(rev);
+  await page.waitForFunction(() => window.__studio.state.loaded.tracks.score?.genre === 'cinematic', { timeout: 30000 });
+  const r = await page.evaluate(() => ({ edit: window.__studio.state.edit.score, page: window.__studio.state.loaded.tracks.score.bpm, btn: document.querySelector('button.picker[aria-label="Score"]').textContent }));
+  assert.deepEqual(r.edit, { genre: 'cinematic', bpm: shown });
+  assert.equal(Math.round(r.page), shown, 'the page plays it at that bpm');
+  assert.match(r.btn, new RegExp(`cinematic · ${shown}`));
+  const rev2 = await page.evaluate(() => window.__studio.state.saved.revision);
+  await page.evaluate(() => { const s = window.__studio; s.commit({ ...s.state.edit, score: null }); });
+  await settled(rev2);
+});
+
+test('a broken edit.json shows a lasting warning until it is valid again', { skip, timeout: 20000 }, async () => {
+  const emit = (event, data) => page.evaluate((b) => fetch('/dev/emit', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) }), { event, data });
+  const rev = await page.evaluate(() => window.__studio.state.saved.revision);
+  await emit('edit', { revision: rev, by: 'file', error: 'C:\\proj\\edit.json: not valid JSON (Unexpected token o)' });
+  await page.waitForFunction(() => !document.querySelector('#banner').hidden, { timeout: 5000 });
+  const text = await page.$eval('#banner', (b) => b.textContent);
+  assert.match(text, /edit\.json has an error: not valid JSON/);
+  assert.match(text, /keeps your last good edit/);
+  assert.ok(!/C:\\proj/.test(text), 'without the path');
+  await sleep(4500);
+  assert.equal(await page.$eval('#banner', (b) => b.hidden), false, 'it lasts');
+  await emit('edit', { revision: rev, by: 'file', error: null, fixed: true });
+  await page.waitForFunction(() => document.querySelector('#banner').hidden, { timeout: 5000 });
+});
+
+test('requests nobody is working on can be dismissed', { skip, timeout: 20000 }, async () => {
+  const id = await page.evaluate(() => fetch('/api/ask', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text: 'An old request nobody will work', manual: true }) }).then((r) => r.json()).then((r) => r.id));
+  await page.waitForFunction((id) => document.querySelector(`.req[data-id="${id}"] .req-x`), { timeout: 5000 }, id);
+  await page.click(`.req[data-id="${id}"] .req-x`);
+  await page.waitForFunction((id) => !document.querySelector(`.req[data-id="${id}"]`), { timeout: 5000 }, id);
+  assert.ok(!(await page.evaluate(() => fetch('/api/requests').then((r) => r.json()))).some((r) => r.id === id));
+});
+
+test('Bake asks first, listing what it bakes, and is off when there is nothing to bake', { skip, timeout: 60000 }, async () => {
+  await page.evaluate(() => window.__studio.timeline.hooks.select(new Set()));
+  const bakeBtn = () => page.evaluate(() => { const b = [...document.querySelectorAll('.insp-scroll button')].find((x) => /Bake into page/.test(x.textContent)); return { disabled: b.disabled }; });
+  if (!(await page.evaluate(() => JSON.stringify(window.__studio.state.edit) === JSON.stringify({ version: 1, clips: [], text: {}, style: null, score: null, mute: { sfx: false, music: false, voice: false } })))) {
+    const rev = await page.evaluate(() => window.__studio.state.saved.revision);
+    await page.evaluate(() => window.__studio.commit({ version: 1, clips: [], text: {}, style: null, score: null, mute: { sfx: false, music: false, voice: false } }));
+    await settled(rev);
+  }
+  assert.equal((await bakeBtn()).disabled, true, 'an empty edit has nothing to bake');
+  const rev = await page.evaluate(() => window.__studio.state.saved.revision);
+  await page.evaluate(() => { const s = window.__studio, key = s.state.loaded.tracks.texts[0].key; s.commit({ ...s.state.edit, style: 'pitch', text: { [key]: 'New words' } }); });
+  await settled(rev);
+  assert.equal((await bakeBtn()).disabled, false);
+  await page.evaluate(() => [...document.querySelectorAll('.insp-scroll button')].find((x) => /Bake into page/.test(x.textContent)).click());
+  await page.waitForSelector('.modal .bake-list');
+  const list = await page.$$eval('.modal .bake-list li', (l) => l.map((x) => x.textContent));
+  assert.deepEqual(list, ['Text1 text rewritten', 'Stylepitch']);
+  await page.keyboard.press('Escape');
+  await sleep(300);
+  assert.equal(await page.$('.modal'), null, 'Cancel asks nothing');
+  const rev2 = await page.evaluate(() => window.__studio.state.saved.revision);
+  await page.evaluate(() => window.__studio.commit({ version: 1, clips: [], text: {}, style: null, score: null, mute: { sfx: false, music: false, voice: false } }));
+  await settled(rev2);
+});
+
 test('the stems: cached on the server, never the old sound after an edit, the cache on the next load', { skip, timeout: 240000 }, async () => {
   // the first load synthesised them in the page and kept them on the server
   await page.waitForFunction(() => window.__studio.state.stemSource && window.__studio.mixer.key.music, { timeout: 120000 });
@@ -210,6 +357,24 @@ test('the stems: cached on the server, never the old sound after an edit, the ca
   await page.waitForFunction(() => window.__studio?.mixer?.live('music'), { timeout: 60000, polling: 50 });
   assert.equal(await page.evaluate(() => window.__studio.state.stemSource), 'cache');
   assert.ok(Date.now() - t0 < 15000, `music after ${Date.now() - t0} ms`);
+});
+
+test('the format, the playhead, the loop and the zoom are kept for the project across a reload', { skip, timeout: 120000 }, async () => {
+  await page.click('.seg [data-f="9:16"]');
+  await page.waitForFunction(() => !document.querySelector('#frame iframe.next') && window.__studio.state.loaded.H > window.__studio.state.loaded.W, { timeout: 60000 });
+  await page.evaluate(() => { const s = window.__studio; s.setTime(3.3); s.state.loop = { on: true, in: 2, out: 5 }; s.timeline.zoomTo(s.timeline.pps * 3, 0, false, 120); s.persistNow(); });
+  const want = await page.evaluate(() => ({ pps: Math.round(window.__studio.timeline.pps) }));
+  await page.reload({ waitUntil: 'load' });
+  await page.waitForFunction(() => window.__studio?.state.loaded && !document.body.classList.contains('is-loading'), { timeout: 90000 });
+  await sleep(500);
+  const r = await page.evaluate(() => { const s = window.__studio; return { format: s.state.format, time: +s.state.time.toFixed(2), loop: s.state.loop, pps: Math.round(s.timeline.pps), btn: document.querySelector('.render-btn').textContent }; });
+  assert.deepEqual([r.format, r.time, r.loop], ['9:16', 3.3, { on: true, in: 2, out: 5 }]);
+  assert.equal(r.pps, want.pps, 'the zoom');
+  assert.match(r.btn, /Render\s*9:16/, 'and Render says it renders 9:16');
+  // back as it was
+  await page.click('.seg [data-f="16:9"]');
+  await page.evaluate(() => { const s = window.__studio; s.state.loop = { on: false, in: null, out: null }; s.setTime(0); s.persistNow(); });
+  await page.waitForFunction(() => !document.querySelector('#frame iframe.next') && window.__studio.state.loaded.W > window.__studio.state.loaded.H, { timeout: 60000 });
 });
 
 test('no console errors after editing', { skip }, () => assert.deepEqual(errors, []));

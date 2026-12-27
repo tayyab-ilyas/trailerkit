@@ -12,6 +12,9 @@ const SW = {
 };
 const swatch = (name) => { const c = SW[name] || ['#2a2a2a', '#5a5a5a', '#9a9a9a']; return h('span.swatch', { 'aria-hidden': 'true' }, ...c.map((x) => h('i', { style: { background: x } }))); };
 export const pretty = (s) => { s = String(s ?? '').replace(/[-_]+/g, ' '); return s.charAt(0).toUpperCase() + s.slice(1); };
+const FORMAT_SIZE = { '16:9': '1920×1080', '9:16': '1080×1920', '1:1': '1080×1080' };
+/** The score edit for a built-in genre, as its menu item shows it: the genre at its bpm. */
+export const genreScore = (s) => ({ genre: s.genre || s.name, ...(s.bpm ? { bpm: s.bpm } : {}), ...(s.key ? { key: s.key } : {}) });
 const GENRE_NOTE = { pop: 'bright, four on the floor', cinematic: 'pads, hits, a slow build', lofi: 'dusty keys, laid back', trap: '808s and fast hats', garage: 'shuffled two-step' };
 
 export class TopBar {
@@ -31,7 +34,7 @@ export class TopBar {
     this.drawerBtn = h('button.icon-btn', { type: 'button', 'aria-haspopup': 'dialog', 'aria-expanded': 'false', 'aria-label': 'Renders', 'data-tip': 'Renders', html: icon('stack'), onclick: () => this.drawer() });
     this.renderBtn = h('button.btn.primary.render-btn', { type: 'button', 'data-tip': 'Render the video', 'data-keys': `${MOD} E`, onclick: () => this.renderClick() });
     right.append(this.styleBtn, this.scoreBtn, h('span.vsep'), this.undoBtn, this.redoBtn, this.keysBtn, h('span.vsep'), this.drawerBtn, this.renderBtn);
-    on('project edit tracks', () => this.sync());
+    on('project edit tracks', () => { this.sync(); this.syncRender(); if (this.drawerPanel) this.fillDrawer(); });
     on('renders', () => { this.syncRender(); if (this.drawerPanel) this.fillDrawer(); });
     this.sync(); this.syncRender();
   }
@@ -85,7 +88,8 @@ export class TopBar {
       item('The page’s own', tr?.score ? `${tr.score.genre || 'score'} · ${Math.round(tr.score.bpm)} bpm${tr.score.key ? ` · ${tr.score.key}${tr.score.scale === 'minor' ? 'm' : ''}` : ''}` : 'as the page was written', pick(null), { checked: !sc }),
       h('div.menu-sep'),
       h('div.menu-h', 'Genres'),
-      ...builtin.map((s) => item(s.name, GENRE_NOTE[s.genre || s.name] || s.genre, pick({ genre: s.genre || s.name }), { checked: !sc?.preset && sc?.genre === (s.genre || s.name), meta: s.bpm ? `${s.bpm} bpm` : null })),
+      // a genre plays at the bpm it shows here (sent with it); its key stays the page's own
+      ...builtin.map((s) => item(s.name, GENRE_NOTE[s.genre || s.name] || s.genre, pick(genreScore(s)), { checked: !sc?.preset && sc?.genre === (s.genre || s.name), meta: s.bpm ? `${s.bpm} bpm` : null })),
       presets.length ? h('div.menu-h', 'Installed presets') : null,
       ...presets.map((s) => item(s.title || pretty(s.name), s.summary || [s.genre, s.key && `${s.key}${s.scale === 'minor' ? 'm' : ''}`].filter(Boolean).join(' · '), pick({ preset: s.name }), { checked: sc?.preset === s.name, meta: s.bpm ? `${s.bpm} bpm` : s.source })),
       locked.length ? h('div.menu-h', h('span', 'Scores Pro'), h('span.pro', { html: icon('lock', { size: 12 }) + 'not installed' })) : null,
@@ -99,11 +103,14 @@ export class TopBar {
   buy(url) { closePopover(); if (url) window.open(url, '_blank', 'noopener'); }
 
   // ---------------------------------------------------------------- render
+  /** The format the Render button renders: the one on screen. */
+  renderFormat() { const f = state.format; return { f, size: FORMAT_SIZE[f] || f }; }
   active() { return state.renders.find((r) => r.state === 'running') || state.renders.find((r) => r.state === 'queued'); }
   syncRender() {
     const r = this.active(), b = this.renderBtn;
     const queued = state.renders.filter((x) => x.state === 'queued').length;
-    if (!r) { b.classList.remove('busy'); b.innerHTML = icon('render', { size: 15 }) + '<span>Render</span>'; b.setAttribute('aria-label', 'Render the video'); }
+    const { f, size } = this.renderFormat();
+    if (!r) { b.classList.remove('busy'); b.innerHTML = icon('render', { size: 15 }) + `<span>Render</span><span class="fmt">${f}</span>`; b.setAttribute('aria-label', `Render the video, ${f} (${size})`); b.dataset.tip = `Render ${f} · ${size} · MP4`; }
     else {
       const p = r.state === 'running' && r.progress != null ? r.progress : null, C = 2 * Math.PI * 6;
       b.classList.add('busy');
@@ -146,7 +153,7 @@ export class TopBar {
     });
     d.replaceChildren(
       h('div.drawer-h', h('h3', 'Renders'), h('button.btn.sm.primary', { type: 'button', onclick: () => this.hooks.render(), html: icon('render', { size: 14 }) + `Render ${state.format}` })),
-      h('div.drawer-opts', h('span', { html: icon('film', { size: 14 }) }), h('span.grow', `${state.format} · 30 fps · MP4`), h('span', 'Motion blur'), blur),
+      h('div.drawer-opts', h('span', { html: icon('film', { size: 14 }) }), h('span.grow', { title: 'The format on screen renders. Switch it with 16:9 · 9:16 · 1:1 at the top.' }, `Renders ${state.format} · ${FORMAT_SIZE[state.format] || ''} · 30 fps · MP4`), h('span', 'Motion blur'), blur),
       list.length ? h('div.rlist', rows) : h('div.drawer-empty', h('div', { html: icon('film', { size: 28 }) }), 'No renders yet. Render writes an MP4 to out/ next to the page.'));
   }
   play(r) {

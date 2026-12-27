@@ -2,6 +2,8 @@
 export class ApiError extends Error {
   constructor(message, status, body) { super(message); this.status = status; this.body = body; }
 }
+/** What the UI says when the server is gone (status 0). */
+export const OFFLINE = 'Can\u2019t reach the studio server. Is it still running?';
 
 async function call(method, path, body, { timeout = 15000 } = {}) {
   const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), timeout);
@@ -10,12 +12,12 @@ async function call(method, path, body, { timeout = 15000 } = {}) {
     const send = method === 'POST' || method === 'PUT';
     res = await fetch(path, { method, headers: send ? { 'content-type': 'application/json' } : {}, body: send ? JSON.stringify(body ?? {}) : undefined, signal: ctl.signal, cache: 'no-store' });
   } catch (e) {
-    throw new ApiError(e.name === 'AbortError' ? 'the studio server did not answer in time' : 'cannot reach the studio server', 0, null);
+    throw new ApiError(e.name === 'AbortError' ? 'The studio server did not answer in time. Is it still running?' : OFFLINE, 0, null);
   } finally { clearTimeout(timer); }
   let data = null;
   const text = await res.text();
   try { data = text ? JSON.parse(text) : null; } catch { data = { error: text.slice(0, 300) }; }
-  if (!res.ok) throw new ApiError(data?.error || `${method} ${path}: ${res.status}`, res.status, data);
+  if (!res.ok) throw new ApiError(data?.error || `The studio server answered ${res.status} to ${method} ${path.split('?')[0]}`, res.status, data);
   return data;
 }
 
@@ -44,6 +46,8 @@ export const api = {
   },
   ask: (o) => call('POST', '/api/ask', o),
   requests: () => call('GET', '/api/requests'),
+  dismissRequest: (id) => call('DELETE', `/api/requests/${encodeURIComponent(id)}`),
+  edit: () => call('GET', '/api/edit'),
   // the agent runner (agent.js)
   agents: (refresh) => call('GET', `/api/agents${refresh ? '?refresh=1' : ''}`, null, { timeout: 30000 }),
   putSettings: (o) => call('PUT', '/api/settings', o, { timeout: 30000 }),
