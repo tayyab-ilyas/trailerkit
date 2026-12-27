@@ -6,6 +6,18 @@ Each version is released when a PR that bumps `version` in `package.json` is mer
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-27
+
+### Added
+- **`trailerkit studio`: a local timeline editor for the video.** `trailerkit studio [page]` opens the page as the player, with a timeline under it and an inspector beside it, on 127.0.0.1. See [docs/studio.md](docs/studio.md).
+  - The timeline has tracks for scenes (with filmstrips), camera moves, text, effects (sound effects, cuts and fx.js effects), the voice (with waveforms) and the music's sections with the drop. Edits snap to beats, bars, cuts and the drop.
+  - Trim, reorder (one clip or several), split, delete, duplicate and change speed (0.25–4×); rewrite texts; swap the style and the score; mute music, effects or voice; switch between 16:9, 9:16 and 1:1. Undo and redo survive a restart.
+  - Render from the studio, in the current format, with progress and a list of renders.
+  - **Ask the agent:** a request goes to your coding agent over MCP (`studio_requests` and `studio_resolve`), or the studio runs your own signed-in agent CLI on it: Claude Code (verified), Codex, Gemini CLI, opencode and Cursor Agent (experimental). It's off until you turn it on, it can only edit the project and run trailerkit, and trailerkit never asks for or handles an API key. `trailerkit studio --agent <id>` picks one.
+- **`edit.json`: non-destructive edits.** The studio writes its changes to `edit.json` next to the page and never rewrites the page. The runtime applies it, and so do `render`, `snap` and `beats`, so the preview and the MP4 match; the voice and the subtitles follow cuts and speed. `--no-edit` ignores it and `--edit <file>` uses another. "Bake into page" asks your agent to make the edit part of the page. The format is in [studio/CONTRACT.md](studio/CONTRACT.md).
+- **Studio mode in the runtime:** with `?studio=1`, `api.studio` gives the page's tracks, its own timeline and the mapping between the two. fx.js effects are recorded there.
+- The installed skill gains `studio.md`, for requests that come from the studio.
+
 ## [0.12.0] - 2026-12-25
 
 ### Added
@@ -244,7 +256,8 @@ First release to use (0.1.0 was published by mistake with a wrong `npx` command)
 ### Fixed
 - `init` takes the `npx` command it writes into the skill from `package.json`, so agents always run this package. 0.1.0 wrote `npx trailerkit`, a name this project doesn't own; don't use 0.1.0.
 
-[Unreleased]: https://github.com/tayyab-ilyas/trailerkit/compare/v0.12.0...HEAD
+[Unreleased]: https://github.com/tayyab-ilyas/trailerkit/compare/v0.13.0...HEAD
+[0.13.0]: https://github.com/tayyab-ilyas/trailerkit/compare/v0.12.0...v0.13.0
 [0.12.0]: https://github.com/tayyab-ilyas/trailerkit/compare/v0.11.2...v0.12.0
 [0.11.2]: https://github.com/tayyab-ilyas/trailerkit/compare/v0.11.1...v0.11.2
 [0.11.1]: https://github.com/tayyab-ilyas/trailerkit/compare/v0.11.0...v0.11.1
