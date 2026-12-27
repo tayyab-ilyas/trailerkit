@@ -10,7 +10,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { startStudio } from '../lib/studio.mjs';
 import {
-  PROVIDERS, claudeParser, codexParser, geminiParser, createDetector, fakeProvider, buildPrompt, spawnSpec, mergeSettings,
+  PROVIDERS, geminiSettings, geminiSystemSettingsPath, claudeParser, codexParser, geminiParser, createDetector, fakeProvider, buildPrompt, spawnSpec, mergeSettings,
   readSettings, DEFAULT_SETTINGS, projectRoot, trailerkitCommands, systemPrompt, which, mcpConfig,
 } from '../lib/agentrun.mjs';
 
@@ -158,6 +158,44 @@ test('the other CLIs: project-scoped, edits on, no blanket skip (cursor-agent sa
   assert.equal(perm.bash['*'], 'deny');
   assert.equal(perm.bash['npx @txyyxb/trailerkit *'], 'allow');
   assert.ok(by['cursor-agent'].warning && by['cursor-agent'].command(ctx).args.includes('--force'));
+});
+
+test('codex, gemini and opencode get the trailerkit MCP server for the run; cursor-agent its headless flags when it has them', () => {
+  const by = Object.fromEntries(PROVIDERS.map((p) => [p.id, p]));
+  const want = mcpConfig().mcpServers.trailerkit;
+  const runsDir = join(tmp, 'runs-mcp');
+  const env = { GEMINI_CLI_SYSTEM_SETTINGS_PATH: join(tmp, 'no-such-system-settings.json') };
+  const ctx = { prompt: 'P', systemFile: 's', root: '/proj', cli: 'npx @txyyxb/trailerkit', runsDir, env };
+  // codex: -c overrides, TOML values (JSON strings and arrays are TOML), pre-approved tools
+  const codex = by.codex.command(ctx).args, cv = (k) => { const i = codex.findIndex((x) => x.startsWith(`mcp_servers.trailerkit.${k}=`)); assert.equal(codex[i - 1], '-c', k); return JSON.parse(codex[i].split('=').slice(1).join('=')); };
+  assert.equal(cv('command'), want.command);
+  assert.deepEqual(cv('args'), want.args);
+  assert.equal(cv('default_tools_approval_mode'), 'approve');
+  assert.ok(codex.indexOf('-C') > codex.lastIndexOf('-c'), 'the overrides come before the prompt');
+  // gemini: a settings file of its own, the server trusted, the folder trusted for the run
+  const gem = by.gemini.command(ctx);
+  assert.deepEqual(gem.args.slice(gem.args.indexOf('--allowed-mcp-server-names'), gem.args.indexOf('--allowed-mcp-server-names') + 2), ['--allowed-mcp-server-names', 'trailerkit']);
+  assert.equal(gem.env.GEMINI_CLI_TRUST_WORKSPACE, 'true');
+  const gs = JSON.parse(readFileSync(gem.env.GEMINI_CLI_SYSTEM_SETTINGS_PATH, 'utf8'));
+  assert.deepEqual(gs.mcpServers.trailerkit, { command: want.command, args: want.args, trust: true, timeout: 120000 });
+  // …on top of the machine's own system settings, which stay as they are
+  const sys = join(tmp, 'gemini-system.json');
+  writeFileSync(sys, JSON.stringify({ tools: { core: ['ReadFileTool'] }, mcpServers: { corp: { command: 'corp-mcp' } } }));
+  const merged = JSON.parse(readFileSync(geminiSettings(runsDir, { GEMINI_CLI_SYSTEM_SETTINGS_PATH: sys }), 'utf8'));
+  assert.deepEqual(merged.tools, { core: ['ReadFileTool'] });
+  assert.deepEqual(Object.keys(merged.mcpServers), ['corp', 'trailerkit']);
+  writeFileSync(sys, '{ not json');
+  assert.equal(geminiSettings(runsDir, { GEMINI_CLI_SYSTEM_SETTINGS_PATH: sys }), null, 'unreadable: no MCP rather than losing them');
+  assert.equal(by.gemini.command({ ...ctx, env: { GEMINI_CLI_SYSTEM_SETTINGS_PATH: sys } }).env.GEMINI_CLI_SYSTEM_SETTINGS_PATH, undefined);
+  assert.equal(geminiSystemSettingsPath({}, 'linux'), '/etc/gemini-cli/settings.json');
+  // opencode: in its inline config, next to the permissions
+  const oc = JSON.parse(by.opencode.command(ctx).env.OPENCODE_CONFIG_CONTENT);
+  assert.deepEqual(oc.mcp.trailerkit, { type: 'local', command: [want.command, ...want.args], enabled: true });
+  // cursor-agent: --trust and --approve-mcps only when its --help lists them
+  const cur = (features) => by['cursor-agent'].command({ ...ctx, features }).args;
+  assert.ok(!cur({}).includes('--trust') && !cur({}).includes('--approve-mcps'));
+  assert.ok(cur({ trust: true, approveMcps: true }).includes('--trust') && cur({ trust: true, approveMcps: true }).includes('--approve-mcps'));
+  assert.equal(cur({ trust: true }).at(-1), 'P', 'the prompt stays last');
 });
 
 test('detection: { installed, version, signedIn } for each, cached', async () => {
