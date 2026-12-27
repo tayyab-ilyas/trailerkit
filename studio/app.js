@@ -45,6 +45,7 @@ function refreshView() {
   if (!(nativeD() > 0)) return;
   view = projected(clips());
   tl.setView(view);
+  emit('view');
   const v = view, tr = loadedNow()?.tracks;
   tl.setMeta({
     scenes: `${v.lay.length} clip${v.lay.length === 1 ? '' : 's'} · ${v.D.toFixed(1)}s`,

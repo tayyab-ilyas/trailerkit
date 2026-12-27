@@ -42,6 +42,8 @@ export class Inspector {
     on('selection edit tracks project review', () => this.render());
     on('requests', () => this.renderRequests());
     on('time', () => this.updateContext());
+    // the view is recomputed after an edit lands (a proposal accepted, the page reloaded): its length follows
+    on('view', () => this.updateVideoSub());
   }
 
   /**
@@ -157,7 +159,14 @@ export class Inspector {
     return out;
   }
   /** Everything that follows the edit without a rebuild: timing, tags, and the words in each text box. */
+  videoSubText() {
+    const tr = state.loaded?.tracks, D = this.hooks.duration(), native = this.hooks.native();
+    return `${clock(D)}${Math.abs(D - native) > 0.01 ? ` · page ${clock(native)}` : ''} · ${tr ? `${tr.W}×${tr.H}` : state.format}`;
+  }
+  updateVideoSub() { if (this.id === 'video' && this.videoSub?.isConnected) this.videoSub.textContent = this.videoSubText(); }
+
   update(k) {
+    if (k == null) this.updateVideoSub();
     const f = this.fields;
     if (f && k != null) {
       const c = this.hooks.layout()[k];
@@ -189,7 +198,7 @@ export class Inspector {
     const head = h('div.insp-head',
       h('div.insp-kicker', 'video'),
       h('div.insp-title', h('span', p.storyboard?.product?.name || p.title || 'Video')),
-      h('div.insp-sub', `${clock(D)}${Math.abs(D - native) > 0.01 ? ` · page ${clock(native)}` : ''} · ${tr ? `${tr.W}×${tr.H}` : state.format}`),
+      this.videoSub = h('div.insp-sub', this.videoSubText()),
       h('div.tags', h('span.tag', `${this.hooks.clips().length} clips`), tr?.style ? h('span.tag', tr.style) : null, tr?.score?.genre ? h('span.tag', `${tr.score.genre} · ${Math.round(tr.score.bpm)} bpm`) : null, e.clips?.length ? h('span.tag', { style: { color: '#ffb08f' } }, 'edited') : null));
     const mute = h('div.toggles', ...[['music', 'Music', 'music'], ['sfx', 'Sound effects', 'effects'], ['voice', 'Voiceover', 'voice']].map(([k, label, ic]) => {
       const sw = h('button.switch', { type: 'button', role: 'switch', 'aria-checked': e.mute?.[k] ? 'false' : 'true', 'aria-label': label });

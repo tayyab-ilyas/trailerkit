@@ -203,7 +203,7 @@ export function open(id, { side } = {}) {
   if (ae && (ae.tagName === 'TEXTAREA' || (ae.tagName === 'INPUT' && ae.type !== 'checkbox') || ae.isContentEditable)) ae.blur();
   compute();
   emit('review'); draw();
-  announce(`Reviewing ${p.title}. ${plural(S.review.rows.length, 'change')}. B switches before and after, Enter accepts, Escape leaves.`);
+  announce(`Reviewing ${p.title}. ${countOf(S.review)}. B switches before and after, Enter accepts, Escape leaves.`);
   newToast?.(); newToast = null;
   return true;
 }
@@ -258,7 +258,7 @@ export async function accept() {
   // a whole edit (no ops) shown against the current one after a 409: the server can't apply it again, so it is saved as an edit here
   if (r.rebased && !r.ops) { busy = false; await fallback(p, r.after, `${plural(r.rows.length, 'change')} · ${r1(r.diff.before)} s → ${r1(r.diff.after)} s`); return; }
   const body = partial ? { ops: [...r.picks].sort((a, b) => a - b) } : {};
-  const stat = `${plural(partial ? r.picks.size : r.rows.length, 'change')} · ${r1(r.diff.before)} s → ${r1(r.diff.after)} s`;
+  const stat = `${countOf(r)} · ${r1(r.diff.before)} s → ${r1(r.diff.after)} s`;
   try {
     const res = await api.accept(p.id, body);
     decided(p, 'accepted', res?.proposal);
@@ -391,6 +391,8 @@ export function key(e) {
 }
 
 // ---------------------------------------------------------------- drawing
+/** How big a review is, said the same way everywhere: changes (from the diff), or the steps taken of all. */
+const countOf = (r) => (r.picks && r.ops && r.picks.size < r.rows.length ? `${r.picks.size} of ${plural(r.rows.length, 'step')}` : plural(r.diff.changes.length, 'change'));
 const summaryLine = (p) => { const n = p.changes?.length ?? 0; return `${plural(n, 'change')}${p.before != null && p.after != null ? ` · ${r1(p.before)} s → ${r1(p.after)} s` : ''}`; };
 function lenChip(a, b) { const d = lenDelta(a, b); return d ? h('span.rv-len' + (b < a ? '.down' : '.up'), d) : h('span.rv-len.same', 'same length'); }
 function glyph(kind) { return h('span.rv-g.k-' + kind, { 'aria-hidden': 'true' }, GLYPH[kind] || '~'); }
@@ -461,7 +463,7 @@ function drawPanel() {
     h('div.insp-kicker', h('span.rv-live'), 'Reviewing', h('span', { style: { color: 'var(--ink5)' } }, '·'), group.length > 1 ? `variant ${letter(gi)} of ${group.length}` : `suggestion ${idx + 1} of ${Math.max(1, cards().length)}`),
     h('div.insp-title', h('span', p.title)),
     h('div.insp-sub', `${p.author || 'Your agent'} · ${ago(p.created)}`),
-    h('div.rv-stat', h('span.tnum', h('b', `${r1(r.diff.before)} s`), ' → ', h('b', `${r1(r.diff.after)} s`)), lenChip(r.diff.before, r.diff.after), h('span.rv-stat-n', plural(r.rows.length, 'change'))));
+    h('div.rv-stat', h('span.tnum', h('b', `${r1(r.diff.before)} s`), ' → ', h('b', `${r1(r.diff.after)} s`)), lenChip(r.diff.before, r.diff.after), h('span.rv-stat-n', countOf(r))));
   const tabs = group.length > 1 ? h('div.sec.rv-vsec', h('div.sec-h', h('h3', p.groupTitle ? `Variants · ${quote(p.groupTitle, 34)}` : 'Variants'), h('span.aside', 'compare with 1–' + group.length)),
     h('div.rv-vars', { role: 'tablist', 'aria-label': 'Variants' }, ...group.map((x, i) => {
       const v = cardView(x);
@@ -519,7 +521,7 @@ function drawBar() {
     h('span.rv-bar-t', { title: p.title }, p.title),
     group.length > 1 ? h('div.rv-bar-vars', ...group.map((x, i) => h('button', { type: 'button', 'aria-pressed': x === p ? 'true' : 'false', 'data-tip': `${x.title}`, 'data-keys': String(i + 1), onclick: () => open(x.id) }, letter(i)))) : null,
     r.conflict ? h('span.rv-bar-warn', { html: icon('warning', { size: 13 }) + '<span>The timeline changed since this was proposed</span>' })
-      : h('span.rv-bar-s.tnum', `${plural(r.picks ? r.picks.size : r.rows.length, 'change')} · ${r1(r.diff.before)} s → ${r1(r.diff.after)} s`),
+      : h('span.rv-bar-s.tnum', `${countOf(r)} · ${r1(r.diff.before)} s → ${r1(r.diff.after)} s`),
     h('span.grow'),
     seg, h('kbd.rv-k', { 'data-tip': 'Switch before and after' }, 'B'),
     h('span.vsep'),
