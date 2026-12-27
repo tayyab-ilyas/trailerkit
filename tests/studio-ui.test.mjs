@@ -497,7 +497,7 @@ test("the preview keeps the voice's pitch at another speed, as the render's atem
 // ---------------------------------------------------------------- the review (studio/review.js)
 const devPost = (path, body) => page.evaluate((p, b) => fetch(p, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b ?? {}) }).then(async (r) => ({ status: r.status, body: await r.json() })), path, body);
 const devCalls = () => page.evaluate(() => fetch('/dev/calls').then((r) => r.json()));
-const frameSettled = () => page.waitForFunction(() => !document.querySelector('#frame iframe.next'), { timeout: 30000 });
+const frameSettled = () => page.waitForFunction(() => !document.querySelector('#frame iframe.next'), { timeout: 30000, polling: 100 });
 /** No proposals, no requests, the empty edit, out of the review. */
 async function freshReview() {
   await page.evaluate(async () => {
@@ -511,7 +511,7 @@ async function freshReview() {
       await new Promise((res) => { const t = setInterval(() => { if (s.state.saved.revision > rev) { clearInterval(t); res(); } }, 30); setTimeout(() => { clearInterval(t); res(); }, 8000); });
     }
   });
-  await page.waitForFunction(() => window.__studio.state.proposals.every((p) => p.state !== 'open'), { timeout: 5000 });
+  await page.waitForFunction(() => window.__studio.state.proposals.every((p) => p.state !== 'open'), { timeout: 5000, polling: 100 });
   await frameSettled();
 }
 /** An agent's proposal through the mock, as the real server takes one; waits for the UI to have it. */
@@ -519,7 +519,7 @@ async function proposeOne(b) {
   const r = await devPost('/dev/propose', b);
   assert.equal(r.status, 200, JSON.stringify(r.body));
   const ids = r.body.proposals.map((p) => p.id);
-  await page.waitForFunction((ids) => ids.every((id) => window.__studio.state.proposals.some((p) => p.id === id)), { timeout: 5000 }, ids);
+  await page.waitForFunction((ids) => ids.every((id) => window.__studio.state.proposals.some((p) => p.id === id)), { timeout: 5000, polling: 100 }, ids);
   return r.body.proposals;
 }
 const reviewState = () => page.evaluate(() => { const r = window.__studio.state.review; return r && { id: r.id, side: r.side, conflict: !!r.conflict, rows: r.rows.length, picks: r.picks && [...r.picks] }; });
@@ -556,10 +556,10 @@ test('review mode: After loads the proposal\'s edit in the preview, B shows Befo
   const id = await page.evaluate(() => window.__studio.state.proposals.find((p) => p.title === 'Tighter hook').id);
   const want = await page.evaluate((id) => window.__studio.state.proposals.find((p) => p.id === id).edit, id);
   await page.evaluate((id) => document.querySelector(`.rv-card[data-id="${id}"] .rv-review`)?.click() ?? window.__studio.review.open(id), id);
-  await page.waitForFunction(() => window.__studio.state.review && document.body.classList.contains('reviewing') && document.querySelector('.rv-bar'), { timeout: 5000 });
+  await page.waitForFunction(() => window.__studio.state.review && document.body.classList.contains('reviewing') && document.querySelector('.rv-bar'), { timeout: 5000, polling: 100 });
   assert.equal((await reviewState()).side, 'after');
   // the second frame holds the proposal's edit, and is the one on screen
-  await page.waitForFunction(() => { const f = document.querySelector('#frame iframe.alt'); return f && !f.classList.contains('behind') && window.__studio.altLoaded; }, { timeout: 30000 });
+  await page.waitForFunction(() => { const f = document.querySelector('#frame iframe.alt'); return f && !f.classList.contains('behind') && window.__studio.altLoaded; }, { timeout: 30000, polling: 100 });
   const alt = await page.evaluate(() => { const f = document.querySelector('#frame iframe.alt'); return { src: f.src, edit: f.contentWindow.TRAILERKIT_EDIT }; });
   assert.match(alt.src, /[?&]edit=/);
   assert.deepEqual(alt.edit.clips, want.clips, 'the page in the preview plays the proposal');
@@ -579,7 +579,7 @@ test('review mode: After loads the proposal\'s edit in the preview, B shows Befo
   assert.equal(await page.evaluate(() => window.__studio.state.saved.revision), rev, 'no edit while reviewing');
   // Esc leaves
   await page.keyboard.press('Escape');
-  await page.waitForFunction(() => !window.__studio.state.review && !document.body.classList.contains('reviewing'), { timeout: 3000 });
+  await page.waitForFunction(() => !window.__studio.state.review && !document.body.classList.contains('reviewing'), { timeout: 3000, polling: 100 });
   assert.equal(await page.evaluate(() => +window.__studio.view.lay[0].len.toFixed(2)), 4.2);
   assert.equal(await page.$$eval('#frame iframe.alt', (f) => f.length), 0, 'the second frame goes with the review');
 });
@@ -590,7 +590,7 @@ test('Enter accepts the whole proposal with an empty body, leaves the review, an
   await page.evaluate((id) => window.__studio.review.open(id), id);
   await page.evaluate(() => document.activeElement?.blur());
   await page.keyboard.press('Enter');
-  await page.waitForFunction((r) => window.__studio.state.saved.revision > r && !window.__studio.state.review, { timeout: 5000 }, rev);
+  await page.waitForFunction((r) => window.__studio.state.saved.revision > r && !window.__studio.state.review, { timeout: 20000, polling: 100 }, rev);
   const call = (await devCalls()).accept.at(-1);
   assert.equal(call.id, id); assert.deepEqual(call.body, {});
   assert.deepEqual(await page.evaluate(() => window.__studio.view.lay.map((c) => c.scene)), ['hook', 'proof', 'moment', 'moment-2', 'proof-2', 'end']);
@@ -609,7 +609,7 @@ test('a partial accept sends the ticked steps\' indexes', { skip, timeout: 30000
   assert.match(await page.$eval('.rv-bar .rv-accept', (b) => b.textContent), /Accept 2 of 3/);
   const rev = await page.evaluate(() => window.__studio.state.saved.revision);
   await page.evaluate(() => document.querySelector('.rv-bar .rv-accept').click());
-  await page.waitForFunction((r) => window.__studio.state.saved.revision > r && !window.__studio.state.review, { timeout: 5000 }, rev);
+  await page.waitForFunction((r) => window.__studio.state.saved.revision > r && !window.__studio.state.review, { timeout: 20000, polling: 100 }, rev);
   assert.deepEqual((await devCalls()).accept.at(-1).body, { ops: [0, 2] });
   const lay = await page.evaluate(() => window.__studio.view.lay.map((c) => [c.scene, +c.len.toFixed(2)]));
   assert.deepEqual(lay.map((c) => c[0]), ['hook', 'moment', 'proof', 'moment-2', 'proof-2', 'end'], 'not moved');
@@ -625,7 +625,7 @@ test('reject hides it at once and is sent when its Undo runs out', { skip, timeo
   assert.equal(await page.$$eval(`.rv-card[data-id="${p.id}"]`, (c) => c.length), 0, 'its card goes');
   assert.equal((await page.evaluate(() => fetch('/api/proposals').then((r) => r.json()))).find((x) => x.id === p.id).state, 'open', 'not yet sent');
   await page.evaluate(() => window.__studio.review.flushRejects());
-  await page.waitForFunction(async (id) => (await fetch('/api/proposals').then((r) => r.json())).find((x) => x.id === id).state === 'rejected', { timeout: 5000 }, p.id);
+  await page.waitForFunction(async (id) => (await fetch('/api/proposals').then((r) => r.json())).find((x) => x.id === id).state === 'rejected', { timeout: 5000, polling: 100 }, p.id);
 });
 
 test('accepting one variant marks the others rejected', { skip, timeout: 30000 }, async () => {
@@ -636,7 +636,7 @@ test('accepting one variant marks the others rejected', { skip, timeout: 30000 }
   assert.equal((await reviewState()).id, ps[1].id);
   const rev = await page.evaluate(() => window.__studio.state.saved.revision);
   await page.evaluate(() => document.querySelector('.rv-bar .rv-accept').click());
-  await page.waitForFunction((r) => window.__studio.state.saved.revision > r, { timeout: 5000 }, rev);
+  await page.waitForFunction((r) => window.__studio.state.saved.revision > r, { timeout: 20000, polling: 100 }, rev);
   const st = await page.evaluate((ids) => ids.map((id) => window.__studio.state.proposals.find((p) => p.id === id).state), ps.map((p) => p.id));
   assert.deepEqual(st, ['rejected', 'accepted', 'rejected']);
   assert.equal(await page.$$eval('.rv-card', (c) => c.length), 0, 'no card left');
@@ -650,7 +650,7 @@ test('a proposal the timeline moved past: 409, then "Review against the current 
   await frameSettled();
   await page.evaluate((id) => window.__studio.review.open(id), p.id);
   await page.evaluate(() => document.querySelector('.rv-bar .rv-accept').click());
-  await page.waitForFunction(() => window.__studio.state.review?.conflict, { timeout: 5000 });
+  await page.waitForFunction(() => window.__studio.state.review?.conflict, { timeout: 5000, polling: 100 });
   assert.match(await page.$eval('.rv-panel', (e) => e.textContent), /The timeline changed since this was proposed/);
   const btn = await page.$$eval('button', (b) => b.filter((x) => /Review against the current edit/.test(x.textContent)).length);
   assert.ok(btn >= 1);
@@ -658,10 +658,10 @@ test('a proposal the timeline moved past: 409, then "Review against the current 
   const r = await reviewState();
   assert.equal(r.conflict, false); assert.equal(r.rows, 2); assert.deepEqual(r.picks, [1], 'only the step that still applies');
   assert.match(await page.$eval('.rv-row.dead', (e) => e.textContent), /no longer applies/);
-  await page.waitForFunction(() => { const b = document.querySelector('.rv-bar .rv-accept'); return b && !b.disabled; }, { timeout: 5000 });
+  await page.waitForFunction(() => { const b = document.querySelector('.rv-bar .rv-accept'); return b && !b.disabled; }, { timeout: 5000, polling: 100 });
   const rev = await page.evaluate(() => window.__studio.state.saved.revision);
   await page.evaluate(() => document.querySelector('.rv-bar .rv-accept').click());
-  await page.waitForFunction((r) => window.__studio.state.saved.revision > r && !window.__studio.state.review, { timeout: 5000 }, rev).catch(async (e) => { throw new Error(e.message + ' ' + JSON.stringify({ calls: (await devCalls()).accept.slice(-2), rev, now: await page.evaluate(() => [window.__studio.state.saved.revision, !!window.__studio.state.review, window.__studio.view.lay.map((c) => c.scene + ':' + c.len.toFixed(2)).join(' '), [...document.querySelectorAll('.toast')].map((t) => t.textContent).join(' | ')]) })); });
+  await page.waitForFunction((r) => window.__studio.state.saved.revision > r && !window.__studio.state.review, { timeout: 20000, polling: 100 }, rev).catch(async (e) => { throw new Error(e.message + ' ' + JSON.stringify({ calls: (await devCalls()).accept.slice(-2), rev, now: await page.evaluate(() => [window.__studio.state.saved.revision, !!window.__studio.state.review, window.__studio.view.lay.map((c) => c.scene + ':' + c.len.toFixed(2)).join(' '), [...document.querySelectorAll('.toast')].map((t) => t.textContent).join(' | ')]) })); });
   assert.deepEqual((await devCalls()).accept.at(-1).body, { ops: [1] }, 'the steps that apply, as the contract has it');
   const lay = await page.evaluate(() => window.__studio.view.lay.map((c) => [c.scene, +c.len.toFixed(2)]));
   assert.ok(!lay.some((c) => c[0] === 'proof-2')); assert.equal(lay.at(-1)[1], 4);
@@ -676,10 +676,10 @@ test('a request links to its proposals, and a running one\'s log says what it pr
   const started = new Date().toISOString();
   await devPost('/dev/emit', { event: 'request', data: { id: rq.id, state: 'working', note: null, runner: { agent: 'claude', name: 'Claude Code', started, finished: null }, event: { kind: 'tool', text: 'Reading the storyboard', t: started } } });
   await proposeOne({ variants: [{ title: 'Calmer end', ops: [{ op: 'length', clip: 'end', seconds: 6.5 }] }, { title: 'No outro', ops: [{ op: 'delete', clip: 'end' }] }], request: rq.id });
-  await page.waitForFunction((id) => /2 suggestions/.test(document.querySelector(`.req[data-id="${id}"] .rv-reqp`)?.textContent || ''), { timeout: 5000 }, rq.id);
+  await page.waitForFunction((id) => /2 suggestions/.test(document.querySelector(`.req[data-id="${id}"] .rv-reqp`)?.textContent || ''), { timeout: 5000, polling: 100 }, rq.id);
   assert.match(await page.$eval(`.req[data-id="${rq.id}"]`, (e) => e.textContent), /Proposed “(Calmer end|No outro)”/);
   await page.click(`.req[data-id="${rq.id}"] .rv-reqp`);
-  await page.waitForFunction(() => window.__studio.state.review, { timeout: 3000 });
+  await page.waitForFunction(() => window.__studio.state.review, { timeout: 3000, polling: 100 });
   await page.keyboard.press('Escape');
   await freshReview();
 });

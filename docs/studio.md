@@ -25,6 +25,12 @@ offline once the page's own files are local.
 - **Retime.** Set a clip's speed (0.25×–4×) in the inspector or Alt-drag its edge. Sound effects
   stay sharp, the score is re-planned for the new length, and the voice is retimed without changing
   its pitch.
+- **Real footage.** Import footage (the timeline's toolbar, or drop a video on the timeline) puts a
+  screen recording or product video in at the playhead, whole: it is copied to `media/` next to
+  the page. Trim, move, split and retime it like a scene (its in and out are seconds of the file);
+  the inspector sets Fit or Fill and its sound. The page holds still under it, the music plays on
+  and ducks a little under the footage's sound, and the render mixes that sound in. MP4 (H.264) and
+  WebM play everywhere; a .mov plays when it is H.264.
 - **Change the words.** The inspector lists the texts in the selected scene; edit them in place.
 - **Style and score.** Pick another style or score from the top bar. Pro styles and scores you
   haven't installed are listed with a link to get them ([packs](packs.md)).
@@ -163,5 +169,6 @@ If you'd rather work requests in your own session, leave it on **Manual**: they 
 | Path (next to the page) | What it is |
 |---|---|
 | `edit.json` | The edit. Commit it with the page if you want to keep it. |
+| `media/` | Footage you imported (the videos the edit's media clips play). Commit it with `edit.json`. |
 | `.trailerkit/studio/` | History, thumbnails, cached music and effects, requests, the agent's `proposals.json`, `native.json` (the page's own timeline and texts), `settings.json` (the agent to run) and `runs/` (each run's log). Ignored by git (it writes its own `.gitignore`). |
 | `out/studio-*.mp4` | Renders started from the studio. |

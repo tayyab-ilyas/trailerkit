@@ -11,7 +11,13 @@ export function canonClips(clips, native) {
   if (!(native > 0) && !(clips && clips.length)) return out;
   for (const c of layout(clips || [], native)) {
     const p = out[out.length - 1];
-    if (p && Math.abs(p[1] - c.in) < 1e-7 && Math.abs(p[2] - c.speed) < 1e-7) p[1] = c.out;
+    // footage: [file, in, out, speed] (the page's own clips stay [in, out, speed], so their keys are as they were)
+    if (c.media != null) {
+      if (p && p.length === 4 && p[0] === c.media && Math.abs(p[2] - c.in) < 1e-7 && Math.abs(p[3] - c.speed) < 1e-7) p[2] = c.out;
+      else out.push([c.media, c.in, c.out, c.speed]);
+      continue;
+    }
+    if (p && p.length === 3 && Math.abs(p[1] - c.in) < 1e-7 && Math.abs(p[2] - c.speed) < 1e-7) p[1] = c.out;
     else out.push([c.in, c.out, c.speed]);
   }
   return out;

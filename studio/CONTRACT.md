@@ -51,7 +51,21 @@ A non-destructive layer over the page, in `edit.json` next to it (`trailerkit/vi
 - **score**: `{ preset }` (an installed score pack preset, resolved by the server/renderer with
   `lib/packs.mjs` `scoreFromPreset`), and/or score fields `genre`, `bpm`, `key`, `scale`, and `drop`
   (seconds of the **edited** video). Null keeps the page's.
-- **mute**: drop the sound effects, the music or the voice from preview and render.
+- **mute**: drop the sound effects, the music or the voice from preview and render. `media: true`
+  drops the footage's own sound (written only when on, so an edit without footage is unchanged).
+- **footage** (a media clip): `{ "media": "media/demo.mp4", "in": 2, "out": 9.5, "speed": 1,
+  "scene": null, "fit": "contain" | "cover" }` plays a video file instead of a range of the page;
+  `in`/`out` are seconds of the file. `media` is a path relative to the page's folder (forward
+  slashes, no `..`, no absolute path or URL; .mp4, .webm or .mov); `scene` is always null.
+  `validateEdit(e, { native, media: { path: seconds } })` checks `out` against the file's length when
+  it is known (the server and the renderer probe the files with ffmpeg). In the maths a media clip
+  takes `(out − in) / speed` like any clip; under it the page holds: `warp(T)` gives the page time
+  where the page clip before it ends (before any page clip, where the next one starts; with none, 0),
+  and `mediaAt(T)` gives `{ k, media, t, fit, speed }` (null on a page clip). `unwarp` never lands in
+  footage (the page's end maps to the last *page* clip's end); every boundary of a media clip is a
+  cut, unless the next clip continues the same file. Page events (sound effects, camera, voice,
+  captions) map only to page clips; the score runs on through footage (each media clip takes the
+  mood the page holds), so the beat continues under it.
 
 Functions (`lib/edit.mjs`): `validateEdit(e, { native })`, `emptyEdit()`, `isEmptyEdit(e)`,
 `layout(clips, native)`, `editDuration`, `warp`, `unwarp`, `clipCuts`, `clipsFromScenes(scenes,
@@ -95,8 +109,20 @@ api.studio = {
                  // clip's new in/out while its edge is dragged); the next seek(T) returns to video time
   play(from), pause(), playing(),   // optional: in-page playback with its own audio (the UI may
                                     // instead drive seek() from its own clock; see §4)
+  live(on),               // footage: while the UI's clock plays at 1×, seek(T) lets a media clip's
+                          // <video> run (with its sound) instead of seeking it each frame
+  showMedia(src, t, fit), // footage: show a frame of a file (a media clip's trim) until the next seek(T)
 };
 ```
+
+**Footage.** An edit with media clips gets one layer next to the stage (`.tk-footage`, the
+stage's size and place, above everything, black, a `<video>` per file loaded relative to the page,
+`object-fit` per `fit`), shown while a media clip plays. `seek(T)` there resolves only once the file
+has seeked to `in + (T − start) · speed` and the frame is presented (`seeked`, then
+`requestVideoFrameCallback` or two animation frames), so renders are frame-exact; the page holds
+still underneath. Every file loads before `ready`; one that can't be read is an error. The preview
+and studio playback play it in sync (unmuted unless `mute.media`). Pages without media clips get no
+layer.
 
 `tracks()` returns (every time in video seconds, sorted):
 
@@ -104,7 +130,7 @@ api.studio = {
 {
   duration, W, H, shape, style,
   scenes:   [{ id, at, end, clip }],                 // clip = index into edit clips (or null)
-  clips:    [{ scene, in, out, speed, start, len }], // layout(); the whole page when no clips
+  clips:    [{ scene, in, out, speed, start, len, media?, fit? }], // layout(); the whole page when no clips
   camera:   [{ at, dur, kind, zoom, x, y, target }], // kind: fit|move|punch|reset|set, or fx.zoom|fx.whip|fx.shake
   fx:       [{ at, dur, kind, target }],             // fx.js effects that are not frame moves (below)
   sfx:      [{ at, type, dur }],
@@ -139,6 +165,11 @@ Without `?studio=1` and without an edit, behaviour and output stay exactly as to
   `applying edit.json: N clips, …`), by injecting `TRAILERKIT_EDIT` (and the resolved score) with
   `evaluateOnNewDocument`, and using the edited duration and scenes. `--no-edit` ignores it.
   `--edit <file>` uses another file. MCP `render`/`snap` take `edit: boolean` (default true).
+- Footage: each media clip's file must be there and its clips inside it (else the render stops).
+  Its own sound is mixed in (`lib/media.mjs`): each clip's range of the file, `atempo` for its
+  speed, delayed to its start, brought to about −16 LUFS, the music ducked a little under it (a
+  lighter, slower duck than the voice's); not with `mute.media`, nor under `--sync`. The voice is
+  silent under footage.
 - Voice follows the clips: each clip plays its range of `voice.wav` at its speed (ffmpeg
   `atrim` + `atempo`, which keeps pitch), joined in order; muted when `mute.voice`. Captions and
   `voice.srt` follow the same mapping.
@@ -204,6 +235,15 @@ API (JSON; errors are `{ error }` with a 4xx/5xx status):
   and 1:1), so the frames have that shape; without it, the page's own size. Cached by `pageHash`,
   `every`, `w`, `size` and the edit's look; the 8 most recently used sets are kept, so switching
   formats back and forth reuses them.
+- Footage: `PUT /api/media?name=<file>` with the video's bytes (`Content-Type: video/*` or
+  `application/octet-stream`, up to 2 GB, .mp4/.webm/.mov, readable by ffmpeg) → `{ path, name,
+  bytes, duration, width, height, hasAudio, video, url }`; written to `<page dir>/media/<safe name>`
+  (a taken name gets `-2`, `-3`…) through a dot-file renamed when complete. `GET /api/media` →
+  `{ dir, files: [{ path, name, bytes, duration, width, height, hasAudio, … }] }`. `GET
+  /api/media/thumbs?path=&every=1&w=160` → `{ path, duration, width, height, urls: [{ t, url }] }`,
+  filmstrip frames made with ffmpeg (cached by the file's size and time). The files are served by
+  `/page/media/<file>` with ranges. `PUT /api/edit` checks media clips against their files (400 when
+  one is missing or a clip runs past its end).
 - `GET /api/stems/<music|sfx>?key=<hash>` → `200` with the WAV (`audio/wav`), or `204` (no body)
   when nothing is cached for that key. `PUT /api/stems/<music|sfx>?key=<hash>` with the WAV **bytes**
   as the body (`Content-Type: audio/wav`, up to 256 MB, must be RIFF/WAVE) → `{ name, key, bytes }`.

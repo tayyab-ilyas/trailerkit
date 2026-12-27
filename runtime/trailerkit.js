@@ -285,20 +285,30 @@
     let start = 0;
     return list.map((c) => { const len = (c.out - c.in) / (c.speed || 1); const o = { ...c, speed: c.speed || 1, start, len }; start += len; return o; });
   }
-  /** Video time → page time. A time exactly on a boundary belongs to the clip that starts there. */
+  // a media clip (footage) plays a video file, not the page: its in/out are seconds of the file
+  const isMediaClip = (c) => c != null && c.media != null;
+  /** The page time the page holds under media clip k: the previous page clip's out, else the next one's in, else 0. */
+  function editHold(l, k) {
+    for (let j = k - 1; j >= 0; j--) if (!isMediaClip(l[j])) return l[j].out;
+    for (let j = k + 1; j < l.length; j++) if (!isMediaClip(l[j])) return l[j].in;
+    return 0;
+  }
+  /** Video time → page time. A time exactly on a boundary belongs to the clip that starts there. Under footage the page holds. */
   function editWarp(T, clips, native) {
     const l = editLayout(clips, native);
-    if (T <= 0) return l[0].in;
+    const at = (k, p) => (isMediaClip(l[k]) ? editHold(l, k) : p);
+    if (T <= 0) return at(0, l[0].in);
     for (let k = 0; k < l.length; k++) {
       const c = l[k];
-      if (T < c.start + c.len || k === l.length - 1) return Math.min(c.out, c.in + (T - c.start) * c.speed);
+      if (T < c.start + c.len || k === l.length - 1) return at(k, Math.min(c.out, c.in + (T - c.start) * c.speed));
     }
-    return l[l.length - 1].out;
+    return at(l.length - 1, l[l.length - 1].out);
   }
-  /** Page time → every video time that shows it, with the clip showing it: [{ t, k }]. */
+  /** Page time → every video time that shows it, with the clip showing it: [{ t, k }]. Footage shows no page time. */
   function editShowings(p, clips, native) {
-    const l = editLayout(clips, native), last = l[l.length - 1], out = [];
+    const l = editLayout(clips, native), last = l.filter((c) => !isMediaClip(c)).at(-1), out = [];
     l.forEach((c, k) => {
+      if (isMediaClip(c)) return;
       const inside = p >= c.in - 1e-9 && p < c.out - 1e-9;
       const atEnd = c === last && Math.abs(p - c.out) <= 1e-9 && c.out >= native - 1e-9;
       if (inside || atEnd) out.push({ t: c.start + (p - c.in) / c.speed, k });
@@ -310,7 +320,7 @@
   /** The video times of the cuts between clips (every clip boundary after 0 and before the end). */
   function editCuts(clips, native) {
     const l = editLayout(clips, native);
-    return l.slice(1).map((c) => c.start).filter((t, i) => { const prev = l[i]; return !(Math.abs(prev.out - l[i + 1].in) < 1e-9 && prev.speed === l[i + 1].speed); });
+    return l.slice(1).map((c) => c.start).filter((t, i) => { const prev = l[i], next = l[i + 1]; return !(Math.abs(prev.out - next.in) < 1e-9 && prev.speed === next.speed && (prev.media ?? null) === (next.media ?? null)); });
   }
   /** window.TRAILERKIT_EDIT checked enough to use (the server and renderer validate it with lib/edit.mjs), or null. */
   function readEdit(e) {
@@ -318,11 +328,15 @@
     const clips = (Array.isArray(e.clips) ? e.clips : []).map((c, i) => {
       const inn = +c?.in, out = +c?.out, speed = c?.speed == null ? 1 : +c.speed;
       if (!(Number.isFinite(inn) && Number.isFinite(out) && out > inn && speed > 0)) throw new Error(`trailerkit: TRAILERKIT_EDIT clip ${i + 1} needs page seconds in < out and a speed above 0`);
+      if (c.media != null) {
+        if (typeof c.media !== 'string' || !c.media) throw new Error(`trailerkit: TRAILERKIT_EDIT clip ${i + 1}: "media" must be a video file's path`);
+        return { media: c.media, scene: null, in: inn, out, speed, fit: c.fit === 'cover' ? 'cover' : 'contain' };
+      }
       return { scene: c.scene ?? null, in: inn, out, speed };
     });
     const m = e.mute || {};
     return { clips, text: e.text && typeof e.text === 'object' ? e.text : {}, style: e.style || null, score: e.score && typeof e.score === 'object' ? e.score : null,
-      mute: { sfx: !!m.sfx, music: !!m.music, voice: !!m.voice } };
+      mute: { sfx: !!m.sfx, music: !!m.music, voice: !!m.voice, media: !!m.media } };
   }
 
   function create(opts = {}) {
@@ -739,7 +753,9 @@
       if (CLIPPED) {
         const secs = [...(sc.sections || [])].sort((a, b) => a.at - b.at), r6 = (x) => Math.round(x * 1e6) / 1e6, placed = [];
         const moodAt = (p) => { let m = null; for (const x of secs) if (x.at <= p + 1e-9) m = x; return m ?? { mood: 'none' }; };
-        for (const c of LAYOUT) {
+        for (const [k, c] of LAYOUT.entries()) {
+          // under footage the page holds, and so does its mood: the beat goes on under it
+          if (isMediaClip(c)) { placed.push({ ...moodAt(editHold(LAYOUT, k)), at: r6(c.start) }); continue; }
           placed.push({ ...moodAt(c.in), at: r6(c.start) });
           for (const x of secs) if (x.at > c.in + 1e-9 && x.at < c.out - 1e-9) placed.push({ ...x, at: r6(c.start + (x.at - c.in) / c.speed) });
         }
@@ -787,6 +803,92 @@
         else { if (!c.v.paused) c.v.pause(); if (Math.abs(c.v.currentTime - clipTime(c, t)) > 0.04) c.v.currentTime = clipTime(c, t); }
       }
     }
+    // ---------------- footage: an edit's media clips ----------------
+    // A media clip plays a video file (a screen recording, a product video) over the whole stage while
+    // it runs, on black, fitted by its `fit`; the page holds still underneath (warp gives the page time
+    // it holds). A render's seek(T) resolves only once the file has seeked and its frame is presented;
+    // the preview and the studio play it instead, with its own sound (unless the edit mutes "media").
+    // Pages whose edit has no media clips never get the layer. It sits next to the stage, not in it,
+    // with the stage's size and place, so the page's own effects on the stage (fx.js filters) and its
+    // camera never touch the footage.
+    function footage() {
+      const layer = el('div', 'tk-footage');
+      stage.after(layer);
+      layer.style.cssText = `position:fixed;left:50%;top:50%;width:${W}px;height:${H}px;transform:translate(-50%,-50%);z-index:2147483000;background:#000;display:none;pointer-events:none;overflow:hidden`;
+      const vids = new Map();
+      let shown = null, seq = 0;
+      const video = (src) => {
+        let v = vids.get(src);
+        if (v) return v;
+        v = document.createElement('video');
+        Object.assign(v, { muted: true, playsInline: true, preload: 'auto' });
+        v.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:none;object-fit:contain';
+        v.setAttribute('data-tk-media', src);
+        v.src = src; // relative to the page, like any file it loads
+        layer.appendChild(v); vids.set(src, v);
+        return v;
+      };
+      for (const c of CLIPS) if (isMediaClip(c)) video(c.media);
+      const loaded = (v) => (v.readyState >= 2 ? Promise.resolve() : new Promise((r) => { v.addEventListener('loadeddata', r, { once: true }); v.addEventListener('error', r, { once: true }); }));
+      const raf2 = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      // the frame on screen: the video's next presented frame, or two animation frames (the frame did not change)
+      const presented = (v) => Promise.race([
+        new Promise((r) => (v.requestVideoFrameCallback ? v.requestVideoFrameCallback(() => r()) : null)),
+        raf2(), new Promise((r) => setTimeout(r, 250)),
+      ]);
+      function hide() {
+        if (!shown) return;
+        layer.style.display = 'none';
+        for (const v of vids.values()) { if (!v.paused) v.pause(); v.style.display = 'none'; }
+        shown = null;
+      }
+      function reveal(v, fit) {
+        if (shown !== v) { for (const x of vids.values()) if (x !== v) { x.style.display = 'none'; if (!x.paused) x.pause(); } v.style.display = 'block'; shown = v; }
+        if (v.style.objectFit !== fit) v.style.objectFit = fit;
+        const tf = stage.style.transform || 'translate(-50%,-50%)'; // the stage's fit to the window
+        if (layer.style.transform !== tf) layer.style.transform = tf;
+        layer.style.display = 'block';
+      }
+      // the file's time for t, inside the file (a little past a frame boundary, so float error never picks the frame before)
+      const fileT = (v, t) => Math.max(0, Math.min(t + 1e-3, Number.isFinite(v.duration) ? v.duration - 1e-3 : Infinity));
+      /** Show `src` at file time t: still (deterministic, resolves once the frame is on screen) or playing at `speed`. */
+      function at(src, t, { fit = 'contain', speed = 1, playing = false } = {}) {
+        const v = video(src), want = fileT(v, t), my = ++seq;
+        reveal(v, fit);
+        if (playing) {
+          v.playbackRate = speed; v.muted = !!MUTE.media;
+          if (v.paused) { v.currentTime = want; v.play().catch(() => { if (!v.muted) { v.muted = true; v.play().catch(() => {}); } }); }
+          else if (Math.abs(v.currentTime - want) > 0.25) v.currentTime = want;
+          return Promise.resolve();
+        }
+        if (!v.paused) v.pause();
+        return loaded(v).then(() => {
+          if (my !== seq) return; // a newer seek took over
+          if (v.error) throw new Error('trailerkit: cannot load footage ' + src);
+          const w = fileT(v, t);
+          if (Math.abs(v.currentTime - w) <= 1e-4 && !v.seeking) return presented(v);
+          const done = new Promise((r) => v.addEventListener('seeked', r, { once: true }));
+          v.currentTime = w;
+          return done.then(() => presented(v));
+        });
+      }
+      /** Video time T: the media clip there on screen, or the page (the layer hidden). */
+      function show(T, playing) {
+        const k = clipAt(T), c = LAYOUT[k];
+        if (!isMediaClip(c)) { hide(); seq++; return Promise.resolve(); }
+        const t = Math.min(c.out, Math.max(c.in, c.in + (Math.max(0, Math.min(DURATION, T)) - c.start) * c.speed));
+        return at(c.media, t, { fit: c.fit, speed: c.speed, playing });
+      }
+      // every file loads before the page is ready; one that can't be read is an error
+      async function ready() {
+        await Promise.all([...vids.values()].map(loaded));
+        for (const [src, v] of vids) if (v.error) throw new Error(`trailerkit: cannot load footage ${src} (the edit's media clip; is the file in the page's folder, and an MP4 (H.264) or WebM?)`);
+      }
+      const pause = () => { for (const v of vids.values()) if (!v.paused) v.pause(); };
+      return { show, at, hide, pause, ready, layer, vids, live: false };
+    }
+    let FOOT = CLIPS.some(isMediaClip) ? footage() : null;
+
     // the tempo blocks count on: the score's, or after react(map) the song's (score: false has none)
     // (an edit's score changes the music, not the page: the page keeps counting on its own tempo)
     let bpm = (EDIT?.score && opts.score !== false ? Math.round(+(opts.score?.bpm ?? ST.bpm) * 10) / 10 : score?.bpm) ?? 96, grid = null;
@@ -1298,7 +1400,12 @@
     // frame; without either, the timeline plays itself as it always has
     const CLOCKED = CLIPPED || STUDIO, CLOCK = { on: false, T: 0, wall: 0 };
     const nowT = () => (!CLOCKED ? tl.time() : CLOCK.on ? Math.min(DURATION, CLOCK.T + (performance.now() - CLOCK.wall) / 1000) : CLOCK.T);
-    const seek = CLOCKED ? (T) => { if (!CLOCK.on) CLOCK.T = Math.min(DURATION, Math.max(0, T)); return seekPage(CLIPPED ? warpT(T) : T); } : seekPage;
+    const seek = CLOCKED ? (T) => {
+      if (!CLOCK.on) CLOCK.T = Math.min(DURATION, Math.max(0, T));
+      const r = seekPage(CLIPPED ? warpT(T) : T);
+      // footage: its frame too (a render waits for it); playing in the studio (api.studio.live) or the preview, it runs
+      return FOOT ? Promise.all([r, FOOT.show(T, CLOCK.on || FOOT.live)]) : r;
+    } : seekPage;
     // the page's hard cuts at each of their showings, and the cuts between clips
     function editCutsAll() {
       const set = new Set(editCuts(CLIPS, NATIVE).map((t) => +t.toFixed(4)));
@@ -1447,6 +1554,7 @@
         tl.to({}, { duration: 0.01 }, NATIVE - 0.01);
         await Promise.all(clips.map((c) => (c.v.readyState >= 2 ? 0 : new Promise((r) => { c.v.addEventListener('loadeddata', r, { once: true }); c.v.addEventListener('error', r, { once: true }); }))));
         for (const c of clips) { if (c.v.error) throw new Error('trailerkit: cannot load video ' + c.v.currentSrc); if (!(c.dur > 0)) c.dur = Math.max(0, (c.v.duration - c.from) / c.rate); }
+        if (FOOT) await FOOT.ready();
         await seek(0); api.ready = true;
         // a HyperFrames composition: the finished timeline goes on the registry under the root's id
         const hosted = HOSTED || (!RENDER && inHyperFrames());
@@ -1484,18 +1592,24 @@
     // the preview's voice through an edit: re-seeked at each clip boundary (or when it drifts), at the
     // clip's speed (renders cut the voice exactly; this only has to stay with the picture)
     function voiceFollow(T) {
+      if (FOOT && vtrack && CLOCK.on && !MUTE.voice) {
+        // the voice is silent under footage, and picks up where the next page clip starts
+        const k = clipAt(T);
+        if (isMediaClip(LAYOUT[k])) { if (!vtrack.paused) vtrack.pause(); vclip = k; return; }
+        if (vtrack.paused) { vtrack.currentTime = warpT(T); vtrack.playbackRate = LAYOUT[k].speed; vclip = k; vtrack.play().catch(() => {}); return; }
+      }
       if (!CLIPPED || !vtrack || vtrack.paused) return;
       const k = clipAt(T), p = warpT(T);
       if (k !== vclip || Math.abs(vtrack.currentTime - p) > 0.15) { vtrack.currentTime = p; vtrack.playbackRate = LAYOUT[k].speed; vclip = k; }
     }
     // clocked playback: the video at video time T
-    const showV = (T, playing) => { const p = CLIPPED ? warpT(T) : T; tl.time(p, false); render(p); syncClips(p, playing, CLIPPED ? LAYOUT[clipAt(T)].speed : 1); if (playing) voiceFollow(T); };
+    const showV = (T, playing) => { const p = CLIPPED ? warpT(T) : T; tl.time(p, false); render(p); syncClips(p, playing, CLIPPED ? LAYOUT[clipAt(T)].speed : 1); if (FOOT) FOOT.show(T, playing).catch(() => {}); if (playing) voiceFollow(T); };
     const play = (from) => {
       if (CLOCKED) { let T = from ?? nowT(); if (T >= DURATION - 1e-3) T = 0; Object.assign(CLOCK, { T, wall: performance.now(), on: true }); showV(T, true); }
       else { if (from != null) tl.time(from); tl.play(); }
       audioStart(); if (ui) ui.btn.textContent = 'Pause';
     };
-    const pause = () => { if (CLOCKED) Object.assign(CLOCK, { T: nowT(), on: false }); else tl.pause(); audioStop(); if (ui) ui.btn.textContent = 'Play'; };
+    const pause = () => { if (CLOCKED) Object.assign(CLOCK, { T: nowT(), on: false }); else tl.pause(); audioStop(); if (FOOT) { FOOT.pause(); FOOT.show(nowT(), false).catch(() => {}); } if (ui) ui.btn.textContent = 'Play'; };
     function preview() {
       const bar = el('div', 'tk-ui', document.body); const btn = el('button', '', bar); btn.textContent = 'Play';
       const rs = el('button', '', bar); rs.textContent = 'Restart';
@@ -1540,7 +1654,7 @@
     /** Page range [a, b) → the video ranges that show it: [{ at, end, k, lo }] (lo: the page time at `at`). */
     function mapRange(a, b) {
       const out = [];
-      LAYOUT.forEach((c, k) => { const lo = Math.max(a, c.in), hi = Math.min(b, c.out); if (hi > lo + 1e-9) out.push({ at: c.start + (lo - c.in) / c.speed, end: c.start + (hi - c.in) / c.speed, k, lo }); });
+      LAYOUT.forEach((c, k) => { if (isMediaClip(c)) return; const lo = Math.max(a, c.in), hi = Math.min(b, c.out); if (hi > lo + 1e-9) out.push({ at: c.start + (lo - c.in) / c.speed, end: c.start + (hi - c.in) / c.speed, k, lo }); });
       if (!out.length && !(b - a > 1e-9)) for (const s of showings(a)) out.push({ at: s.t, end: s.t, k: s.k, lo: a });
       return out;
     }
@@ -1576,7 +1690,7 @@
       return {
         duration: DURATION, W, H, shape: SHAPE, style: STYLE,
         scenes: CLIPPED ? editScenes() : nativeScenes().map((s) => ({ ...s, clip: null })),
-        clips: LAYOUT.map((c) => ({ scene: c.scene ?? null, in: c.in, out: c.out, speed: c.speed, start: r6(c.start), len: r6(c.len) })),
+        clips: LAYOUT.map((c) => ({ scene: c.scene ?? null, in: c.in, out: c.out, speed: c.speed, start: r6(c.start), len: r6(c.len), ...(isMediaClip(c) ? { media: c.media, fit: c.fit } : {}) })),
         camera: CAMLOG.flatMap((c) => showings(c.at).map((s) => ({ ...c, at: r6(s.t), dur: r6(c.dur / sp(s.k)) }))).sort(byAt),
         fx: FXLOG.flatMap((e) => showings(e.at).map((s) => ({ ...e, at: r6(s.t), dur: r6(e.dur / sp(s.k)) }))).sort(byAt),
         sfx: SFX.flatMap((e) => showings(e.at).map((s) => ({ at: r6(s.t), type: e.type, dur: e.dur ?? null }))).sort(byAt),
@@ -1599,8 +1713,13 @@
       version: 1, tracks,
       get native() { return { duration: NATIVE, scenes: nativeScenes() }; },
       warp: (T) => warpT(T), unwarp: (p) => editUnwarp(p, CLIPS, NATIVE),
-      seekNative: (p) => seekPage(p),
+      seekNative: (p) => { if (FOOT) FOOT.hide(); return seekPage(p); },
       play: (from) => studioPlay(from), pause: () => pause(), playing: () => CLOCK.on,
+      // footage: live(true) while the studio's own clock plays (seek(T) then lets a media clip's video
+      // run with its sound instead of seeking it every frame); showMedia(src, t, fit) shows a frame of a
+      // file (a media clip's trim), until the next seek(T)
+      live: (on) => { if (!FOOT) return false; FOOT.live = !!on; if (!on) FOOT.pause(); return FOOT.live; },
+      showMedia: (src, t, fit = 'contain') => { FOOT ??= footage(); return FOOT.at(src, t, { fit }); },
     };
 
     return {

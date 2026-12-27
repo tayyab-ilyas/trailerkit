@@ -496,7 +496,7 @@ export class Timeline {
   }
 
   clip(ctx, r, y, hgt, o) {
-    const { c } = r, col = roleColor(this.hooks.roleOf(c.scene));
+    const { c } = r, col = c.media && this.hooks.mediaColor ? this.hooks.mediaColor() : roleColor(this.hooks.roleOf(c.scene));
     const x0 = r.x0 + 1, x1 = r.x1 - 1, wpx = x1 - x0; if (wpx < 1) return;
     const alpha = r.born ? clamp((now() - r.born) / 220, 0, 1) : 1; if (alpha < 1) this.again = true;
     ctx.save(); ctx.globalAlpha = alpha * (o.moving ? 0.94 : o.mark?.ghost ? 0.42 : o.dim ? 0.5 : 1);
@@ -520,7 +520,7 @@ export class Timeline {
     }
     if (room > 10) {
       ctx.font = `600 11px ${SANS}`; ctx.fillStyle = '#f7f4ee';
-      const name = c.scene || 'untitled', nw = ctx.measureText(name).width;
+      const name = c.media ? String(c.media).split('/').pop() : c.scene || 'untitled', nw = ctx.measureText(name).width;
       this.text(ctx, name, x0 + 7, y + 11, room);
       if (nw + 46 < room) { ctx.font = `500 10px ${MONO}`; ctx.fillStyle = 'rgba(245,243,238,.5)'; ctx.fillText(c.len.toFixed(2) + 's', x0 + 7 + nw + 7, y + 11.5); }
     }
@@ -597,6 +597,7 @@ export class Timeline {
   }
 
   filmstrip(ctx, r, x0, y, wpx, fh, col) {
+    if (r.c.media && this.hooks.mediaStrip?.(ctx, r, x0, y, wpx, fh, this.hooks.frameAspect?.())) return; // footage: frames of its file
     const c = r.c, aspect = this.hooks.frameAspect?.() || 16 / 9, tw = Math.max(20, fh * aspect), ts = this.ts;
     ctx.fillStyle = shade(col, 0.88); ctx.fillRect(x0, y, wpx, fh);
     const tile = (x) => { ctx.fillStyle = rgba(col, 0.06); ctx.fillRect(Math.round(x) + 1, y + 2, Math.round(tw) - 2, fh - 4); };
@@ -655,7 +656,7 @@ export class Timeline {
     const ctx = this.nctx, W = this.navCanvas.width / this.dpr, H = this.navCanvas.height / this.dpr; if (!W) return;
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0); ctx.clearRect(0, 0, W, H);
     const k = (W - 8) / v.D;
-    for (const c of v.lay) { ctx.fillStyle = rgba(roleColor(this.hooks.roleOf(c.scene)), 0.5); ctx.beginPath(); ctx.roundRect(4 + c.start * k + 0.5, 4, Math.max(1, c.len * k - 1), H - 8, 1.5); ctx.fill(); }
+    for (const c of v.lay) { ctx.fillStyle = rgba(c.media && this.hooks.mediaColor ? this.hooks.mediaColor() : roleColor(this.hooks.roleOf(c.scene)), 0.5); ctx.beginPath(); ctx.roundRect(4 + c.start * k + 0.5, 4, Math.max(1, c.len * k - 1), H - 8, 1.5); ctx.fill(); }
     ctx.fillStyle = ACCENT; ctx.fillRect(Math.round(4 + state.time * k), 2, 1, H - 4);
     // the thumb is the part of the video on screen, on the same scale as the clips under it
     const a = clamp(this.T(0), 0, v.D), b = clamp(this.T(this.w), 0, v.D), wd = Math.max(20, (b - a) * k);
@@ -950,14 +951,14 @@ export class Timeline {
         const s = this.snapT(c0.start + c0.len + (p.x - d.x0) / this.pps, d.targets, e);
         c = trimOut(orig, orig.in + (s.T - c0.start) * sp, v.native);
         const edge = c0.start + (c.out - c.in) / sp; this.setSnap(Math.abs(edge - s.T) < 1e-6 ? s.hit : null, edge);
-        this.hooks.previewNative(Math.max(c.in, c.out - 1 / FPS));
+        this.hooks.previewNative(Math.max(c.in, c.out - 1 / FPS), orig);
         d.label = `Out ${c.out.toFixed(2)}s`; d.sub = delta(c.out - orig.out); d.labelX = this.X(edge);
       } else {
         const s = this.snapT(c0.start + (p.x - d.x0) / this.pps, d.targets, e);
         c = trimIn(orig, orig.in + (s.T - c0.start) * sp);
         d.visIn = (c.in - orig.in) / sp;
         this.setSnap(Math.abs(c0.start + d.visIn - s.T) < 1e-6 ? s.hit : null, c0.start + d.visIn);
-        this.hooks.previewNative(c.in);
+        this.hooks.previewNative(c.in, orig);
         d.label = `In ${c.in.toFixed(2)}s`; d.sub = delta(c.in - orig.in); d.labelX = this.X(c0.start + d.visIn);
       }
       d.clip = c; d.clips = clips.map((x, i) => (i === k ? c : x));

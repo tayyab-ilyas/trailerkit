@@ -90,14 +90,16 @@ function cardView(p) {
   cardCache.set(p.id, { key, v }); return v;
 }
 
-/** Clips of B matched to clips of A, as diffEdits matches them (exact, then the best overlap in the same scene). */
+/** What a clip is of, as ops.js tells clips apart: its scene, or its footage file. */
+const ident = (c) => (c?.media ? `\u0000${c.media}` : c?.scene ?? '');
+/** Clips of B matched to clips of A, as diffEdits matches them (exact, then the best overlap in the same scene or file). */
 function matchClips(A, B) {
   const match = new Array(B.length).fill(-1), used = new Set();
-  B.forEach((c, j) => { const i = A.findIndex((x, k) => !used.has(k) && x.scene === c.scene && near(x.in, c.in) && near(x.out, c.out)); if (i >= 0) { match[j] = i; used.add(i); } });
+  B.forEach((c, j) => { const i = A.findIndex((x, k) => !used.has(k) && ident(x) === ident(c) && near(x.in, c.in) && near(x.out, c.out)); if (i >= 0) { match[j] = i; used.add(i); } });
   B.forEach((c, j) => {
     if (match[j] >= 0) return;
     let best = -1, bo = 0;
-    A.forEach((x, k) => { if (used.has(k) || x.scene !== c.scene) return; const o = overlap(x, c); if (o > bo + 1e-9) { bo = o; best = k; } });
+    A.forEach((x, k) => { if (used.has(k) || ident(x) !== ident(c)) return; const o = overlap(x, c); if (o > bo + 1e-9) { bo = o; best = k; } });
     if (best >= 0) { match[j] = best; used.add(best); }
   });
   return match;
@@ -124,12 +126,12 @@ function compute() {
       const j = LB.indexOf(ch.clip); if (j < 0) continue;
       const label = ch.kind === 'added' ? 'new' : ch.kind === 'speed' ? `${r2(B[j].speed ?? 1)}×` : ch.kind;
       add(after, j, { kind: ch.kind, label }, ch.summary);
-      if (ch.kind === 'split') { const pa = A.findIndex((x) => x.scene === B[j].scene && overlap(x, B[j]) > 1e-6); add(before, pa, { kind: 'split', label: 'split' }, ch.summary); }
+      if (ch.kind === 'split') { const pa = A.findIndex((x) => ident(x) === ident(B[j]) && overlap(x, B[j]) > 1e-6); add(before, pa, { kind: 'split', label: 'split' }, ch.summary); }
       else if (ch.kind !== 'added') add(before, match[j], { kind: ch.kind, label: ch.kind === 'speed' ? `→ ${r2(B[j].speed ?? 1)}×` : ch.kind }, ch.summary);
     }
     if (ch.kind === 'text') {
       const sc = c.texts?.find((t) => t.key === ch.key)?.scene;
-      if (sc) { B.forEach((x, j) => x.scene === sc && add(after, j, { kind: 'text', label: 'text' }, ch.summary)); A.forEach((x, i) => x.scene === sc && add(before, i, { kind: 'text', label: 'text' }, ch.summary)); }
+      if (sc) { B.forEach((x, j) => !x.media && x.scene === sc && add(after, j, { kind: 'text', label: 'text' }, ch.summary)); A.forEach((x, i) => !x.media && x.scene === sc && add(before, i, { kind: 'text', label: 'text' }, ch.summary)); }
     }
   }
   // where a removed clip was, in After: after the last clip before it that is kept
@@ -140,7 +142,7 @@ function compute() {
   r.marks = { after, before }; r.gaps = gaps;
   r.geo = { A, B, LA, LB, match, layA, layB, gapT };
   // the rows of the change list: one per op (with a checkbox) when it has ops, else one per change
-  const sceneClip = (lay, list, sc) => list.findIndex((x) => x.scene === sc);
+  const sceneClip = (lay, list, sc) => (sc ? list.findIndex((x) => !x.media && x.scene === sc) : -1);
   if (ops) {
     r.rows = ops.map((op, i) => {
       let clipA = -1, clipB = -1, at = null;
@@ -259,7 +261,7 @@ export async function accept() {
     decided(p, 'accepted', res?.proposal);
     H.adopt?.(res);
     close({ quiet: true });
-    toast(`Accepted “${p.title}”`, { kind: 'success', detail: stat + (res?.proposal?.rebased ? ' · on the current edit' : ''), action: () => H.undo(), actionLabel: res?.undoLabel ? `Undo ${quote(res.undoLabel, 28)}` : 'Undo', timeout: 7000, id: 'rv-decided' });
+    decidedToast(`Accepted “${p.title}”`, { kind: 'success', detail: stat + (res?.proposal?.rebased ? ' · on the current edit' : ''), action: () => H.undo(), actionLabel: res?.undoLabel ? `Undo ${quote(res.undoLabel, 28)}` : 'Undo', timeout: 7000 });
     announce(`Accepted ${p.title}`);
   } catch (err) {
     busy = false;
@@ -275,7 +277,7 @@ async function fallback(p, edit, stat) {
   if (!H.saveEdit(edit)) return;
   api.deleteProposal(p.id).catch(() => {});
   decided(p, 'accepted');
-  toast(`Accepted “${p.title}”`, { kind: 'success', detail: `${stat} · saved as an edit`, action: () => H.undo(), actionLabel: 'Undo', timeout: 7000, id: 'rv-decided' });
+  decidedToast(`Accepted “${p.title}”`, { kind: 'success', detail: `${stat} · saved as an edit`, action: () => H.undo(), actionLabel: 'Undo', timeout: 7000 });
 }
 /** After a 409: show the proposal against the timeline as it is now. */
 export function rebase() {
@@ -296,7 +298,7 @@ export function reject(id = S.review?.id) {
       .catch((e) => { hidden.delete(id); draw(); toast(`Could not reject it: ${e.message}`, { kind: 'error' }); });
   };
   pendingReject.set(id, setTimeout(go, 5000));
-  toast(`Rejected “${p.title}”`, { kind: 'info', action: () => undoReject(id), actionLabel: 'Undo', timeout: 5000, id: 'rv-decided' });
+  decidedToast(`Rejected “${p.title}”`, { kind: 'info', action: () => undoReject(id), actionLabel: 'Undo', timeout: 5000 });
   announce(`Rejected ${p.title}`);
 }
 function undoReject(id) {
@@ -354,11 +356,15 @@ function announceLanded() {
   const msg = list.length === 1 ? `${who} proposed “${p.title}”` : list.every((x) => x.group && x.group === p.group) ? `${who} proposed ${list.length} variants` : `${who} proposed ${list.length} edits`;
   newToast = toast(msg, { kind: 'info', id: 'rv-new', detail: list.length === 1 ? summaryLine(p) : list.map((x) => x.title).join(' · '), action: () => open(p.id), actionLabel: 'Review', timeout: 7000 });
 }
+/** One toast for the last decision: a new one replaces it (its Undo is for that decision). */
+let lastDecided = null;
+function decidedToast(msg, o) { lastDecided?.(); lastDecided = toast(msg, o); }
 /** The proposal under review was decided or withdrawn somewhere else: leave the review. */
 function checkReview() {
   const r = S.review; if (!r) return;
   const p = byId(r.id);
   if (isOpen(p)) { compute(); emit('review'); return; }
+  if (busy) return; // our own accept: its answer closes the review
   close({ quiet: true });
   toast(p ? `“${p.title}” was ${p.state} elsewhere` : 'The suggestion you were reviewing was withdrawn', { kind: 'info', id: 'rv-gone', timeout: 4000 });
 }

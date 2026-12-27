@@ -227,10 +227,10 @@ export function canon(clips, native) {
   const out = [];
   for (const c of layout(clips, native)) {
     const p = out[out.length - 1];
-    if (p && Math.abs(p.out - c.in) < 1e-7 && Math.abs(p.speed - c.speed) < 1e-7) p.out = c.out;
-    else out.push({ in: c.in, out: c.out, speed: c.speed });
+    if (p && (p.media ?? null) === (c.media ?? null) && Math.abs(p.out - c.in) < 1e-7 && Math.abs(p.speed - c.speed) < 1e-7) p.out = c.out;
+    else out.push({ in: c.in, out: c.out, speed: c.speed, media: c.media ?? null, fit: c.fit ?? null });
   }
   return out;
 }
-export const sameVideo = (a, b, native) => { const x = canon(a, native), y = canon(b, native); return x.length === y.length && x.every((c, i) => Math.abs(c.in - y[i].in) < 1e-6 && Math.abs(c.out - y[i].out) < 1e-6 && Math.abs(c.speed - y[i].speed) < 1e-6); };
+export const sameVideo = (a, b, native) => { const x = canon(a, native), y = canon(b, native); return x.length === y.length && x.every((c, i) => c.media === y[i].media && c.fit === y[i].fit && Math.abs(c.in - y[i].in) < 1e-6 && Math.abs(c.out - y[i].out) < 1e-6 && Math.abs(c.speed - y[i].speed) < 1e-6); };
 export { clipCuts, unwarp };

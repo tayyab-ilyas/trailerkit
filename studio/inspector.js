@@ -85,7 +85,7 @@ export class Inspector {
   /** What a clip's view is built from (not its timing, tags or text values: update() sets those). */
   clipSig(k, lay) {
     const c = lay[k], beat = this.hooks.beatOf(c.scene);
-    return JSON.stringify([lay.length, c.scene, this.hooks.roleOf(c.scene), beat, this.textList(c.scene).sig]);
+    return JSON.stringify([lay.length, c.scene, this.hooks.roleOf(c.scene), beat, this.textList(c.scene).sig, c.media ?? null, c.fit ?? null, c.media ? !!state.edit?.mute?.media : null]);
   }
   videoSig() {
     const p = state.project, tr = state.loaded?.tracks, e = state.edit || {};
@@ -118,6 +118,7 @@ export class Inspector {
 
   // ---------------------------------------------------------------- a clip
   clipView(k) {
+    if (this.hooks.layout()[k]?.media && this.hooks.mediaView) return this.hooks.mediaView(this, k); // footage (footage.js)
     const lay = this.hooks.layout(), c = lay[k], beat = this.hooks.beatOf(c.scene), role = this.hooks.roleOf(c.scene), col = roleColor(role);
     const native = this.hooks.native();
     const sub = h('div.insp-sub'), tags = h('div.tags');

@@ -131,3 +131,26 @@ those ranges (`mute.media` mutes it). The studio imports a file (button or drop)
 `<page dir>/media/` and adds the clip; the timeline draws it like a scene clip in its own colour,
 with frames from the file. Ops: `insert { media, in, out, position?, speed? }` (the footage agent
 extends `studio/ops.js` for this; that one change to ops is allowed).
+
+As built (the details are in `CONTRACT.md` §1–4):
+
+- **Ops.** `insert { media, in?, out?, position?, speed?, fit? }`: without `in`/`out` the whole file
+  (its length from `ctx.media`, `{ path: seconds }`, which agents' tools should pass; without it
+  `out` is required). `trim` on footage is in seconds of the file, clamped to `ctx.media`. A clip
+  reference may be a file name (`"demo.mp4"`, `"demo.mp4#2"`); labels and summaries use the file's
+  base name ("Inserted demo.mp4 (demo.mp4 0–6) at position 4"); `describeTimeline` says
+  `footage media/demo.mp4 0–6`. `mute { track: "media" }` mutes the footage's sound.
+- **Under footage the page holds**: `warp(T)` returns where the previous page clip ends, so the
+  page's camera, voice and effects stop and nothing is hidden or reset; the footage covers it. The
+  score's mood holds too, so the generated music runs on under the footage.
+- **Seek determinism**: the runtime's `seek(T)` resolves after `seeked` and the next presented
+  video frame (`requestVideoFrameCallback`, or two animation frames when the frame didn't change);
+  `lib/render.mjs`'s seek, rAF, seek loop needs no change. The file time gets 1 ms so float error
+  never picks the frame before.
+- **Preview sound**: the page's own `<video>` plays in sync (unmuted) while the studio's clock runs
+  at 1× (`api.studio.live`), so footage is heard in preview from the same element that is shown;
+  the studio's music ducks under it as the render does. Shuttle speeds and scrubbing seek it.
+- **UI** (`studio/footage.js`): Import footage in the timeline toolbar and drop on the timeline;
+  the clip goes in at the playhead (splitting the clip there), whole. Media clips are drawn in
+  `#40c4ff` with sprocket marks and frames from `/api/media/thumbs`; the inspector shows the file,
+  its length and size, Fit/Fill, timing in file seconds and the footage's sound switch.

@@ -3,33 +3,45 @@
 // UI, the studio server and the MCP server all load this one file.
 //
 // ctx is what the page told the studio about itself: { native, scenes: [{ id, at, end }], texts: [{
-// key, text, scene? }] }. `native` is the page's own length in seconds.
+// key, text, scene? }], media? }. `native` is the page's own length in seconds; `media` (optional)
+// maps footage files (paths relative to the page's folder) to their length in seconds.
 
-import { layout, editDuration, clipsFromScenes, validateEdit, emptyEdit, splitAt, moveClips, removeClips, duplicateClip, trimIn, trimOut, retime, withSpeed, SPEED_MIN, SPEED_MAX } from './edit.js';
+import { layout, editDuration, clipsFromScenes, validateEdit, emptyEdit, splitAt, moveClips, removeClips, duplicateClip, trimIn, trimOut, retime, withSpeed, isMediaClip, mediaPath, MEDIA_FITS, SPEED_MIN, SPEED_MAX } from './edit.js';
 
 export const OPS = ['trim', 'speed', 'length', 'move', 'split', 'delete', 'duplicate', 'insert', 'text', 'style', 'score', 'mute', 'replace'];
-export const TRACKS = ['sfx', 'music', 'voice'];
+// media: the footage's own sound
+export const TRACKS = ['sfx', 'music', 'voice', 'media'];
 
 const r2 = (x) => Math.round(x * 100) / 100;
 const r6 = (x) => Math.round(x * 1e6) / 1e6;
 const s2 = (x) => `${r2(x).toFixed(2)} s`;
-const copy = (clips) => clips.map((c) => ({ scene: c.scene ?? null, in: c.in, out: c.out, speed: c.speed ?? 1 }));
+const copy = (clips) => clips.map((c) => (isMediaClip(c) ? { media: c.media, scene: null, in: c.in, out: c.out, speed: c.speed ?? 1, fit: c.fit || 'contain' } : { scene: c.scene ?? null, in: c.in, out: c.out, speed: c.speed ?? 1 }));
+/** A media clip's file name without its folders ("media/demo.mp4" → "demo.mp4"). */
+export const mediaName = (path) => String(path).split('/').pop();
+// what a clip shows, for matching and labels: its scene, or its file
+const ident = (c) => (isMediaClip(c) ? `\u0000${c.media}` : c.scene ?? '');
+// "page 2–4" or "demo.mp4 2–4": the range a clip plays
+const range = (c) => `${isMediaClip(c) ? mediaName(c.media) : 'page'} ${r2(c.in)}–${r2(c.out)}`;
 const clone = (e) => JSON.parse(JSON.stringify(e));
+const trackName = (t) => (t === 'sfx' ? 'sound effects' : t === 'media' ? 'footage\'s sound' : t);
 
 /** The clips an edit plays: its own list, or one clip per scene of the page when it has none. */
 export function baseClips(edit, ctx) {
   return edit?.clips?.length ? copy(edit.clips) : clipsFromScenes(ctx.scenes || [], ctx.native);
 }
 
-/** A short name for a clip: its scene, numbered when the scene appears more than once. */
+/**
+ * A short name for a clip: its scene (or, for footage, its file's name), numbered when it appears
+ * more than once.
+ */
 export function clipLabels(clips) {
   const seen = {}, total = {};
-  for (const c of clips) total[c.scene ?? ''] = (total[c.scene ?? ''] || 0) + 1;
+  for (const c of clips) total[ident(c)] = (total[ident(c)] || 0) + 1;
   return clips.map((c) => {
-    const k = c.scene ?? '';
+    const k = ident(c), named = isMediaClip(c) || !!c.scene;
     seen[k] = (seen[k] || 0) + 1;
-    const base = c.scene || `page ${r2(c.in)}–${r2(c.out)}`;
-    return total[k] > 1 && c.scene ? `${base}#${seen[k]}` : base;
+    const base = isMediaClip(c) ? mediaName(c.media) : c.scene || `page ${r2(c.in)}–${r2(c.out)}`;
+    return total[k] > 1 && named ? `${base}#${seen[k]}` : base;
   });
 }
 
@@ -51,11 +63,31 @@ export function resolveClip(clips, ref) {
   if (/^\d+$/.test(scene)) return resolveClip(clips, +scene);
   let seen = 0;
   for (let i = 0; i < clips.length; i++) if (clips[i].scene === scene && ++seen === n) return i;
+  // footage by its file: "demo.mp4", "media/demo.mp4", "demo.mp4#2"
+  if (!seen) for (let i = 0; i < clips.length; i++) if (isMediaClip(clips[i]) && (clips[i].media === scene || mediaName(clips[i].media) === scene) && ++seen === n) return i;
   throw new Error(seen ? `scene "${scene}" has ${seen} clip${seen > 1 ? 's' : ''}, not ${n}` : `no clip of scene "${scene}" (clips: ${names()})`);
 }
 
 const sceneAt = (ctx, p) => (ctx.scenes || []).find((s) => p >= s.at - 1e-9 && p < s.end - 1e-9)?.id ?? null;
 const num = (v, what) => { if (typeof v !== 'number' || !Number.isFinite(v)) throw new Error(`${what} must be a number of seconds`); return v; };
+
+const fileLen = (ctx, path) => { const d = ctx.media?.[path]; return Number.isFinite(+d) && +d > 0 ? +d : undefined; };
+/** The clip an insert { media, in?, out?, speed?, fit? } adds: the whole file when in and out are left out. */
+function mediaInsert(op, ctx) {
+  const path = mediaPath(op.media), len = fileLen(ctx, path);
+  // a ctx that lists the page's files (the studio's, the MCP tools') knows a file that isn't there
+  if (ctx.media && typeof ctx.media === 'object' && !(path in ctx.media)) {
+    const have = Object.keys(ctx.media);
+    throw new Error(`${path} is not in the page's media/ folder (${have.length ? `it has ${have.join(', ')}` : 'it has no footage'}; import the file in the studio first)`);
+  }
+  const a = op.in == null ? 0 : num(op.in, 'in');
+  if (op.out == null && len == null) throw new Error(`insert needs "out" (seconds of ${path}): its length is not known (import it in the studio, or give in and out)`);
+  const b = op.out == null ? len : num(op.out, 'out');
+  if (!(b > a) || a < 0) throw new Error(`insert needs 0 ≤ in < out (seconds of ${path})`);
+  if (len != null && b > len + 1e-3) throw new Error(`"out" ${r2(b)} is past the end of ${path} (${r2(len)} s)`);
+  if (op.fit != null && !MEDIA_FITS.includes(op.fit)) throw new Error(`"fit" is ${MEDIA_FITS.join(' or ')}`);
+  return { media: path, scene: null, in: r6(a), out: r6(len != null ? Math.min(len, b) : b), speed: 1, fit: op.fit ?? 'contain' };
+}
 
 /** Apply one op to an edit (a copy). Returns { edit, summary }. Throws with a readable message. */
 function applyOne(edit, op, ctx) {
@@ -69,12 +101,12 @@ function applyOne(edit, op, ctx) {
   switch (op.op) {
     case 'trim': {
       const i = resolveClip(clips, op.clip), before = { ...clips[i] };
-      if (op.in == null && op.out == null) throw new Error('trim needs "in" and/or "out" (page seconds)');
+      if (op.in == null && op.out == null) throw new Error('trim needs "in" and/or "out" (page seconds; for footage, seconds of its file)');
       let c = clips[i];
       if (op.in != null) c = trimIn(c, num(op.in, 'in'));
-      if (op.out != null) c = trimOut(c, num(op.out, 'out'), native);
+      if (op.out != null) c = trimOut(c, num(op.out, 'out'), native, isMediaClip(c) ? fileLen(ctx, c.media) : undefined);
       clips[i] = c;
-      summary = `Trimmed ${label(i)}: page ${r2(before.in)}–${r2(before.out)} → ${r2(c.in)}–${r2(c.out)}`;
+      summary = `Trimmed ${label(i)}: ${range(before)} → ${r2(c.in)}–${r2(c.out)}`;
       break;
     }
     case 'speed': {
@@ -130,7 +162,8 @@ function applyOne(edit, op, ctx) {
     }
     case 'insert': {
       let c;
-      if (op.scene != null && op.in == null) {
+      if (op.media != null) c = mediaInsert(op, ctx);
+      else if (op.scene != null && op.in == null) {
         const s = (ctx.scenes || []).find((x) => x.id === op.scene);
         if (!s) throw new Error(`the page has no scene "${op.scene}" (scenes: ${(ctx.scenes || []).map((x) => x.id).join(', ') || 'none'})`);
         c = { scene: s.id, in: s.at, out: Math.min(native, s.end), speed: 1 };
@@ -144,7 +177,7 @@ function applyOne(edit, op, ctx) {
       let pos = clips.length;
       if (op.position != null) { pos = num(op.position, 'position'); if (!Number.isInteger(pos) || pos < 1 || pos > clips.length + 1) throw new Error(`"position" is 1 to ${clips.length + 1}`); pos -= 1; }
       clips.splice(pos, 0, c);
-      summary = `Inserted ${label(pos)} (page ${r2(c.in)}–${r2(c.out)}) at position ${pos + 1}`;
+      summary = `Inserted ${label(pos)} (${range(c)}) at position ${pos + 1}`;
       break;
     }
     case 'text': {
@@ -171,18 +204,18 @@ function applyOne(edit, op, ctx) {
     case 'mute': {
       if (!TRACKS.includes(op.track)) throw new Error(`mute "track" is one of ${TRACKS.join(', ')}`);
       e.mute = { ...emptyEdit().mute, ...(e.mute || {}), [op.track]: op.on !== false };
-      summary = `${op.on !== false ? 'Muted' : 'Unmuted'} the ${op.track === 'sfx' ? 'sound effects' : op.track}`;
+      summary = `${op.on !== false ? 'Muted' : 'Unmuted'} the ${trackName(op.track)}`;
       break;
     }
     case 'replace': {
       if (!op.edit || typeof op.edit !== 'object') throw new Error('replace needs "edit", a whole edit');
-      return { edit: validateEdit(op.edit, { native }), summary: 'Replaced the whole edit' };
+      return { edit: validateEdit(op.edit, { native, media: ctx.media }), summary: 'Replaced the whole edit' };
     }
     default:
       throw new Error(`unknown op "${op.op}" (ops: ${OPS.join(', ')})`);
   }
   if (clips) e.clips = clips;
-  return { edit: validateEdit(e, { native }), summary };
+  return { edit: validateEdit(e, { native, media: ctx.media }), summary };
 }
 
 /**
@@ -228,11 +261,11 @@ export function diffEdits(a, b, ctx) {
   const LA = clipLabels(A), LB = clipLabels(B);
   const match = new Array(B.length).fill(-1), used = new Set();
   // exact matches first, then the best overlap within the same scene
-  B.forEach((c, j) => { const i = A.findIndex((x, k) => !used.has(k) && x.scene === c.scene && Math.abs(x.in - c.in) < 1e-6 && Math.abs(x.out - c.out) < 1e-6); if (i >= 0) { match[j] = i; used.add(i); } });
+  B.forEach((c, j) => { const i = A.findIndex((x, k) => !used.has(k) && ident(x) === ident(c) && Math.abs(x.in - c.in) < 1e-6 && Math.abs(x.out - c.out) < 1e-6); if (i >= 0) { match[j] = i; used.add(i); } });
   B.forEach((c, j) => {
     if (match[j] >= 0) return;
     let best = -1, bo = 0;
-    A.forEach((x, k) => { if (used.has(k) || x.scene !== c.scene) return; const o = overlap(x, c); if (o > bo + 1e-9) { bo = o; best = k; } });
+    A.forEach((x, k) => { if (used.has(k) || ident(x) !== ident(c)) return; const o = overlap(x, c); if (o > bo + 1e-9) { bo = o; best = k; } });
     if (best >= 0) { match[j] = best; used.add(best); }
   });
   const changes = [];
@@ -242,18 +275,18 @@ export function diffEdits(a, b, ctx) {
   B.forEach((c, j) => {
     const i = match[j];
     if (i < 0) {
-      const parent = A.findIndex((x) => x.scene === c.scene && overlap(x, c) > 1e-6);
+      const parent = A.findIndex((x) => ident(x) === ident(c) && overlap(x, c) > 1e-6);
       changes.push(parent >= 0 && B.some((y, k) => k !== j && match[k] === parent)
-        ? { kind: 'split', clip: LB[j], summary: `Split ${LA[parent]}: page ${r2(c.in)}–${r2(c.out)} is now its own clip` }
-        : { kind: 'added', clip: LB[j], summary: `Added ${LB[j]} (page ${r2(c.in)}–${r2(c.out)}${(c.speed ?? 1) !== 1 ? `, ${r2(c.speed)}×` : ''}) at position ${j + 1}` });
+        ? { kind: 'split', clip: LB[j], summary: `Split ${LA[parent]}: ${range(c)} is now its own clip` }
+        : { kind: 'added', clip: LB[j], summary: `Added ${LB[j]} (${range(c)}${(c.speed ?? 1) !== 1 ? `, ${r2(c.speed)}×` : ''}) at position ${j + 1}` });
       return;
     }
     const x = A[i];
     // a clip split in pieces that still cover it reads as the split alone, not a trim
-    const pieces = B.filter((y, k) => k === j || (match[k] < 0 && y.scene === x.scene && overlap(x, y) > 1e-6));
+    const pieces = B.filter((y, k) => k === j || (match[k] < 0 && ident(y) === ident(x) && overlap(x, y) > 1e-6));
     const whole = pieces.length > 1 && Math.abs(Math.min(...pieces.map((y) => y.in)) - x.in) < 1e-6 && Math.abs(Math.max(...pieces.map((y) => y.out)) - x.out) < 1e-6;
     if (!keep.has(orderJ.indexOf(j))) changes.push({ kind: 'moved', clip: LB[j], summary: `Moved ${LB[j]} from position ${i + 1} to ${j + 1}` });
-    if (!whole && (Math.abs(x.in - c.in) > 1e-6 || Math.abs(x.out - c.out) > 1e-6)) changes.push({ kind: 'trimmed', clip: LB[j], summary: `Trimmed ${LB[j]}: page ${r2(x.in)}–${r2(x.out)} → ${r2(c.in)}–${r2(c.out)}` });
+    if (!whole && (Math.abs(x.in - c.in) > 1e-6 || Math.abs(x.out - c.out) > 1e-6)) changes.push({ kind: 'trimmed', clip: LB[j], summary: `Trimmed ${LB[j]}: ${range(x)} → ${r2(c.in)}–${r2(c.out)}` });
     if (Math.abs((x.speed ?? 1) - (c.speed ?? 1)) > 1e-6) changes.push({ kind: 'speed', clip: LB[j], summary: `${(c.speed ?? 1) > (x.speed ?? 1) ? 'Sped up' : 'Slowed'} ${LB[j]}: ${r2(x.speed ?? 1)}× → ${r2(c.speed ?? 1)}×` });
   });
   A.forEach((x, i) => { if (!used.has(i)) changes.push({ kind: 'removed', clip: LA[i], summary: `Removed ${LA[i]}` }); });
@@ -271,7 +304,7 @@ export function diffEdits(a, b, ctx) {
   }
   for (const t of TRACKS) {
     const ma = !!a?.mute?.[t], mb = !!b?.mute?.[t];
-    if (ma !== mb) changes.push({ kind: 'mute', track: t, summary: `${mb ? 'Muted' : 'Unmuted'} the ${t === 'sfx' ? 'sound effects' : t}` });
+    if (ma !== mb) changes.push({ kind: 'mute', track: t, summary: `${mb ? 'Muted' : 'Unmuted'} the ${trackName(t)}` });
   }
   return { changes, before: r6(editDuration(A, ctx.native)), after: r6(editDuration(B, ctx.native)) };
 }
@@ -281,7 +314,7 @@ export function diffEdits(a, b, ctx) {
 /** The clips with their video and page times, numbered from 1: what an agent reads. */
 export function timelineRows(edit, ctx) {
   const clips = baseClips(edit || emptyEdit(), ctx), labels = clipLabels(clips);
-  return layout(clips, ctx.native).map((c, i) => ({ n: i + 1, label: labels[i], scene: c.scene ?? null, start: r6(c.start), end: r6(c.start + c.len), in: c.in, out: c.out, speed: c.speed ?? 1 }));
+  return layout(clips, ctx.native).map((c, i) => ({ n: i + 1, label: labels[i], scene: c.scene ?? null, start: r6(c.start), end: r6(c.start + c.len), in: c.in, out: c.out, speed: c.speed ?? 1, ...(isMediaClip(c) ? { media: c.media, fit: c.fit || 'contain' } : {}) }));
 }
 
 /** A plain-text description of an edit for an agent: clips, length, texts, look and sound. */
@@ -291,7 +324,7 @@ export function describeTimeline(edit, ctx) {
   const total = rows.length ? rows.at(-1).end : ctx.native;
   const L = [];
   L.push(`Video: ${s2(total)}${e.clips?.length ? ` (the page alone is ${s2(ctx.native)})` : ' (the page as it is)'}, ${rows.length} clip${rows.length === 1 ? '' : 's'}`);
-  for (const r of rows) L.push(`  ${String(r.n).padStart(2)}. ${r.label.padEnd(14)} ${r2(r.start).toFixed(2).padStart(6)}–${r2(r.end).toFixed(2).padEnd(6)} video · page ${r2(r.in)}–${r2(r.out)}${r.speed !== 1 ? ` · ${r2(r.speed)}×` : ''}`);
+  for (const r of rows) L.push(`  ${String(r.n).padStart(2)}. ${r.label.padEnd(14)} ${r2(r.start).toFixed(2).padStart(6)}–${r2(r.end).toFixed(2).padEnd(6)} video · ${r.media ? `footage ${r.media} ${r2(r.in)}–${r2(r.out)}${r.fit !== 'contain' ? ` · ${r.fit}` : ''}` : `page ${r2(r.in)}–${r2(r.out)}`}${r.speed !== 1 ? ` · ${r2(r.speed)}×` : ''}`);
   L.push(`Style: ${e.style || 'the page\'s own'} · Score: ${e.score ? (e.score.preset || [e.score.genre, e.score.bpm && `${e.score.bpm} bpm`].filter(Boolean).join(' · ')) : 'the page\'s own'}`);
   const muted = TRACKS.filter((t) => e.mute?.[t]);
   if (muted.length) L.push(`Muted: ${muted.join(', ')}`);
