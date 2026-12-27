@@ -48,6 +48,9 @@ export class TopBar {
     const bpm = tr?.score?.bpm ? ` · ${Math.round(tr.score.bpm)}` : '';
     this.scoreBtn.replaceChildren(h('span', { style: { color: 'var(--ink3)' }, html: icon('music', { size: 14 }) }), h('span.p-k', 'Score'), h('span.p-v', genre + bpm), h('span.p-chev', { html: icon('chevronDown', { size: 14 }) }));
     this.undoBtn.disabled = !state.canUndo; this.redoBtn.disabled = !state.canRedo;
+    const named = (verb, label) => (label ? `${verb} ${label.length > 32 ? label.slice(0, 31) + '…' : label}` : verb);
+    this.undoBtn.dataset.tip = named('Undo', state.undoLabel); this.undoBtn.setAttribute('aria-label', this.undoBtn.dataset.tip);
+    this.redoBtn.dataset.tip = named('Redo', state.redoLabel); this.redoBtn.setAttribute('aria-label', this.redoBtn.dataset.tip);
   }
 
   // ---------------------------------------------------------------- style

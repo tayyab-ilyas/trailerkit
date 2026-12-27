@@ -39,7 +39,7 @@ export class Inspector {
     root.append(this.scroll, this.askEl);
     this.buildAsk();
     this.render();
-    on('selection edit tracks project', () => this.render());
+    on('selection edit tracks project review', () => this.render());
     on('requests', () => this.renderRequests());
     on('time', () => this.updateContext());
   }
@@ -62,6 +62,12 @@ export class Inspector {
       return;
     }
     if (!state.loaded) { this.id = null; this.scroll.replaceChildren(this.skeleton()); return; }
+    // reviewing a proposal (review.js): its panel stands in for the clip's fields, so nothing is edited
+    if (state.review && this.reviewPanel) {
+      if (this.id !== 'review') { this.id = 'review'; this.sig = null; this.fields = null; this.textRows = []; this.scroll.replaceChildren(this.reviewPanel()); this.scroll.scrollTop = 0; }
+      this.root.classList.add('reviewing'); return;
+    }
+    this.root.classList.remove('reviewing');
     const lay = this.hooks.layout(), n = lay.length, sel = [...state.sel].filter((i) => i >= 0 && i < n).sort((a, b) => a - b);
     const k = sel.length === 1 ? sel[0] : null;
     const id = k != null ? `clip:${k}` : sel.length > 1 ? 'multi' : 'video';

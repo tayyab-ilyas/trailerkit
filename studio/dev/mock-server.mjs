@@ -9,7 +9,10 @@
 // the API in the shapes the real server uses: project, edit with revisions and undo/redo, SSE (hello,
 // edit, page, render, thumbs, request), renders with progress, thumbnails (made with puppeteer-core
 // in the background, cached in the OS temp dir), cached stems (in memory) and agent requests
-// (pending → working → done).
+// (pending → working → done), and the agent's proposals (studio/AGENTIC.md §3): GET/POST
+// /api/proposals, accept (with op indexes; 409 when the ops no longer apply), reject, DELETE, SSE
+// `proposal`, built with studio/ops.js as the real server builds them. POST /dev/propose makes one as an
+// agent would (`base` in the body pretends it was made on an older revision).
 // --shim injects studio/dev/studio-shim.js, for a runtime without api.studio. --broken puts a typo in
 // the page (Trailerkit.creat), to show the page error state.
 import { createServer } from 'node:http';
@@ -19,6 +22,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve, dirname, extname, normalize, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { validateEdit, emptyEdit, isEmptyEdit } from '../../lib/edit.mjs';
+import { applyOps, diffEdits } from '../ops.js';
 
 const HERE = dirname(fileURLToPath(import.meta.url)), STUDIO = resolve(HERE, '..'), ROOT = resolve(STUDIO, '..');
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i < 0 ? d : process.argv[i + 1]; };
@@ -43,12 +47,48 @@ const BUILTIN_STYLES = ['classic', 'keynote', 'pitch', 'hype', 'studio'], PRESET
 const storyboard = existsSync(join(PAGE_DIR, 'storyboard.json')) ? JSON.parse(readFileSync(join(PAGE_DIR, 'storyboard.json'), 'utf8')) : null;
 let native = null;
 let edit = emptyEdit(), revision = 1;
-const past = [], future = [];
+const past = [], future = [], pastL = [], futureL = []; // the edits, and the label of each step (a proposal's title)
 const renders = [], requests = [];
 let thumbs = [], thumbsDone = false;
 const stems = new Map();
 
-const editState = () => ({ edit, revision, canUndo: past.length > 0, canRedo: future.length > 0 });
+const editState = () => ({ edit, revision, canUndo: past.length > 0, canRedo: future.length > 0, undoLabel: pastL.at(-1) ?? null, redoLabel: futureL.at(-1) ?? null });
+/** A new edit on the history, with its label (null for a plain edit), as lib/studio.mjs keeps it. */
+function pushEdit(e, label = null) { past.push(edit); pastL.push(label); if (past.length > 200) { past.shift(); pastL.shift(); } future.length = 0; futureL.length = 0; edit = e; revision++; }
+
+// ---------------------------------------------------------------- proposals (as lib/proposals.mjs)
+const proposals = [], acceptCalls = [], nativePosts = [];
+let pn = 0, gn = 0;
+const ctx = () => ({ native: native?.duration, scenes: native?.scenes || [], texts: native?.texts || [] });
+/** One proposal, or a group of variants, against the current edit (or `base`, a revision, for tests). */
+function propose(b, { author, request = null, base } = {}) {
+  if (!(native?.duration > 0)) throw new Error('the page\'s length is not known yet: open it in the studio once');
+  const items = Array.isArray(b.variants) && b.variants.length ? b.variants : [b];
+  const group = items.length > 1 ? `g${++gn}` : null, made = [];
+  const groupTitle = group ? (typeof b.title === 'string' && b.title) || null : null;
+  for (const v of items) {
+    if (!v.title) throw new Error('a proposal needs a title');
+    let next, ops = null, steps = null;
+    if (Array.isArray(v.ops) && v.ops.length) { ops = v.ops; ({ edit: next, summaries: steps } = applyOps(edit, ops, ctx())); }
+    else if (v.edit) next = validateEdit(v.edit, { native: native.duration });
+    else throw new Error('a proposal needs ops or an edit');
+    const d = diffEdits(edit, next, ctx());
+    const pr = { id: `p${++pn}`, group, groupTitle, title: v.title, note: v.note ?? b.note ?? null, author, request: v.request ?? request ?? b.request ?? null, base: base ?? revision, baseHash: null,
+      ops, steps, edit: next, changes: d.changes, before: +d.before.toFixed(3), after: +d.after.toFixed(3), state: 'open', created: new Date(Date.now() - (v.ago || 0) * 1000).toISOString(), decided: null, accepted: null };
+    made.push(pr);
+  }
+  for (const pr of made) {
+    proposals.push(pr); send('proposal', { id: pr.id, state: pr.state, proposal: pr });
+    const rq = pr.request && requests.find((r) => r.id === pr.request);
+    if (rq) { (rq.proposals ||= []).push(pr.id); send('request', { id: rq.id, state: rq.state, note: rq.note ?? null, kind: rq.kind ?? 'change', proposals: rq.proposals, ...(rq.runner ? { runner: rq.runner } : {}) }); }
+  }
+  return made;
+}
+function decide(pr, st, { picks = null, rebased = false, reason } = {}) {
+  Object.assign(pr, { state: st, decided: new Date().toISOString(), accepted: st === 'accepted' && picks ? picks : null }, st === 'accepted' ? { revision, rebased } : {}, reason ? { reason } : {});
+  send('proposal', { id: pr.id, state: pr.state, proposal: pr });
+  if (st === 'accepted' && pr.group) for (const o of proposals) if (o !== pr && o.group === pr.group && o.state === 'open') { Object.assign(o, { state: 'rejected', decided: pr.decided, reason: `“${pr.title}” was accepted instead` }); send('proposal', { id: o.id, state: o.state, proposal: o }); }
+}
 const pub = (j) => ({ id: j.id, state: j.state, format: j.format, beat: j.beat ?? null, motionBlur: j.motionBlur ?? 0, at: j.at, started: j.started ?? null, finished: j.finished ?? null,
   frame: j.frame ?? 0, frames: j.frames ?? 0, progress: j.progress ?? null, file: j.file ?? null, url: j.url ?? null, duration: j.duration ?? null, error: j.error ?? null, ...(j.cancelled ? { cancelled: true } : {}) });
 const title = () => (/<title[^>]*>([^<]*)<\/title>/i.exec(readFileSync(join(PAGE_DIR, PAGE), 'utf8'))?.[1] ?? '').trim() || PAGE;
@@ -91,7 +131,10 @@ function pageHtml(query) {
   if (BROKEN && /studio=1/.test(query || '')) html = html.replace('Trailerkit.create(', 'Trailerkit.creat('); // a typo, to show the page error state
   const mode = query.get('tkedit');
   if (mode === '0') return html;
-  const e = mode === 'native' ? { ...edit, clips: [] } : edit;
+  // ?edit=<JSON>: the review's preview of a proposal (an edit that is not edit.json)
+  let shown = edit;
+  if (query.get('edit')) { try { shown = validateEdit(JSON.parse(query.get('edit')), { native: native?.duration }); } catch { shown = edit; } }
+  const e = mode === 'native' ? { ...shown, clips: [] } : shown;
   let inject = isEmptyEdit(e) ? '' : `<script>window.TRAILERKIT_EDIT=${scriptJson(e)};${e.score && !e.score.preset ? `window.__trailerkitScore=${scriptJson(Object.fromEntries(['genre', 'bpm', 'key', 'scale'].filter((k) => e.score[k] != null).map((k) => [k, e.score[k]])))};` : ''}</script>`;
   if (query.get('studio') === '1') inject += `<script>window.__trailerkitPageHash=${scriptJson(pageHash())};</script>`;
   if (SHIM && query.has('studio')) inject += '<script src="/studio/dev/studio-shim.js"></script>';
@@ -202,16 +245,73 @@ const server = createServer(async (req, res) => {
       let e; try { e = validateEdit(b.edit, { native: native?.duration }); } catch (err) { return fail(res, 400, err.message); }
       if (e.style && !BUILTIN_STYLES.includes(e.style)) { const pro = PRO.find((x) => x.kind === 'style' && x.name === e.style); return fail(res, 400, `style "${e.style}" is not installed${pro ? ` (it is in ${pro.pack})` : ''}`, pro ? { buy: BUY.style } : undefined); }
       if (e.score?.preset && !PRESETS.includes(e.score.preset)) { const pro = PRO.find((x) => x.kind === 'score' && x.name === e.score.preset); return fail(res, 400, `score preset "${e.score.preset}" is not installed${pro ? ` (it is in ${pro.pack})` : ''}`, pro ? { buy: BUY.score } : undefined); }
-      if (JSON.stringify(e) !== JSON.stringify(edit)) { past.push(edit); if (past.length > 200) past.shift(); future.length = 0; edit = e; revision++; send('edit', { revision, by: 'studio', ...editState() }); }
+      if (JSON.stringify(e) !== JSON.stringify(edit)) { pushEdit(e); send('edit', { revision, by: 'studio', ...editState() }); }
       return json(res, 200, editState());
     }
     if ((p === '/api/undo' || p === '/api/redo') && m === 'POST') {
-      const [from, to] = p === '/api/undo' ? [past, future] : [future, past];
-      if (from.length) { to.push(edit); edit = from.pop(); revision++; send('edit', { revision, by: 'studio', ...editState() }); }
+      const [from, to, fromL, toL] = p === '/api/undo' ? [past, future, pastL, futureL] : [future, past, futureL, pastL];
+      if (from.length) { to.push(edit); toL.push(fromL.pop() ?? null); edit = from.pop(); revision++; send('edit', { revision, by: 'studio', ...editState() }); }
       return json(res, 200, editState());
     }
     if (p === '/api/native' && m === 'GET') return json(res, 200, { native });
-    if (p === '/api/native' && m === 'POST') { const b = await body(req); if (!(+b.duration > 0)) return fail(res, 400, "duration must be the page's length in seconds"); native = { duration: +b.duration, scenes: (b.scenes || []).map(({ id, at, end }) => ({ id, at: +at, end: +end })) }; return json(res, 200, { native }); }
+    if (p === '/api/native' && m === 'POST') {
+      const b = await body(req); if (!(+b.duration > 0)) return fail(res, 400, "duration must be the page's length in seconds");
+      native = { duration: +b.duration, scenes: (b.scenes || []).map(({ id, at, end }) => ({ id, at: +at, end: +end })),
+        texts: Array.isArray(b.texts) ? b.texts.map(({ key, text, scene }) => ({ key, text, scene: scene ?? null })) : (native?.texts || []),
+        ...(b.style !== undefined ? { style: b.style } : native?.style !== undefined ? { style: native.style } : {}),
+        ...(b.score !== undefined ? { score: b.score } : native?.score !== undefined ? { score: native.score } : {}) };
+      nativePosts.push(b);
+      return json(res, 200, { native });
+    }
+    // ---------------- proposals (studio/AGENTIC.md §3)
+    if (p === '/api/proposals' && m === 'GET') return json(res, 200, proposals);
+    if (p === '/api/proposals' && m === 'POST') {
+      const b = await body(req);
+      if (!b.title) return fail(res, 400, 'title is required');
+      try { return json(res, 200, { proposals: propose(b, { author: 'You' }) }); } catch (err) { return fail(res, 400, err.message); }
+    }
+    if (p === '/dev/propose' && m === 'POST') {
+      const b = await body(req);
+      try { return json(res, 200, { proposals: propose(b, { author: b.author || 'Claude Code', request: b.request ?? null, base: b.base }) }); } catch (err) { return fail(res, 400, err.message); }
+    }
+    const pm = /^\/api\/proposals\/([^/]+)(?:\/(accept|reject))?$/.exec(p);
+    if (pm) {
+      const pr = proposals.find((x) => x.id === pm[1]);
+      if (!pr) return fail(res, 404, `no proposal "${pm[1]}"`);
+      if (!pm[2] && m === 'DELETE') { proposals.splice(proposals.indexOf(pr), 1); send('proposal', { id: pr.id, state: 'deleted', proposal: null }); return json(res, 200, { id: pr.id, state: 'deleted' }); }
+      if (pm[2] === 'reject' && m === 'POST') {
+        if (pr.state !== 'open') return fail(res, 409, `${pr.id} is already ${pr.state}`, { proposal: pr });
+        const b = await body(req); decide(pr, 'rejected', { reason: typeof b.reason === 'string' ? b.reason : undefined }); return json(res, 200, { proposal: pr });
+      }
+      if (pm[2] === 'accept' && m === 'POST') {
+        const b = await body(req);
+        acceptCalls.push({ id: pr.id, body: b });
+        // as acceptedEdit in lib/proposals.mjs: the proposal's edit when the timeline has not moved, else its ops again
+        if (pr.state !== 'open') return fail(res, 409, `${pr.id} is already ${pr.state}`, { proposal: pr });
+        let picks = null;
+        if (b.ops != null) {
+          if (!pr.ops?.length) return fail(res, 400, `${pr.id} has no ops to choose from: accept it whole`);
+          if (!Array.isArray(b.ops) || !b.ops.length || b.ops.some((i) => !Number.isInteger(i) || i < 0 || i >= pr.ops.length) || new Set(b.ops).size !== b.ops.length) return fail(res, 400, `ops must be a list of op indexes from 0 to ${pr.ops.length - 1}`);
+          picks = [...b.ops].sort((x, y) => x - y);
+        }
+        const unmoved = pr.base === revision, ops = picks ? picks.map((i) => pr.ops[i]) : pr.ops;
+        let next;
+        if (unmoved && !picks) next = pr.edit;
+        else if (!ops?.length) return fail(res, 409, 'the timeline changed since this was proposed, and the proposal is a whole edit with no ops to apply again: ask for it again on the timeline as it is now', { proposal: pr });
+        else {
+          try { next = applyOps(edit, ops, ctx()).edit; } catch (err) {
+            if (unmoved) return fail(res, 400, `those ops don't apply on their own: ${err.message}`);
+            return fail(res, 409, `the timeline changed since this was proposed: ${err.message}`, { proposal: pr });
+          }
+        }
+        if (JSON.stringify(next) !== JSON.stringify(edit)) pushEdit(next, pr.title);
+        decide(pr, 'accepted', { picks, rebased: !unmoved });
+        send('edit', { revision, by: 'proposal', label: pr.title, proposal: pr.id, ...editState() });
+        return json(res, 200, { ...editState(), proposal: pr });
+      }
+      return fail(res, 405, `no route ${m} ${p}`);
+    }
+    if (p === '/dev/calls' && m === 'GET') return json(res, 200, { accept: acceptCalls, native: nativePosts });
     if (p === '/api/events' && m === 'GET') {
       res.writeHead(200, { 'content-type': 'text/event-stream; charset=utf-8', 'cache-control': 'no-store', connection: 'keep-alive' });
       res.write(`retry: 1000\nevent: hello\ndata: ${JSON.stringify({ revision, version: 'mock' })}\n\n`);
@@ -238,7 +338,13 @@ const server = createServer(async (req, res) => {
     const dq = /^\/api\/requests\/([^/]+)$/.exec(p);
     if (dq && m === 'DELETE') { const i = requests.findIndex((r) => r.id === dq[1]); if (i < 0) return fail(res, 404, `no request "${dq[1]}"`); requests.splice(i, 1); send('request', { id: dq[1], state: 'dismissed', note: null }); return json(res, 200, { id: dq[1], state: 'dismissed' }); }
     // dev only: send any event to the open editors (tests use it for states the mock can't make)
-    if (p === '/dev/emit' && m === 'POST') { const b = await body(req); send(b.event, b.data); return json(res, 200, { ok: true }); }
+    if (p === '/dev/emit' && m === 'POST') {
+      const b = await body(req);
+      // a request's news is the mock's too, so its later events (a proposal for it) carry the same state
+      const rq = b.event === 'request' && requests.find((r) => r.id === b.data?.id);
+      if (rq) { Object.assign(rq, { state: b.data.state ?? rq.state, note: b.data.note ?? rq.note }); if (b.data.runner) rq.runner = { ...b.data.runner }; }
+      send(b.event, b.data); return json(res, 200, { ok: true });
+    }
     // the agent runner (lib/agentrun.mjs): the mock runs nothing, its requests are answered above
     if (p === '/api/agents' && m === 'GET') return json(res, 200, { providers: [{ id: 'claude', name: 'Claude Code', installed: false, signedIn: null, version: null, experimental: false, signInHint: 'run `claude` once in a terminal to sign in', installHint: '', warning: null }], settings: agentSettings, root: PAGE_DIR, running: null, queued: [] });
     if (p === '/api/settings' && m === 'GET') return json(res, 200, agentSettings);

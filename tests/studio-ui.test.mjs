@@ -494,4 +494,194 @@ test("the preview keeps the voice's pitch at another speed, as the render's atem
   }
 });
 
+// ---------------------------------------------------------------- the review (studio/review.js)
+const devPost = (path, body) => page.evaluate((p, b) => fetch(p, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b ?? {}) }).then(async (r) => ({ status: r.status, body: await r.json() })), path, body);
+const devCalls = () => page.evaluate(() => fetch('/dev/calls').then((r) => r.json()));
+const frameSettled = () => page.waitForFunction(() => !document.querySelector('#frame iframe.next'), { timeout: 30000 });
+/** No proposals, no requests, the empty edit, out of the review. */
+async function freshReview() {
+  await page.evaluate(async () => {
+    const s = window.__studio; s.review.flushRejects(); s.review.close({ quiet: true });
+    for (const p of await fetch('/api/proposals').then((r) => r.json())) await fetch(`/api/proposals/${p.id}`, { method: 'DELETE' });
+    for (const r of await fetch('/api/requests').then((r) => r.json())) await fetch(`/api/requests/${r.id}`, { method: 'DELETE' });
+    const e = s.state.edit;
+    if (e.clips.length || Object.keys(e.text).length || e.style || e.score || e.mute.sfx || e.mute.music || e.mute.voice) {
+      const rev = s.state.saved.revision;
+      s.commit({ version: 1, clips: [], text: {}, style: null, score: null, mute: { sfx: false, music: false, voice: false } });
+      await new Promise((res) => { const t = setInterval(() => { if (s.state.saved.revision > rev) { clearInterval(t); res(); } }, 30); setTimeout(() => { clearInterval(t); res(); }, 8000); });
+    }
+  });
+  await page.waitForFunction(() => window.__studio.state.proposals.every((p) => p.state !== 'open'), { timeout: 5000 });
+  await frameSettled();
+}
+/** An agent's proposal through the mock, as the real server takes one; waits for the UI to have it. */
+async function proposeOne(b) {
+  const r = await devPost('/dev/propose', b);
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  const ids = r.body.proposals.map((p) => p.id);
+  await page.waitForFunction((ids) => ids.every((id) => window.__studio.state.proposals.some((p) => p.id === id)), { timeout: 5000 }, ids);
+  return r.body.proposals;
+}
+const reviewState = () => page.evaluate(() => { const r = window.__studio.state.review; return r && { id: r.id, side: r.side, conflict: !!r.conflict, rows: r.rows.length, picks: r.picks && [...r.picks] }; });
+const tighter = { title: 'Tighter hook', note: 'Faster in.', ops: [{ op: 'speed', clip: 'hook', speed: 1.4 }, { op: 'move', clip: 'proof', before: 'moment' }, { op: 'length', clip: 'end', seconds: 4 }] };
+
+test('the native timeline the UI posts carries the page\'s own words for the agent', { skip, timeout: 20000 }, async () => {
+  const n = (await devCalls()).native.at(-1);
+  assert.ok(n, 'the UI posted /api/native');
+  assert.ok(n.scenes.length > 1, 'the scenes the timeline shows');
+  assert.ok(Array.isArray(n.texts) && n.texts.length > 0, 'the texts');
+  for (const t of n.texts) { assert.equal(typeof t.key, 'string'); assert.equal(typeof t.text, 'string'); assert.ok('scene' in t); }
+  assert.ok(n.texts.some((t) => t.text === 'a palette'), 'the page\'s own words, not an edited text');
+});
+
+test('proposals render as cards, a variant group as tabs, and the Ask header counts them', { skip, timeout: 30000 }, async () => {
+  await freshReview();
+  await proposeOne(tighter);
+  await proposeOne({ variants: [{ title: 'Calmer end', ops: [{ op: 'length', clip: 'end', seconds: 6.5 }] }, { title: 'No outro', ops: [{ op: 'delete', clip: 'end' }] }] });
+  await page.evaluate(() => { const b = document.querySelector('.rv-sugg'); if (b.classList.contains('collapsed')) document.querySelector('.rv-sugg-t').click(); });
+  const v = await page.evaluate(() => ({
+    cards: document.querySelectorAll('.rv-card').length,
+    tabs: [...document.querySelectorAll('.rv-card .rv-tab')].map((t) => t.textContent),
+    titles: [...document.querySelectorAll('.rv-card')].map((c) => c.textContent),
+    badge: document.querySelector('.rv-badge')?.textContent,
+  }));
+  assert.equal(v.cards, 2, 'one card each, the variants in one');
+  assert.equal(v.tabs.length, 2);
+  assert.match(v.tabs.join(' '), /Calmer end/);
+  assert.ok(v.titles.some((t) => /Tighter hook/.test(t) && /3 changes|Sped up hook/.test(t)), v.titles.join(' | '));
+  assert.match(v.badge || '', /3/);
+});
+
+test('review mode: After loads the proposal\'s edit in the preview, B shows Before, the clips are marked and editing pauses', { skip, timeout: 60000 }, async () => {
+  const id = await page.evaluate(() => window.__studio.state.proposals.find((p) => p.title === 'Tighter hook').id);
+  const want = await page.evaluate((id) => window.__studio.state.proposals.find((p) => p.id === id).edit, id);
+  await page.evaluate((id) => document.querySelector(`.rv-card[data-id="${id}"] .rv-review`)?.click() ?? window.__studio.review.open(id), id);
+  await page.waitForFunction(() => window.__studio.state.review && document.body.classList.contains('reviewing') && document.querySelector('.rv-bar'), { timeout: 5000 });
+  assert.equal((await reviewState()).side, 'after');
+  // the second frame holds the proposal's edit, and is the one on screen
+  await page.waitForFunction(() => { const f = document.querySelector('#frame iframe.alt'); return f && !f.classList.contains('behind') && window.__studio.altLoaded; }, { timeout: 30000 });
+  const alt = await page.evaluate(() => { const f = document.querySelector('#frame iframe.alt'); return { src: f.src, edit: f.contentWindow.TRAILERKIT_EDIT }; });
+  assert.match(alt.src, /[?&]edit=/);
+  assert.deepEqual(alt.edit.clips, want.clips, 'the page in the preview plays the proposal');
+  const lens = await page.evaluate(() => window.__studio.view.lay.map((c) => +c.len.toFixed(2)));
+  assert.equal(lens[0], 3, 'the timeline shows After: the hook at 1.4×');
+  assert.ok(await page.evaluate(() => !!window.__studio.review.mark(0)), 'the changed clip is marked');
+  // B: the current edit, on the main frame, at once
+  await page.keyboard.press('b');
+  assert.equal((await reviewState()).side, 'before');
+  assert.ok(await page.evaluate(() => document.querySelector('#frame iframe.alt').classList.contains('behind') && document.body.classList.contains('rv-before')));
+  assert.equal(await page.evaluate(() => +window.__studio.view.lay[0].len.toFixed(2)), 4.2, 'Before: the hook as it is');
+  await page.keyboard.press('b');
+  assert.equal((await reviewState()).side, 'after');
+  // edits wait while reviewing
+  const rev = await page.evaluate(() => window.__studio.state.saved.revision);
+  await page.keyboard.press('Delete'); await sleep(300);
+  assert.equal(await page.evaluate(() => window.__studio.state.saved.revision), rev, 'no edit while reviewing');
+  // Esc leaves
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(() => !window.__studio.state.review && !document.body.classList.contains('reviewing'), { timeout: 3000 });
+  assert.equal(await page.evaluate(() => +window.__studio.view.lay[0].len.toFixed(2)), 4.2);
+  assert.equal(await page.$$eval('#frame iframe.alt', (f) => f.length), 0, 'the second frame goes with the review');
+});
+
+test('Enter accepts the whole proposal with an empty body, leaves the review, and Undo is offered', { skip, timeout: 30000 }, async () => {
+  const id = await page.evaluate(() => window.__studio.state.proposals.find((p) => p.title === 'Tighter hook').id);
+  const rev = await page.evaluate(() => window.__studio.state.saved.revision);
+  await page.evaluate((id) => window.__studio.review.open(id), id);
+  await page.evaluate(() => document.activeElement?.blur());
+  await page.keyboard.press('Enter');
+  await page.waitForFunction((r) => window.__studio.state.saved.revision > r && !window.__studio.state.review, { timeout: 5000 }, rev);
+  const call = (await devCalls()).accept.at(-1);
+  assert.equal(call.id, id); assert.deepEqual(call.body, {});
+  assert.deepEqual(await page.evaluate(() => window.__studio.view.lay.map((c) => c.scene)), ['hook', 'proof', 'moment', 'moment-2', 'proof-2', 'end']);
+  assert.equal(await page.evaluate((id) => window.__studio.state.proposals.find((p) => p.id === id).state, id), 'accepted');
+  assert.ok(await page.evaluate(() => [...document.querySelectorAll('.toast')].some((t) => /Accepted/.test(t.textContent) && /Undo Tighter hook/.test(t.textContent))), 'Undo names the step');
+  assert.ok(await page.evaluate(() => [...document.querySelectorAll('button[data-tip]')].some((b) => b.dataset.tip === 'Undo Tighter hook')), 'and so does the Undo button');
+});
+
+test('a partial accept sends the ticked steps\' indexes', { skip, timeout: 30000 }, async () => {
+  await freshReview();
+  const [p] = await proposeOne(tighter);
+  await page.evaluate((id) => window.__studio.review.open(id), p.id);
+  await page.waitForSelector('.rv-cb');
+  await page.$$eval('.rv-cb', (c) => c[1].click()); // leave out the move
+  assert.deepEqual((await reviewState()).picks, [0, 2]);
+  assert.match(await page.$eval('.rv-bar .rv-accept', (b) => b.textContent), /Accept 2 of 3/);
+  const rev = await page.evaluate(() => window.__studio.state.saved.revision);
+  await page.evaluate(() => document.querySelector('.rv-bar .rv-accept').click());
+  await page.waitForFunction((r) => window.__studio.state.saved.revision > r && !window.__studio.state.review, { timeout: 5000 }, rev);
+  assert.deepEqual((await devCalls()).accept.at(-1).body, { ops: [0, 2] });
+  const lay = await page.evaluate(() => window.__studio.view.lay.map((c) => [c.scene, +c.len.toFixed(2)]));
+  assert.deepEqual(lay.map((c) => c[0]), ['hook', 'moment', 'proof', 'moment-2', 'proof-2', 'end'], 'not moved');
+  assert.equal(lay[0][1], 3); assert.equal(lay.at(-1)[1], 4);
+});
+
+test('reject hides it at once and is sent when its Undo runs out', { skip, timeout: 30000 }, async () => {
+  await freshReview();
+  const [p] = await proposeOne({ title: 'Slower end', ops: [{ op: 'speed', clip: 'end', speed: 0.8 }] });
+  await page.evaluate((id) => window.__studio.review.open(id), p.id);
+  await page.evaluate(() => document.querySelector('.rv-bar .rv-reject').click());
+  assert.equal(await reviewState(), null, 'out of the review');
+  assert.equal(await page.$$eval(`.rv-card[data-id="${p.id}"]`, (c) => c.length), 0, 'its card goes');
+  assert.equal((await page.evaluate(() => fetch('/api/proposals').then((r) => r.json()))).find((x) => x.id === p.id).state, 'open', 'not yet sent');
+  await page.evaluate(() => window.__studio.review.flushRejects());
+  await page.waitForFunction(async (id) => (await fetch('/api/proposals').then((r) => r.json())).find((x) => x.id === id).state === 'rejected', { timeout: 5000 }, p.id);
+});
+
+test('accepting one variant marks the others rejected', { skip, timeout: 30000 }, async () => {
+  await freshReview();
+  const ps = await proposeOne({ variants: [{ title: 'Calmer end', ops: [{ op: 'length', clip: 'end', seconds: 6.5 }] }, { title: 'Faster end', ops: [{ op: 'speed', clip: 'end', speed: 1.5 }] }, { title: 'No outro', ops: [{ op: 'delete', clip: 'end' }] }] });
+  await page.evaluate((id) => window.__studio.review.open(id), ps[0].id);
+  await page.keyboard.press('2'); // the second variant
+  assert.equal((await reviewState()).id, ps[1].id);
+  const rev = await page.evaluate(() => window.__studio.state.saved.revision);
+  await page.evaluate(() => document.querySelector('.rv-bar .rv-accept').click());
+  await page.waitForFunction((r) => window.__studio.state.saved.revision > r, { timeout: 5000 }, rev);
+  const st = await page.evaluate((ids) => ids.map((id) => window.__studio.state.proposals.find((p) => p.id === id).state), ps.map((p) => p.id));
+  assert.deepEqual(st, ['rejected', 'accepted', 'rejected']);
+  assert.equal(await page.$$eval('.rv-card', (c) => c.length), 0, 'no card left');
+});
+
+test('a proposal the timeline moved past: 409, then "Review against the current edit" takes the steps that still apply', { skip, timeout: 60000 }, async () => {
+  await freshReview();
+  const [p] = await proposeOne({ title: 'Slower proof', ops: [{ op: 'speed', clip: 'proof-2', speed: 0.8 }, { op: 'length', clip: 'end', seconds: 4 }] });
+  // the timeline moves on: the clip it changes is gone
+  await page.evaluate(async () => { const s = window.__studio, rev = s.state.saved.revision; s.commit({ ...s.state.edit, clips: s.view.lay.filter((c) => c.scene !== 'proof-2').map(({ scene, in: i, out, speed }) => ({ scene, in: i, out, speed })) }); await new Promise((r) => { const t = setInterval(() => { if (s.state.saved.revision > rev) { clearInterval(t); r(); } }, 30); }); });
+  await frameSettled();
+  await page.evaluate((id) => window.__studio.review.open(id), p.id);
+  await page.evaluate(() => document.querySelector('.rv-bar .rv-accept').click());
+  await page.waitForFunction(() => window.__studio.state.review?.conflict, { timeout: 5000 });
+  assert.match(await page.$eval('.rv-panel', (e) => e.textContent), /The timeline changed since this was proposed/);
+  const btn = await page.$$eval('button', (b) => b.filter((x) => /Review against the current edit/.test(x.textContent)).length);
+  assert.ok(btn >= 1);
+  await page.evaluate(() => [...document.querySelectorAll('button')].find((x) => /Review against the current edit/.test(x.textContent)).click());
+  const r = await reviewState();
+  assert.equal(r.conflict, false); assert.equal(r.rows, 2); assert.deepEqual(r.picks, [1], 'only the step that still applies');
+  assert.match(await page.$eval('.rv-row.dead', (e) => e.textContent), /no longer applies/);
+  await page.waitForFunction(() => { const b = document.querySelector('.rv-bar .rv-accept'); return b && !b.disabled; }, { timeout: 5000 });
+  const rev = await page.evaluate(() => window.__studio.state.saved.revision);
+  await page.evaluate(() => document.querySelector('.rv-bar .rv-accept').click());
+  await page.waitForFunction((r) => window.__studio.state.saved.revision > r && !window.__studio.state.review, { timeout: 5000 }, rev).catch(async (e) => { throw new Error(e.message + ' ' + JSON.stringify({ calls: (await devCalls()).accept.slice(-2), rev, now: await page.evaluate(() => [window.__studio.state.saved.revision, !!window.__studio.state.review, window.__studio.view.lay.map((c) => c.scene + ':' + c.len.toFixed(2)).join(' '), [...document.querySelectorAll('.toast')].map((t) => t.textContent).join(' | ')]) })); });
+  assert.deepEqual((await devCalls()).accept.at(-1).body, { ops: [1] }, 'the steps that apply, as the contract has it');
+  const lay = await page.evaluate(() => window.__studio.view.lay.map((c) => [c.scene, +c.len.toFixed(2)]));
+  assert.ok(!lay.some((c) => c[0] === 'proof-2')); assert.equal(lay.at(-1)[1], 4);
+  // the 409 the browser logs for the first accept is the test, not an error
+  for (let i = errors.length - 1; i >= 0; i--) if (/409/.test(errors[i])) errors.splice(i, 1);
+});
+
+test('a request links to its proposals, and a running one\'s log says what it proposed', { skip, timeout: 30000 }, async () => {
+  await freshReview();
+  const rq = await page.evaluate(() => fetch('/api/ask', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text: 'Try two endings', manual: true }) }).then((r) => r.json()));
+  await page.waitForSelector(`.req[data-id="${rq.id}"]`);
+  const started = new Date().toISOString();
+  await devPost('/dev/emit', { event: 'request', data: { id: rq.id, state: 'working', note: null, runner: { agent: 'claude', name: 'Claude Code', started, finished: null }, event: { kind: 'tool', text: 'Reading the storyboard', t: started } } });
+  await proposeOne({ variants: [{ title: 'Calmer end', ops: [{ op: 'length', clip: 'end', seconds: 6.5 }] }, { title: 'No outro', ops: [{ op: 'delete', clip: 'end' }] }], request: rq.id });
+  await page.waitForFunction((id) => /2 suggestions/.test(document.querySelector(`.req[data-id="${id}"] .rv-reqp`)?.textContent || ''), { timeout: 5000 }, rq.id);
+  assert.match(await page.$eval(`.req[data-id="${rq.id}"]`, (e) => e.textContent), /Proposed “(Calmer end|No outro)”/);
+  await page.click(`.req[data-id="${rq.id}"] .rv-reqp`);
+  await page.waitForFunction(() => window.__studio.state.review, { timeout: 3000 });
+  await page.keyboard.press('Escape');
+  await freshReview();
+});
+
 test('no console errors after editing', { skip }, () => assert.deepEqual(errors, []));

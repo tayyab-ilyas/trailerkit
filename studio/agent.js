@@ -18,9 +18,10 @@ const IC = {
   find: svg('<circle cx="7" cy="7" r="3.8"/><path d="m10 10 3 3"/>', 12),
   say: svg('<path d="M3 4.5h10v6H7l-3 2.2V10.5H3Z"/>', 12),
   dot: svg('<circle cx="8" cy="8" r="2.2" fill="currentColor" stroke="none"/>', 12),
+  prop: svg('<path d="M8 2.5 9.3 6.7 13.5 8 9.3 9.3 8 13.5 6.7 9.3 2.5 8 6.7 6.7Z" fill="currentColor" stroke="none"/>', 12),
   retry: svg('<path d="M3 8a5 5 0 1 0 1.6-3.7"/><path d="M3 3v3h3"/>', 12),
 };
-const lineIcon = (e) => (e.kind === 'text' ? IC.say : e.kind === 'status' ? IC.dot : /^Reading/.test(e.text) ? IC.read : /^(Editing|Writing|Deleting)/.test(e.text) ? IC.edit : /^(Searching|Looking)/.test(e.text) ? IC.find : /^Running/.test(e.text) ? IC.term : IC.dot);
+const lineIcon = (e) => (e.kind === 'proposal' ? IC.prop : e.kind === 'text' ? IC.say : e.kind === 'status' ? IC.dot : /^Reading/.test(e.text) ? IC.read : /^(Editing|Writing|Deleting)/.test(e.text) ? IC.edit : /^(Searching|Looking)/.test(e.text) ? IC.find : /^Running/.test(e.text) ? IC.term : IC.dot);
 const provider = (id) => A.providers.find((p) => p.id === id);
 const chosen = () => (A.settings.agent !== 'manual' && A.settings.autoRun ? provider(A.settings.agent) : null);
 const dur = (ms) => { const s = Math.max(0, Math.round(ms / 1000)); return s < 60 ? `${s}s` : `${Math.floor(s / 60)}m ${String(s % 60).padStart(2, '0')}s`; };
