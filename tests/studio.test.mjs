@@ -184,6 +184,22 @@ test('paths outside the folders are refused', async () => {
   assert.equal((await raw('/page/storyboard.json')).status, 200);
 });
 
+test('?edit= previews another edit in the page without saving it (the review\'s After frame)', async () => {
+  const before = (await api('/api/edit')).json;
+  const other = { version: 1, clips: [], text: { '#title': 'Proposed words' }, style: 'keynote', score: null, mute: { sfx: true, music: false, voice: false } };
+  const r = await raw('/page/index.html?studio=1&edit=' + encodeURIComponent(JSON.stringify(other)));
+  assert.equal(r.status, 200);
+  const m = /window\.TRAILERKIT_EDIT=(\{.*?\});/.exec(r.text);
+  assert.ok(m, 'the page carries the proposed edit');
+  const got = JSON.parse(m[1]);
+  assert.deepEqual([got.style, got.text['#title'], got.mute.sfx], ['keynote', 'Proposed words', true]);
+  assert.deepEqual((await api('/api/edit')).json.edit, before.edit, 'nothing was saved');
+  assert.equal((await raw('/page/index.html?studio=1&edit=%7Bnope')).status, 400);
+  assert.equal((await raw('/page/index.html?studio=1&edit=' + encodeURIComponent('{"clips":[{"in":5,"out":1}]}'))).status, 400);
+  // without studio=1 the parameter is ignored: a plain page load never takes an edit from the URL
+  assert.ok(!(await raw('/page/index.html?edit=' + encodeURIComponent(JSON.stringify(other)))).text.includes('Proposed words'));
+});
+
 test('static files: MIME types and byte ranges', async () => {
   const kinds = { 'a.mjs': 'text/javascript', 'a.wasm': 'application/wasm', 'a.woff2': 'font/woff2', 'a.mp4': 'video/mp4', 'a.wav': 'audio/wav', 'a.m4a': 'audio/mp4', 'a.webm': 'video/webm', 'a.css': 'text/css', 'a.svg': 'image/svg+xml' };
   mkdirSync(join(proj, 'media'), { recursive: true });

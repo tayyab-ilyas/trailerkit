@@ -17,6 +17,10 @@ export const SHORTCUTS = [
     ['Move the selected clips together', ['drag one']], ['Select all clips', [`${MOD} A`]], ['Deselect, cancel a drag', ['Esc']],
     ['Undo', [`${MOD} Z`]], ['Redo', [isMac ? '⇧ ⌘ Z' : 'Ctrl Y']],
   ]],
+  ['Reviewing a suggestion', [
+    ['Before / after', ['B']], ['Accept', ['Enter']], ['Leave the review', ['Esc']],
+    ['Previous / next change', ['↑', '↓']], ['Pick a variant', ['1–9']],
+  ]],
   ['View', [
     ['Zoom in / out', ['+', '−']], ['Zoom to fit', ['\\']], ['Zoom to a clip', ['double-click']], ['Zoom at the pointer', [`${MOD} scroll`]],
     ['Safe area / thirds', ['G', '⇧ G']], ['Render', [`${MOD} E`]], ['This sheet', ['?']],

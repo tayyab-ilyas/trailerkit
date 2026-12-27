@@ -117,8 +117,29 @@ Server (`lib/studio.mjs`):
   these"); Accept sends the chosen indexes.
 - **Requests** link to the proposals made for them, and the running request's progress shows
   "proposed *Tighter hook*" when one lands.
-- **Save as variant**: the current unsaved idea can be stored as a proposal so two cuts can be
-  compared (optional, if time allows).
+- **Save as variant**: the current edit can be stored as a proposal ("My cut N") so two cuts can
+  be compared.
+
+As built (`studio/review.js`, `studio/review.css`):
+
+- **After** loads `/page/<page>?studio=1&edit=<json>` in the preview's second frame; the server
+  validates that edit and injects it instead of the saved one, without saving it (400 when it does
+  not validate). Before is the main frame, so `B` swaps instantly.
+- **Marks**: changed clips get an accent outline and a tag (new, moved, trimmed, split, 1.4×, text);
+  removed clips are red hatched ghosts in Before and a "− name" seam in After; untouched clips dim.
+  Footage clips are matched by file, as `ops.js` does.
+- **Panel**: "Reviewing · Suggestion n of m", the note, the request it answers ("You asked"), the
+  `steps` with checkboxes (Accept reads "Accept 2 of 3" and sends `{ ops: [indexes] }`), and text
+  changes as old/new lines.
+- **Keys**: Esc leaves, B before/after, Enter accepts, ↑/↓ step through the changes, 1–9 pick a
+  variant. They are in the shortcut sheet (`?`).
+- **Decisions**: Accept shows a toast with "Undo <undoLabel>" (and the topbar's Undo tooltip uses
+  it); Reject hides the card at once and is sent after a 5 s Undo window. A 409 shows "The timeline
+  changed since this was proposed" and "Review against the current edit", which re-diffs on the
+  client and takes only the steps that still apply. A whole-edit proposal (no ops) reviewed that
+  way is saved as a normal, undoable edit.
+- **Not yet**: undoing an accepted proposal reverts the edit but leaves the proposal "accepted"
+  (there is no reopen route).
 
 ## 6. Footage (real video clips)
 
