@@ -38,7 +38,7 @@ function refreshView() {
     scenes: `${v.lay.length} clip${v.lay.length === 1 ? '' : 's'} · ${v.D.toFixed(1)}s`,
     camera: v.camera.length ? `${v.camera.length} move${v.camera.length === 1 ? '' : 's'}` : 'none',
     text: tr?.texts?.length ? `${tr.texts.length} editable` : 'captions',
-    effects: `${v.sfx.length} sfx · ${v.cuts.length} cut${v.cuts.length === 1 ? '' : 's'}`,
+    effects: `${v.sfx.length} sfx · ${v.cuts.length} cut${v.cuts.length === 1 ? '' : 's'}${v.fx?.length ? ` · ${v.fx.length} fx` : ''}`,
     voice: v.lines.length ? `${v.lines.length} lines` : 'none',
     music: v.score ? `${Math.round(v.score.bpm)} bpm${v.score.key ? ` · ${v.score.key}${v.score.scale === 'minor' ? 'm' : ''}` : ''}` : 'none',
   });

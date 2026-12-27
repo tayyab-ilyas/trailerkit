@@ -107,7 +107,7 @@ export class Timeline {
     }
     for (const row of this.headRows) { const l = LANES.find((x) => x.id === row.dataset.lane); if (l.audio) row.classList.toggle('muted', !!m[l.audio] || (state.solo.size > 0 && !state.solo.has(l.audio))); }
   }
-  setMeta(meta) { for (const [k, v] of Object.entries(meta)) { const el = this.heads.querySelector(`[data-meta="${k}"]`); if (el && el.textContent !== v) el.textContent = v; } }
+  setMeta(meta) { for (const [k, v] of Object.entries(meta)) { const el = this.heads.querySelector(`[data-meta="${k}"]`); if (el && el.textContent !== v) { el.textContent = v; el.title = v; } } } // the title shows what an ellipsis cuts
 
   // ---------------------------------------------------------------- data
   setView(view) {
