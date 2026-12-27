@@ -1,0 +1,133 @@
+# The agentic studio: the contract
+
+trailerkit studio becomes an editor where you and your coding agent work on the same timeline. The
+agent reads the timeline, changes it with the same operations the editor uses, looks at the
+result, and **proposes**. You review a proposal on the timeline (before/after, change by change)
+and accept or reject it. This file is the interface between the parts, like `CONTRACT.md` is for
+the studio itself; keep to it, and say so in your report when a part needs a change here.
+
+| Part | Files | Owner |
+|---|---|---|
+| Operations | `studio/ops.js`, `tests/ops.test.mjs` | done (shared; don't change signatures) |
+| Proposals and agent tools | `lib/proposals.mjs`, `lib/studio.mjs` (proposal routes), `lib/mcp.mjs` (`studio_*` tools), `lib/agentrun.mjs` (prompt, MCP config), `skill/studio.md`, `bin/trailerkit.mjs` | core agent |
+| Review UI | `studio/review.js` (new), `studio/review.css` (new), small hooks in `studio/app.js`, `studio/timeline.js`, `studio/inspector.js`, `studio/api.js`, `studio/dev/mock-server.mjs` | UI agent |
+| Footage | edit format, runtime, render and UI for real video clips (§6) | footage agent |
+
+No new dependencies, no build step, Node 22.12+. Never run a real `claude -p` in tests.
+
+## 1. Operations (`studio/ops.js`)
+
+Pure ES module; the UI imports it as `./ops.js`, Node as `../studio/ops.js`. `ctx` is
+`{ native, scenes: [{ id, at, end }], texts: [{ key, text, scene? }] }`.
+
+- `applyOps(edit, ops, ctx)` → `{ edit, summaries }`. All or nothing; throws
+  `op N (kind): message` naming what's wrong and what exists.
+- Ops (clip = a position counting from 1, a scene id, `"scene#2"`, or `{ scene, n }`):
+  `trim {clip, in?, out?}` (page s) · `speed {clip, speed}` · `length {clip, seconds}` ·
+  `move {clip, to | before | after}` · `split {at}` (video s) · `delete {clip}` ·
+  `duplicate {clip}` · `insert {scene | in+out, position?, speed?}` · `text {key, value|null}` ·
+  `style {name|null}` · `score {score|null}` · `mute {track: sfx|music|voice, on?}` ·
+  `replace {edit}`.
+- `diffEdits(a, b, ctx)` → `{ changes: [{ kind, summary, clip?, key?, track? }], before, after }`.
+  Kinds: added, removed, split, moved, trimmed, speed, text, style, score, mute.
+- `timelineRows(edit, ctx)`, `describeTimeline(edit, ctx)` (text for an agent), `baseClips`,
+  `clipLabels`, `resolveClip`.
+
+## 2. What the page told the studio (`native.json`)
+
+The UI already posts `POST /api/native { duration, scenes }` once the page loads; the server keeps
+it in `.trailerkit/studio/native.json`. It now also carries `texts: [{ key, text, scene }]` (from
+`api.studio.tracks().texts`, the page's own words, never the edited ones) and `style`, `score`
+(the page's own, for the agent's information). Agents read it through `studio_state`; when it is
+missing, the tools say "open the page in trailerkit studio once".
+
+## 3. Proposals
+
+Stored in `.trailerkit/studio/proposals.json` as `{ "proposals": [ … ] }`, written by the MCP
+tools (with or without a studio running) and by the server. One proposal:
+
+```json
+{
+  "id": "p3", "group": "g1", "title": "Tighter hook", "note": "why, in a sentence or two",
+  "author": "Claude Code", "request": "r2", "base": 14,
+  "ops": [{ "op": "speed", "clip": "hook", "speed": 1.4 }],
+  "edit": { "version": 1, "clips": [ … ], "text": {}, "style": null, "score": null, "mute": { … } },
+  "changes": [{ "kind": "speed", "summary": "Sped up hook: 1× → 1.4×" }],
+  "before": 44.48, "after": 42.9,
+  "state": "open", "created": "2026-12-27T03:00:00.000Z", "decided": null, "accepted": null
+}
+```
+
+- `edit` is the whole candidate edit; `ops` (optional) are the steps that made it from `base`
+  (the studio revision it was made against, null when no studio was running). `changes`, `before`
+  and `after` come from `diffEdits(base edit, edit)`.
+- `group`: proposals made together as alternatives ("variants"). Their titles are the variant
+  names. Accepting one marks the rest of its group `rejected`.
+- `state`: `open` → `accepted` | `rejected`. `accepted` holds the indexes of the ops taken when
+  only some were (else null).
+- Helpers (`lib/proposals.mjs`): `readProposals(dir)`, `addProposals(dir, list)` (assigns ids
+  `p<n>` and `g<n>`), `setProposal(dir, id, patch)`; `dir` is the page's folder.
+
+Server (`lib/studio.mjs`):
+
+- `GET /api/proposals` → the list (newest last).
+- `POST /api/proposals { title, note?, ops? | edit?, variants?: [{ title, note?, ops | edit }] }`
+  → creates one proposal (or a group) against the current edit and revision. The UI uses it for
+  "save as a variant".
+- `POST /api/proposals/<id>/accept { ops?: [indexes] }` → when the current revision is still `base`,
+  saves `edit` (or, with `ops`, the base edit plus only those ops) as a normal edit (history,
+  undo, SSE `edit`). When the edit moved on since `base`, re-applies the proposal's ops to the
+  current edit; when it has no ops, or they no longer apply, answers `409 { error, proposal }`
+  ("the timeline changed since this was proposed: …"). Marks it accepted, its group's others
+  rejected.
+- `POST /api/proposals/<id>/reject`, `DELETE /api/proposals/<id>`.
+- SSE `proposal` `{ id, state, proposal }` whenever one is added or changes; the server watches
+  `proposals.json` so proposals written by the MCP server appear live.
+- `GET /api/proposals/<id>/preview` is not needed: the UI previews `proposal.edit` directly.
+
+## 4. Agent tools (MCP, `lib/mcp.mjs`)
+
+- `studio_state { dir }` → the timeline as text (`describeTimeline`), the page's scenes, open
+  requests and open proposals, plus the same as JSON in a second text block.
+- `studio_edit { dir, ops, title, note?, request?, apply?: false, variants?: [{ title, note?, ops }] }`
+  → validates with `applyOps` against the current `edit.json` and `native.json`, then records a
+  proposal (or a group of variants), and answers with the changes and the new length. `apply: true`
+  writes `edit.json` directly instead (a running studio records it as an undoable outside change);
+  only when the user asked for it outright.
+- `studio_look { dir, at: [video seconds], proposal?, width? }` → frames of the edited video (the
+  current edit, or a proposal's), returned as MCP image content, so the agent sees what it did.
+  Uses the existing snap path with an edit file.
+- `studio_proposals { dir }` → proposals and their states, so the agent learns what was accepted.
+- `studio_requests` / `studio_resolve` stay; `studio_resolve` accepts `proposals: [ids]` and the
+  request then lists them.
+
+## 5. Review UI
+
+- **Suggestions**: open proposals appear in the inspector column above the Ask box (a count badge
+  on the Ask header when collapsed). Each card: title, author, request it answers, the change list
+  (`changes[].summary`), the length change ("44.5 s → 42.9 s"), and Review / Accept / Reject.
+  Variants show as one card with tabs (A, B, C …).
+- **Review mode** (Review, or a click on a card): a bar above the timeline, "Reviewing *Tighter
+  hook* · 3 changes · 44.5 s → 42.9 s · Before / After · Accept · Reject · Esc". The preview and the
+  timeline show the proposal's edit (After) or the current one (Before), switching instantly
+  (`B` toggles). Changed clips are outlined in the accent colour with a small tag (sped up, moved,
+  trimmed, new); removed clips appear as ghosts at their old place in Before. Editing is paused
+  while reviewing; Esc leaves.
+- **Partial accept**: when the proposal has ops, the change list has a checkbox per op ("take only
+  these"); Accept sends the chosen indexes.
+- **Requests** link to the proposals made for them, and the running request's progress shows
+  "proposed *Tighter hook*" when one lands.
+- **Save as variant**: the current unsaved idea can be stored as a proposal so two cuts can be
+  compared (optional, if time allows).
+
+## 6. Footage (real video clips)
+
+A clip may play a video file instead of a range of the page:
+`{ "media": "media/demo.mp4", "in": 2.0, "out": 9.5, "speed": 1, "scene": null, "fit": "contain" }`
+where `in`/`out` are seconds of the file. The file lives inside the page's folder. The runtime
+shows it full-frame over the page while the clip plays and seeks it deterministically (render
+waits for the frame); the page holds still underneath. The renderer mixes the file's own audio for
+those ranges (`mute.media` mutes it). The studio imports a file (button or drop) into
+`<page dir>/media/` and adds the clip; the timeline draws it like a scene clip in its own colour,
+with frames from the file. Ops: `insert { media, in, out, position?, speed? }` (the footage agent
+extends `studio/ops.js` for this; that one change to ops is allowed).
