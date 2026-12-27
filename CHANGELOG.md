@@ -6,6 +6,32 @@ Each version is released when a PR that bumps `version` in `package.json` is mer
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-12-28
+
+### Added
+- **Your agent proposes edits on the studio's timeline, and you review them.** Agents change the timeline with the editor's own operations, as proposals: nothing changes until you accept. See "Your agent on the timeline" in [docs/studio.md](docs/studio.md) and the contract in [studio/AGENTIC.md](studio/AGENTIC.md).
+  - New MCP tools:
+    - `studio_state` reads the timeline: clips with their times, texts, style, score, requests and proposals.
+    - `studio_edit` proposes ops, or 2–6 variants for an open-ended ask. Use `replaces` for drafts it refines, and `apply: true` only when you ask the agent outright to change the edit itself.
+    - `studio_look` returns frames of the edited or proposed cut on one contact sheet, as an image.
+    - `studio_proposals` and `studio_withdraw`.
+    - CLI equivalents: `trailerkit studio state | propose | proposals`.
+  - Ops: trim, speed, length, move, split, delete, duplicate, insert, text, style, score, mute and replace. Clips are named by position, scene id (`styles#2`) or file name, and a failed op says what exists.
+  - **Review in the studio:**
+    - Suggestions show as cards, with variants as tabs.
+    - Review mode switches between Before and After instantly with `B`. Changed clips are outlined and tagged; removed clips show as ghosts.
+    - Accept only some changes by unticking steps. Accepting is one undoable step ("Undo Tighter hook"), and accepting one variant rejects the others.
+    - When the timeline has changed since a proposal was made, its steps are applied to the current edit, or the studio says which no longer apply.
+  - When the studio runs Claude Code on a request, it gets these tools and is told to read the timeline first, propose variants for open-ended asks, check them with `studio_look`, and edit the page's files only for new visuals. The other agent CLIs use the `trailerkit studio` commands.
+- **Footage: real video clips on the timeline.** Import an mp4, webm or mov (button or drop) into `media/` next to the page.
+  - Footage clips are trimmed (in seconds of the file), sped up, moved and split like scenes, and the timeline draws their frames.
+  - The runtime seeks each footage frame exactly for render, and the render mixes the file's own sound, ducking the music a little under it; `mute.media` mutes it.
+  - Under footage the page holds still and the beat carries on. Pages without footage render exactly as before.
+  - In `edit.json` a footage clip is `{ "media": "media/demo.mp4", "in", "out", "speed", "fit" }`; see [studio/CONTRACT.md](studio/CONTRACT.md).
+
+### Fixed
+- The studio's `requests.json` (and the new `proposals.json`) can no longer be wiped when two processes write at once on Windows: a file caught mid-rename is read again, and a busy lock is waited for.
+
 ## [0.13.0] - 2026-12-27
 
 ### Added
@@ -256,7 +282,8 @@ First release to use (0.1.0 was published by mistake with a wrong `npx` command)
 ### Fixed
 - `init` takes the `npx` command it writes into the skill from `package.json`, so agents always run this package. 0.1.0 wrote `npx trailerkit`, a name this project doesn't own; don't use 0.1.0.
 
-[Unreleased]: https://github.com/tayyab-ilyas/trailerkit/compare/v0.13.0...HEAD
+[Unreleased]: https://github.com/tayyab-ilyas/trailerkit/compare/v0.14.0...HEAD
+[0.14.0]: https://github.com/tayyab-ilyas/trailerkit/compare/v0.13.0...v0.14.0
 [0.13.0]: https://github.com/tayyab-ilyas/trailerkit/compare/v0.12.0...v0.13.0
 [0.12.0]: https://github.com/tayyab-ilyas/trailerkit/compare/v0.11.2...v0.12.0
 [0.11.2]: https://github.com/tayyab-ilyas/trailerkit/compare/v0.11.1...v0.11.2
