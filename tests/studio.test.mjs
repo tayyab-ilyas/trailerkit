@@ -10,7 +10,7 @@ import { dirname, isAbsolute, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Client } from '@modelcontextprotocol/client';
 import { StdioClientTransport } from '@modelcontextprotocol/client/stdio';
-import { startStudio, resolvePage, safeJoin, STUDIO_UI, addRequest, readRequests } from '../lib/studio.mjs';
+import { startStudio, resolvePage, safeJoin, STUDIO_UI, addRequest, readRequests, isPageFile } from '../lib/studio.mjs';
 import { findBrowser } from '../lib/browser.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -27,7 +27,7 @@ writeFileSync(STUB, `import { writeFileSync } from 'node:fs';
 const [out, mode] = process.argv.slice(2);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 if (mode === 'fail') { console.error('page error: boom'); process.exit(1); }
-if (mode === 'slow') { console.log('progress 1 100'); await sleep(30000); }
+if (mode === 'slow') { writeFileSync(out, 'part of an mp4'); console.log('progress 1 100'); await sleep(30000); }
 if (mode === 'quiet') { await sleep(400); writeFileSync(out, Buffer.alloc(64, 1)); console.log('wrote ' + out + ' with generated music'); process.exit(0); }
 for (let f = 0; f <= 4; f++) { console.log('progress ' + f + ' 4'); await sleep(60); }
 writeFileSync(out, Buffer.from('fake mp4 data, 0123456789'));
@@ -150,6 +150,8 @@ test('project: the page, its storyboard, styles, scores and the locked Pro items
   assert.deepEqual(p.styles.find((s) => s.name === 'keynote'), { name: 'keynote', source: 'builtin', genre: 'cinematic' });
   assert.equal(p.styles.find((s) => s.name === 'lumen')?.source, 'test-styles');
   assert.ok(p.scores.some((s) => s.name === 'cinematic' && s.source === 'builtin' && s.bpm === 72));
+  // a built-in genre is offered at its bpm (the UI sends it with the genre); its key is the page's, not a made-up one
+  assert.ok(p.scores.filter((s) => s.source === 'builtin').every((s) => s.bpm >= 60 && s.key === null));
   assert.ok(p.scores.some((s) => s.name === 'glow' && s.source === 'test-scores' && s.bpm === 110));
   const phosphor = p.locked.find((x) => x.name === 'phosphor');
   assert.deepEqual([phosphor.kind, phosphor.pack], ['style', 'styles-pro']);
@@ -316,6 +318,59 @@ test('the page\'s fingerprint: in the project, the page events and the studio\'s
   assert.equal((await api('/api/project')).json.pageHash, pe.data.pageHash);
 });
 
+test('only the files a page can load are the page: logs, notes and browser profiles change nothing', async () => {
+  const yes = ['index.html', 'extra.css', 'assets/a.png', 'fonts/x.woff2', 'voice.mp3', 'clip.mp4', 'data.json', 'icon.svg', 'm.mjs'];
+  const no = ['render.log', 'notes.md', 'todo.txt', 'out/studio-1.mp4', '.trailerkit/studio/x.json', 'node_modules/a/b.js', '.git/HEAD', '.env', 'voice-cache/a.wav', 'sub/.hidden.js'];
+  for (const f of yes) assert.equal(isPageFile(proj, f), true, f);
+  for (const f of no) assert.equal(isPageFile(proj, f), false, f);
+  const prof = join(proj, 'chrome-profile');
+  mkdirSync(join(prof, 'Default', 'Cache'), { recursive: true });
+  writeFileSync(join(prof, 'Local State'), '{}');
+  assert.equal(isPageFile(proj, 'chrome-profile/Default/Cache/data_1.js'), false, 'a folder holding a Chrome profile');
+  const p1 = (await api('/api/project')).json.pageHash;
+  const n = events.seen.filter((e) => e.event === 'page').length;
+  for (let i = 0; i < 12; i++) {
+    writeFileSync(join(proj, `render-${i % 3}.log`), `line ${i}\n`);
+    writeFileSync(join(proj, 'notes.md'), `# ${i}`);
+    writeFileSync(join(prof, 'Default', 'Cache', `data_${i}.js`), `x${i}`);
+    writeFileSync(join(prof, 'Default', 'Preferences'), `{"n":${i}}`);
+    await sleep(20);
+  }
+  await sleep(900);
+  assert.equal(events.seen.filter((e) => e.event === 'page').length, n, 'no page event for files the page never loads');
+  assert.equal((await api('/api/project')).json.pageHash, p1, 'and the fingerprint (thumbnails, stems) is the same');
+  // a burst of writes to a real file is one event
+  for (let i = 0; i < 8; i++) { writeFileSync(join(proj, 'extra.css'), `body{margin:${i}px}`); await sleep(25); }
+  await events.wait((e) => e.event === 'page' && events.seen.indexOf(e) >= n, 5000, 'the burst');
+  await sleep(800);
+  assert.equal(events.seen.filter((e) => e.event === 'page').length, n + 1, 'one event for the burst');
+  rmSync(prof, { recursive: true, force: true });
+  for (const f of ['render-0.log', 'render-1.log', 'render-2.log', 'notes.md']) rmSync(join(proj, f), { force: true });
+});
+
+test('a broken edit.json is reported, the last good edit kept, and the report cleared when it is fixed', async () => {
+  const good = (await api('/api/edit')).json;
+  const n = events.seen.length;
+  writeFileSync(join(proj, 'edit.json'), '{ "version": 1, "clips": [ oops');
+  const bad = await events.wait((e) => e.event === 'edit' && e.data.error && events.seen.indexOf(e) >= n, 5000, 'the error');
+  assert.match(bad.data.error, /not valid JSON/);
+  assert.equal(bad.data.revision, good.revision, 'no new revision');
+  assert.deepEqual((await api('/api/edit')).json.edit, good.edit, 'the last good edit is kept');
+  assert.match((await api('/api/project')).json.editError, /not valid JSON/);
+  // the same edit as before, valid again: the error goes
+  writeFileSync(join(proj, 'edit.json'), JSON.stringify(good.edit));
+  const fixed = await events.wait((e) => e.event === 'edit' && e.data.fixed && events.seen.indexOf(e) > events.seen.indexOf(bad), 5000, 'the fix');
+  assert.equal(fixed.data.error, null);
+  assert.equal((await api('/api/project')).json.editError, null);
+  // broken again, then a save of the same edit overwrites the file
+  writeFileSync(join(proj, 'edit.json'), 'garbage');
+  await events.wait((e) => e.event === 'edit' && e.data.error && events.seen.indexOf(e) > events.seen.indexOf(fixed), 5000, 'the second error');
+  const put = await api('/api/edit', 'PUT', { edit: good.edit, revision: good.revision });
+  assert.equal(put.status, 200, put.text);
+  assert.deepEqual(JSON.parse(readFileSync(join(proj, 'edit.json'), 'utf8')).clips, good.edit.clips, 'edit.json is the studio\'s edit again');
+  assert.equal((await api('/api/project')).json.editError, null);
+});
+
 test('stems: the UI\'s music and effects, cached by key as WAV', async () => {
   const key = (n) => n.toString(16).padStart(40, '0');
   const wav = (n) => { const b = Buffer.alloc(64 + n); b.write('RIFF', 0, 'latin1'); b.writeUInt32LE(56 + n, 4); b.write('WAVE', 8, 'latin1'); b.fill(n & 255, 44); return b; };
@@ -366,6 +421,14 @@ test('ask: requests for the agent, answered through the MCP tools', async () => 
   const b = list.find((r) => r.id === bake.json.id);
   assert.equal(b.kind, 'bake');
   assert.ok(b.edit && b.native, 'a bake carries the edit and the timeline');
+
+  // a request can be dismissed: it leaves the list, and the UI hears it
+  const gone = await api('/api/ask', 'POST', { text: 'an old request nobody will work' });
+  const del = await api(`/api/requests/${gone.json.id}`, 'DELETE');
+  assert.deepEqual([del.status, del.json.state], [200, 'dismissed']);
+  await events.wait((e) => e.event === 'request' && e.data.id === gone.json.id && e.data.state === 'dismissed', 3000, 'the dismissed event');
+  assert.ok(!(await api('/api/requests')).json.some((r) => r.id === gone.json.id));
+  assert.equal((await api(`/api/requests/${gone.json.id}`, 'DELETE')).status, 404);
 
   const client = new Client({ name: 'trailerkit-tests', version: '0.0.0' });
   await client.connect(new StdioClientTransport({ command: process.execPath, args: [join(ROOT, 'bin', 'trailerkit.mjs'), 'mcp'], cwd: tmp, stderr: 'ignore', env }));
@@ -422,10 +485,17 @@ test('renders: a queue that runs one at a time, with progress, files and cancel'
   const q = await api(`/api/render/${queued.json.id}`, 'DELETE');
   assert.deepEqual([q.json.state, q.json.error], ['failed', 'cancelled']);
   await events.wait((e) => e.event === 'render' && e.data.id === slow.json.id && e.data.frame === 1, 30000, 'its first line');
+  const partial = readdirSync(join(proj, 'out')).filter((x) => x.startsWith('studio-') && x.includes(slow.json.id.replace(/^render-/, '')));
+  assert.equal(partial.length, 1, 'the slow render has started its MP4');
   const c = await api(`/api/render/${slow.json.id}`, 'DELETE');
   assert.equal(c.status, 200);
+  // the answer is final: the UI never shows it rendering again
+  assert.deepEqual([c.json.state, c.json.cancelled, c.json.error], ['failed', true, 'cancelled']);
   const stopped = await events.wait((e) => e.event === 'render' && e.data.id === slow.json.id && e.data.state === 'failed', 30000, 'the cancel');
   assert.equal(stopped.data.cancelled, true);
+  await sleep(800);
+  assert.ok(!events.seen.some((e) => e.event === 'render' && e.data.id === slow.json.id && e.data.state === 'running' && events.seen.indexOf(e) > events.seen.indexOf(stopped)), 'no running after the cancel');
+  assert.deepEqual(readdirSync(join(proj, 'out')).filter((x) => partial.includes(x)), [], 'the part it wrote is gone');
   assert.equal((await api('/api/render/nope', 'DELETE')).status, 404);
 
   const list = (await api('/api/renders')).json;
