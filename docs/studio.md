@@ -19,7 +19,9 @@ offline once the page's own files are local.
   what renders. Space plays, J/K/L shuttle, ← → step a frame (Shift: a second), I/O set a loop.
 - **Cut and reorder.** Each scene is a clip on the Scenes track. Drag a clip to move it (the rest
   closes up), drag its edges to trim (the preview shows the frame under the edge), S splits at the
-  playhead, Delete removes it, ⌘D duplicates.
+  playhead, Delete removes it, ⌘D duplicates. Shift- or ⌘-click selects several clips (or drag a
+  box from empty space on the Scenes track); dragging one of them moves them all, in their order,
+  as one edit.
 - **Retime.** Set a clip's speed (0.25×–4×) in the inspector or Alt-drag its edge. Sound effects
   stay sharp, the score is re-planned for the new length, and the voice is retimed without changing
   its pitch.
@@ -72,5 +74,5 @@ In Claude Code, keep a session open in the project and say "work my studio reque
 | Path (next to the page) | What it is |
 |---|---|
 | `edit.json` | The edit. Commit it with the page if you want to keep it. |
-| `.trailerkit/studio/` | History, thumbnails and requests. Ignored by git (it writes its own `.gitignore`). |
+| `.trailerkit/studio/` | History, thumbnails, cached music and effects, and requests. Ignored by git (it writes its own `.gitignore`). |
 | `out/studio-*.mp4` | Renders started from the studio. |

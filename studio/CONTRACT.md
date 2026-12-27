@@ -163,7 +163,9 @@ Static:
   resolved path must stay inside). For the page itself, the HTML gets, as the first thing in
   `<head>`: `<script>window.TRAILERKIT_EDIT=…;window.__trailerkitScore=…</script>` and the script
   and style tags of an edit's pack style or score band that the page doesn't already load (served
-  from `GET /packs/<path>` out of the project's `trailerkit/packs/`).
+  from `GET /packs/<path>` out of the project's `trailerkit/packs/`). Loaded with `?studio=1`, it
+  also gets `<script>window.__trailerkitPageHash="<pageHash>"</script>`: the fingerprint of what was
+  served (see `pageHash` below).
 - `GET /renders/<file>` → finished renders.
 
 API (JSON; errors are `{ error }` with a 4xx/5xx status):
@@ -172,14 +174,17 @@ API (JSON; errors are `{ error }` with a 4xx/5xx status):
      styles: [{ name, source: "builtin"|"<pack>", genre }],
      scores: [{ name, source: "builtin"|"<pack>", genre, bpm, key }],
      locked: [{ name, kind: "style"|"score", pack, buy }],   // Pro items not installed: buy links
-     formats: ["16:9","9:16","1:1"], renders: [...] }`
+     formats: ["16:9","9:16","1:1"], renders: [...], pageHash }`
+  `pageHash` is a fingerprint of the page: its HTML, its folder's files (size and time; not `out/`,
+  `voice-cache/`, `edit.json`, `.trailerkit/`), the files it loads from outside the folder (relative
+  script and stylesheet URLs, `/runtime/`) and the package's runtime.
   `native.duration` comes from the page (the UI reports it once loaded with
   `POST /api/native { duration, scenes }` so the server can validate clips).
 - `PUT /api/edit { edit, revision }` → validate, write `edit.json`, push history →
   `{ edit, revision }`; `409 { error, edit, revision }` when `revision` is stale.
 - `POST /api/undo`, `POST /api/redo` → `{ edit, revision, canUndo, canRedo }`. History keeps the
   last 200 edits on disk.
-- `GET /api/events` (Server-Sent Events): `page` `{ files }` (a file in the page folder changed;
+- `GET /api/events` (Server-Sent Events): `page` `{ files, pageHash }` (a file in the page folder changed;
   debounced 150 ms; edit.json and .trailerkit excluded), `edit` `{ revision }` (changed by someone
   else), `render` `{ id, state: queued|running|done|failed, frame, frames, progress, file, error }`,
   `thumbs` `{ t, url }`, `request` `{ id, state, note }`.
@@ -187,9 +192,23 @@ API (JSON; errors are `{ error }` with a 4xx/5xx status):
   rest). Spawns `node bin/trailerkit.mjs render <page> --out <page dir>/out/studio-<stamp>.mp4
   [--size …]` with `TRAILERKIT_PROGRESS=1`. `GET /api/renders` → `[{ id, state, file, url,
   format, at, duration }]`. `DELETE /api/render/<id>` cancels a queued or running one.
-- `GET /api/thumbs?every=0.5&w=320` → `{ urls: [{ t, url }] }` frames of the **native** timeline
-  (the UI maps them through the clips), made in a headless browser in the background, cached by
-  page content hash, announced by `thumbs` events as they land.
+- `GET /api/thumbs?every=0.5&w=320[&size=1080x1920]` → `{ hash, size, W, H, complete, urls: [{ t,
+  url }] }` frames of the **native** timeline (the UI maps them through the clips), made in a
+  headless browser in the background, announced by `thumbs` events (`{ hash, t, url }`, then
+  `{ hash, done }`) as they land. `size` loads the page with `?size=` (as the preview does for 9:16
+  and 1:1), so the frames have that shape; without it, the page's own size. Cached by `pageHash`,
+  `every`, `w`, `size` and the edit's look; the 8 most recently used sets are kept, so switching
+  formats back and forth reuses them.
+- `GET /api/stems/<music|sfx>?key=<hash>` → `200` with the WAV (`audio/wav`), or `204` (no body)
+  when nothing is cached for that key. `PUT /api/stems/<music|sfx>?key=<hash>` with the WAV **bytes**
+  as the body (`Content-Type: audio/wav`, up to 256 MB, must be RIFF/WAVE) → `{ name, key, bytes }`.
+  `key` is 16–64 hex digits. Stored as `.trailerkit/studio/stems/<name>-<key>.wav`; the 8 most
+  recently used of each stem are kept. The server never makes stems: the UI computes the key
+  (`studio/stems.js`: a hash of `pageHash` as the page reported it, `Trailerkit.version`, the
+  edit the page was loaded with — the clips as the video they play, the style, the mute and, for
+  the music, the score — the score the server injected, and the page's timing: its duration and
+  `tracks().score` or `tracks().sfx`), tries the cache, else calls `stems.music()`/`stems.sfx()`
+  and uploads the result.
 - `POST /api/ask { text, scene?, at?, selection? }` → `{ id }`: a request for the coding agent,
   stored in `requests.json` as `{ id, text, scene, at, selection, state: pending, created }`.
   `GET /api/requests` → the list.
@@ -212,7 +231,10 @@ seeks the page every animation frame to the clock's time. While scrubbing: seek 
 (or a short audio scrub blip). The page is deterministic, so any frame is exact.
 
 After any edit is saved, the page reloads (the runtime applies the edit at load), keeping the
-playhead; stems are fetched again. So preview and render are the same frames and the same sound.
+playhead; each stem's key is computed again: the same key keeps the stem playing, else it comes
+from `/api/stems`, else from the page (and goes to the cache). A stem made for another page or edit
+is silent from the moment the edit changes until its replacement is in, so the preview never plays
+the old sound. So preview and render are the same frames and the same sound.
 The timeline itself updates at once while dragging (it has `lib/edit.mjs`'s maths, copied into
 `studio/edit.js`); the preview shows the frame under the drag with `seekNative`, and reloads when
 the drag ends. Reload into a second, hidden iframe and swap when it is ready, so the picture never

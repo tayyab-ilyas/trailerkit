@@ -5,20 +5,21 @@
 import { state, on, emit, FPS, clamp, timecode, frameOf, MOD, reducedMotion } from './state.js';
 import { api, events } from './api.js';
 import { validateEdit, emptyEdit, isEmptyEdit, layout, splitAt, removeClips, duplicateClip, clipAt, warp } from './edit.js';
-import { Preview, sameVideo } from './preview.js';
+import { Preview, sameVideo, SIZES, DEFAULT } from './preview.js';
 import { Mixer } from './audio.js';
 import { Timeline } from './timeline.js';
 import { Inspector } from './inspector.js';
 import { TopBar } from './topbar.js';
 import { baseScenes, effectiveClips, project as projectView } from './model.js';
 import { handleKey, shortcutSheet } from './keys.js';
+import { STEM_KINDS, stemSig, stemKey, b64ToBytes } from './stems.js';
 import { icon, logo } from './icons.js';
 import { h, $, toast, announce, installTooltips, closePopover } from './ui.js';
 
 const S = state;
 let preview, mixer, tl, insp, top;
-let scenes = [], view = null, scoreBuilding = false, motionBlur = 0, thumbHash = null, thumbMap = new Map();
-let loadToken = 0, lookKey = null, wasPlaying = false, lastBlip = 0;
+let scenes = [], view = null, scoreBuilding = false, motionBlur = 0, thumbHash = null, thumbMap = new Map(), thumbSeq = 0, thumbAspect = 16 / 9;
+let loadToken = 0, lookKey = null, wasPlaying = false, lastBlip = 0, pageSeq = 0;
 
 // ---------------------------------------------------------------- derived
 const nativeD = () => S.native?.duration || S.project?.native?.duration || 0;
@@ -41,8 +42,22 @@ function refreshView() {
     voice: v.lines.length ? `${v.lines.length} lines` : 'none',
     music: v.score ? `${Math.round(v.score.bpm)} bpm${v.score.key ? ` · ${v.score.key}${v.score.scale === 'minor' ? 'm' : ''}` : ''}` : 'none',
   });
+  // the loop stays inside the video
+  const L = S.loop; let looped = false;
+  if (L.in != null && L.in > v.D - 1 / FPS) { L.in = null; looped = true; }
+  if (L.out != null && L.out > v.D) { L.out = v.D; looped = true; }
+  if (L.in != null && L.out != null && L.out <= L.in) { L.out = null; looped = true; }
+  if (L.on && (L.in == null || L.out == null) && looped) L.on = false;
+  if (looped) emit('loop');
+  expectStems();
   if (S.time > v.D) setTime(v.D);
   updateTransport();
+}
+/** The stems the timeline wants now: one made for another page or edit stays silent until the reload. */
+function expectStems() {
+  if (!mixer) return;
+  const n = nativeD();
+  mixer.expect(Object.fromEntries(STEM_KINDS.map((k) => [k, stemSig(S.edit, k, S.pageHash, n)])));
 }
 
 // ---------------------------------------------------------------- the clock
@@ -58,7 +73,8 @@ function play(rate = 1) {
   if (rate > 0 && S.time >= D - 1 / FPS) S.time = L.on && L.in != null ? L.in : 0;
   if (rate > 0 && L.on && L.out != null && L.in != null && (S.time >= L.out || S.time < L.in)) S.time = L.in;
   S.playing = true; S.rate = rate;
-  mixer.setTimeline({ clips: loadedClips(), native: nativeD(), lines: S.loaded?.tracks?.voice?.lines || [] });
+  // the voice file is in page time: it plays through the clips the timeline shows (an edit not reloaded yet too)
+  mixer.setTimeline({ clips: clips(), native: nativeD(), lines: view?.lines || S.loaded?.tracks?.voice?.lines || [] });
   mixer.play(S.time, rate);
   emit('play'); updateTransport();
   requestAnimationFrame(tick);
@@ -183,13 +199,16 @@ let reloadTimer = null;
 function scheduleReload() { clearTimeout(reloadTimer); reloadTimer = setTimeout(loadPage, 90); }
 async function loadPage() {
   const p = S.project; if (!p?.page) return;
-  const token = ++loadToken;
+  const token = ++loadToken, seq = pageSeq;
   const slow = setTimeout(() => token === loadToken && loadingChip(S.loaded ? 'Updating the preview' : 'Loading the page'), S.loaded ? 350 : 0);
   try {
     const cur = await preview.load(p.page);
     if (!cur || token !== loadToken) return;
     const tr = cur.tracks;
     const first = !S.loaded;
+    // the page's fingerprint as the server served it (unless the page has changed again since)
+    let ph = null; try { ph = cur.win.__trailerkitPageHash || null; } catch { /* gone */ }
+    if (ph && seq === pageSeq) S.pageHash = ph;
     S.loaded = { tracks: tr, clips: (tr.clips || []).map(({ scene, in: i, out, speed }) => ({ scene, in: i, out, speed })), studio: cur.studio, W: tr.W, H: tr.H, basic: !!cur.studio.basic };
     const nat = cur.studio.native;
     const changed = !S.native || Math.abs(S.native.duration - nat.duration) > 1e-6 || JSON.stringify(S.native.scenes) !== JSON.stringify(nat.scenes);
@@ -201,7 +220,7 @@ async function loadPage() {
     refreshView(); emit('tracks');
     setTime(Math.min(S.time, duration()));
     if (first) { document.body.classList.remove('is-loading'); tl.fit(false); if (cur.studio.basic) banner('This trailerkit runtime has no studio support yet: the edit is saved, but the preview shows the page as it is.', 'warn'); }
-    const look = JSON.stringify([S.saved.edit.style, S.saved.edit.text, S.saved.edit.score]);
+    const look = JSON.stringify([S.saved.edit.style, S.saved.edit.text, S.saved.edit.score, S.format]);
     if (look !== lookKey) { lookKey = look; fetchThumbs(); }
     loadAudio(cur, token);
   } catch (err) {
@@ -212,25 +231,63 @@ async function loadPage() {
     else toast('The page failed to load with this edit', { kind: 'error', detail: d.message, action: () => history('undo'), actionLabel: 'Undo', timeout: 10000 });
   } finally { clearTimeout(slow); if (token === loadToken) loadingChip(null); }
 }
+/**
+ * The sound of the page just loaded. Each stem has a cache key (stems.js): the same key as the stem
+ * playing keeps it (a text edit, a format the sound ignores); else the server's cache, else the page
+ * synthesises it (seconds, for the music) and the result goes to the cache for next time. A stem made
+ * for anything else is dropped at once, so a changed page or edit never plays the old sound.
+ */
 async function loadAudio(cur, token) {
-  scoreBuilding = true; tl.draw();
   const voiceUrl = preview.voiceUrl();
   mixer.setTimeline({ clips: loadedClips(), native: nativeD(), lines: cur.tracks.voice?.lines || [] });
   mixer.setVoice(voiceUrl).then(() => tl.draw()).catch((e) => console.warn(e));
+  let le = emptyEdit(), ph = S.pageHash, runtime = null, score = null;
   try {
-    const st = await preview.stems();
+    const w = cur.win;
+    le = w.TRAILERKIT_EDIT ? validateEdit(w.TRAILERKIT_EDIT) : emptyEdit();
+    ph = w.__trailerkitPageHash || S.pageHash || null; runtime = w.Trailerkit?.version ?? null; score = w.__trailerkitScore ?? null;
+  } catch { /* the frame went away: keys from what we know */ }
+  const n = cur.studio.native?.duration || nativeD();
+  const stem = async (kind) => {
+    const sig = stemSig(le, kind, ph, n);
+    let key = null;
+    try { key = ph ? await stemKey({ kind, pageHash: ph, runtime, native: n, edit: le, score, tracks: cur.tracks }) : null; } catch { key = null; }
     if (token !== loadToken) return;
-    await Promise.all([mixer.setStem('music', st.music), mixer.setStem('sfx', st.sfx)]);
-  } catch (e) { console.warn('stems', e); }
-  if (token === loadToken) { scoreBuilding = false; tl.draw(); }
+    if (key && mixer.key[kind] === key) { mixer.resign(kind, sig); return; }
+    mixer.clearStem(kind);
+    if (kind === 'music') { scoreBuilding = true; tl.draw(); }
+    const fn = cur.api.stems?.[kind];
+    let data = null, made = false;
+    if (fn && !le.mute[kind]) {
+      if (key) data = await api.stem(kind, key);
+      if (token !== loadToken) return;
+      if (!data) {
+        let b64 = null;
+        try { b64 = await fn(); } catch (e) { console.warn('stem', kind, e); }
+        if (b64) { data = b64ToBytes(b64); made = true; if (key) api.putStem(kind, key, data); }
+        if (token !== loadToken) return;
+      }
+    }
+    const buf = data ? await mixer.decode(data.slice(0)) : null;
+    if (token !== loadToken) return;
+    mixer.useStem(kind, buf, { key, sig });
+    if (kind === 'music') S.stemSource = made ? 'page' : data ? 'cache' : null;
+  };
+  await Promise.all(STEM_KINDS.map((k) => stem(k).catch((e) => console.warn('stems', k, e))));
+  if (token === loadToken) { scoreBuilding = false; tl.draw(); emit('stems'); }
 }
+/** The filmstrip for the format on screen: frames of its shape, about 180 px tall. */
 async function fetchThumbs() {
+  const seq = ++thumbSeq, [W, H] = S.loaded ? [S.loaded.W, S.loaded.H] : DEFAULT[S.format];
+  const aspect = W / H, w = clamp(Math.round(180 * aspect), 64, 320);
   try {
-    const r = await api.thumbs();
-    if (r.hash !== thumbHash) { thumbHash = r.hash; thumbMap = new Map(); } // a new look: new frames
+    const r = await api.thumbs(0.5, w, SIZES[S.format]);
+    if (seq !== thumbSeq) return; // a newer request (another format) wins
+    if (r.hash !== thumbHash) { thumbHash = r.hash; thumbMap = new Map(); } // a new look or shape: new frames
+    thumbAspect = r.W && r.H ? r.W / r.H : aspect;
     for (const u of r.urls || []) thumbMap.set(u.t, u.url);
     syncThumbs();
-  } catch (e) { /* no browser for thumbnails (503): placeholder frames */ }
+  } catch (e) { /* no browser for thumbnails (503): placeholder frames */ if (seq === thumbSeq) { thumbAspect = aspect; syncThumbs(); } }
 }
 function syncThumbs() { S.thumbs = [...thumbMap].map(([t, url]) => ({ t, url })).sort((a, b) => a.t - b.t); emit('thumbs'); }
 
@@ -298,8 +355,10 @@ function buildTransport() {
 let lastTc = '';
 function updateTransport() {
   if (!tcNow) return;
-  const tc = timecode(S.time); if (tc === lastTc && !updateTransport.force) return; lastTc = tc;
-  tcNow.textContent = tc; tcDur.textContent = `/ ${timecode(duration())}`; tcFrame.textContent = `f ${frameOf(S.time)}`;
+  // the total follows the edit, so it is part of what changed, not only the time
+  const tc = timecode(S.time), dur = timecode(duration()), rate = S.playing ? S.rate : 1, key = `${tc}|${dur}|${rate}`;
+  if (key === lastTc) return; lastTc = key;
+  tcNow.textContent = tc; tcDur.textContent = `/ ${dur}`; tcFrame.textContent = `f ${frameOf(S.time)}`;
   tcRate.textContent = S.playing && S.rate !== 1 ? `${S.rate > 0 ? '' : '−'}${Math.abs(S.rate)}×` : '';
 }
 function buildToolbar() {
@@ -310,7 +369,7 @@ function buildToolbar() {
   $('#tl-toolbar').append(
     ib('split', 'Split at the playhead', 'S', split), ib('duplicate', 'Duplicate', `${MOD} D`, duplicate), ib('trash', 'Ripple delete', 'Del', remove),
     h('span.vsep'), snapBtn,
-    h('span.hint', { id: 'tl-hint', html: '<b>Drag</b> to reorder · <b>edges</b> trim · <b>Alt</b>-drag retimes · <b>⇧</b> skips snapping' }),
+    h('span.hint', { id: 'tl-hint', html: '<b>Drag</b> to reorder · <b>edges</b> trim · <b>Alt</b>-drag retimes · <b>⇧</b>-click selects more · <b>⇧</b>-drag skips snapping' }),
     h('span.grow'),
     h('div.zoom', ib('zoomOut', 'Zoom out', '−', () => tl.zoomBy(1 / 1.5)), zoomRange, ib('zoomIn', 'Zoom in', '+', () => tl.zoomBy(1.5)), ib('fit', 'Zoom to fit', '\\', () => tl.fit()), zoomLabel));
   syncSnap();
@@ -320,7 +379,7 @@ function syncZoom() {
   if (!zoomRange || !tl) return;
   const k = (Math.log(tl.pps) - Math.log(tl.minPps())) / (Math.log(tl.maxPps()) - Math.log(tl.minPps()));
   zoomRange.value = String(Math.round(clamp(k, 0, 1) * 1000)); zoomRange.style.setProperty('--p', `${(clamp(k, 0, 1) * 100).toFixed(1)}%`);
-  const pps = tl.pps; zoomLabel.textContent = pps >= FPS * 6 ? `${Math.round(pps / FPS)} px/f` : Math.abs(pps - tl.lastFit) < 0.01 ? 'fit' : `${Math.round(pps)} px/s`;
+  const pps = tl.pps; zoomLabel.textContent = pps >= FPS * 6 ? `${Math.round(pps / FPS)} px/f` : Math.abs(pps - tl.fitNow()) < 0.01 ? 'fit' : `${Math.round(pps)} px/s`;
 }
 function buildSplitter() {
   const sp = $('#splitter'), root = document.documentElement;
@@ -379,11 +438,11 @@ async function boot() {
   mixer = new Mixer();
   const hooks = {
     clips, loadedClips, project: projected, roleOf, beatOf: (id) => sceneOf(id)?.beat || null, peaks: (k) => mixer.peaks[k],
-    scoreBuilding: () => scoreBuilding, frameAspect: () => 16 / 9,
+    scoreBuilding: () => scoreBuilding, frameAspect: () => thumbAspect,
     select: setSelection, seek: (T, o) => { setTime(T); if (o?.scrub && performance.now() - lastBlip > 70) { lastBlip = performance.now(); mixer.blip(S.time); } },
     scrubStart: () => { wasPlaying = S.playing; if (S.playing) pause(); }, scrubEnd: () => { if (wasPlaying) play(1); wasPlaying = false; },
     previewNative: (p) => { preview.showNative(p); chip(`Showing page ${p.toFixed(2)}s`); }, trimStart: () => { if (S.playing) pause(); }, trimEnd: () => { chip(null); showFrame(); },
-    commit: (cl, o) => commit(withClips(cl), o), loopChanged: () => emit('loop'),
+    commit: (cl, o) => commit(withClips(cl), o), loopChanged: () => emit('loop'), announce,
     toggleMute: (k) => setMute(k, !S.edit?.mute?.[k]), toggleSolo: (k) => { S.solo.has(k) ? S.solo.delete(k) : S.solo.add(k); mixer.applyMix(); emit('mixer'); },
   };
   tl = new Timeline($('#tl-host'), hooks);
@@ -428,6 +487,7 @@ async function boot() {
     return;
   }
   S.project = p;
+  S.pageHash = p.pageHash || null;
   S.renders = p.renders || [];
   adoptState({ edit: p.edit || emptyEdit(), revision: p.revision ?? 0, canUndo: p.canUndo, canRedo: p.canRedo });
   S.edit = S.saved.edit;
@@ -448,11 +508,15 @@ async function boot() {
   events({
     hello: () => {},
     edit: (d) => { if (!d || d.revision <= S.saved.revision) return; if (inflight) { laterEvent = d; return; } adoptRemote(d); },
-    page: () => { toast('The page changed: reloading', { timeout: 1800 }); api.project().then((np) => { S.project = { ...S.project, ...np }; scenes = baseScenes(S.native?.scenes || [], np.storyboard, nativeD()); emit('project'); }).catch(() => {}); lookKey = null; scheduleReload(); },
+    page: (d) => {
+      pageSeq++;
+      if (d?.pageHash && d.pageHash !== S.pageHash) { S.pageHash = d.pageHash; expectStems(); } // the old sound is not this page's
+      toast('The page changed: reloading', { timeout: 1800 }); api.project().then((np) => { S.project = { ...S.project, ...np }; scenes = baseScenes(S.native?.scenes || [], np.storyboard, nativeD()); emit('project'); }).catch(() => {}); lookKey = null; scheduleReload(); },
     render: (r) => r?.id && upsertRender(r),
     thumbs: (d) => {
-      if (!d || d.t == null) { if (d?.done) fetchThumbs(); return; }
-      if (d.hash && d.hash !== thumbHash) { thumbHash = d.hash; thumbMap = new Map(); }
+      // only the set this tab asked for (another format, or another tab's, is not ours)
+      if (!d || (d.hash && d.hash !== thumbHash)) return;
+      if (d.t == null) { if (d.done) fetchThumbs(); return; }
       thumbMap.set(d.t, d.url); clearTimeout(events.tt); events.tt = setTimeout(syncThumbs, 60);
     },
     request: (d) => {
@@ -473,5 +537,5 @@ async function boot() {
   });
 }
 
-window.__studio = { state, get view() { return view; }, get preview() { return preview; }, get timeline() { return tl; }, commit, setTime, play, pause };
+window.__studio = { state, get view() { return view; }, get preview() { return preview; }, get timeline() { return tl; }, get mixer() { return mixer; }, commit, setTime, play, pause };
 boot().catch((e) => { console.error(e); toast('The studio failed to start', { kind: 'error', detail: e.message, timeout: 0 }); });

@@ -2,7 +2,7 @@
 // playhead, hover, snapping and drag feedback, which redraws every frame without touching the rest),
 // sharp at any devicePixelRatio. Track headers are DOM, so their buttons are real buttons.
 import { state, emit, on, FPS, clamp, timecode, clock, roleColor, moodColor, SFX_COLOR, rgba, shade, lighten, reducedMotion } from './state.js';
-import { layout, trimIn, trimOut, retime, moveClip, SPEED_MIN, SPEED_MAX, warp } from './edit.js';
+import { layout, trimIn, trimOut, retime, moveClips, moveItems, SPEED_MIN, SPEED_MAX, warp } from './edit.js';
 import { peakAt } from './audio.js';
 import { toLoaded } from './model.js';
 import { icon } from './icons.js';
@@ -111,10 +111,14 @@ export class Timeline {
 
   // ---------------------------------------------------------------- data
   setView(view) {
+    // a timeline zoomed to fit stays fitted when the edit changes the video's length
+    const prevD = this.view?.D, wasFit = this.fitted && this.w && Math.abs(this.pps - this.lastFit) < 1e-6;
     this.view = view;
     this.syncUids(view.lay);
     if (!this.fitted && this.w) this.fit(false);
+    else if (wasFit && prevD != null && Math.abs(prevD - view.D) > 1e-6 && !this.drag) this.fit(false);
     this.clampScroll(); this.draw();
+    if (prevD != null && Math.abs(prevD - view.D) > 1e-6) emit('view', { pps: this.pps }); // the zoom range depends on the length
   }
   syncUids(lay) {
     const old = this.uidClips || [], used = new Set(), out = [];
@@ -135,7 +139,9 @@ export class Timeline {
   maxPps() { return FPS * 48; }
   clampScroll() { this.scrollX = clamp(this.scrollX, 0, Math.max(0, this.contentW() - this.w)); }
   fitPps() { return Math.max(1, (this.w - PADL - 40) / this.D); }
-  fit(animate = true) { if (!this.w || !this.view) return; this.fitted = true; this.lastFit = clamp(this.fitPps(), this.minPps(), this.maxPps()); this.zoomTo(this.fitPps(), 0, animate, 0); }
+  fit(animate = true) { if (!this.w || !this.view) return; this.fitted = true; this.lastFit = this.fitNow(); this.zoomTo(this.fitPps(), 0, animate, 0); }
+  /** The zoom that fits the video as it is now. */
+  fitNow() { return clamp(this.fitPps(), this.minPps(), this.maxPps()); }
   zoomBy(f, anchorX = null, animate = true) { this.zoomTo(this.pps * f, anchorX ?? clamp(this.X(state.time), 0, this.w), animate); }
   zoomTo(pps, anchorX = 0, animate = true, toScroll = null) {
     pps = clamp(pps, this.minPps(), this.maxPps());
@@ -166,7 +172,8 @@ export class Timeline {
       let a = c.start, b = c.start + c.len;
       if (d?.mode === 'trim' && d.edge === 'in') { const o = d.origLay[i]; a = o.start; b = o.start + o.len; if (i === d.k) a += d.visIn; }
       const uid = d?.uids ? d.uids[i] : this.uids[i];
-      const pinned = (d?.mode === 'move' && uid === d.uid) || ((d?.mode === 'trim' || d?.mode === 'speed') && i === d.k);
+      const moving = d?.mode === 'move' && d.gset.has(uid);
+      const pinned = moving || ((d?.mode === 'trim' || d?.mode === 'speed') && i === d.k);
       let an = this.anim.get(uid), x0, x1;
       if (!an) { an = { a, b, born: this.drawnOnce ? t : 0 }; this.anim.set(uid, an); }
       if (pinned || reducedMotion()) { an.a = a; an.b = b; an.to = null; }
@@ -177,7 +184,8 @@ export class Timeline {
         if (k < 1) this.again = true; else { an.a = a; an.b = b; an.to = null; }
       }
       x0 = this.X(an.a); x1 = this.X(an.b);
-      if (d?.mode === 'move' && uid === d.uid) { const wpx = this.X(b) - this.X(a); x0 = d.px - d.grab; x1 = x0 + wpx; }
+      // the group being moved follows the pointer, its clips back to back in their order
+      if (moving) { const wpx = this.X(b) - this.X(a); x0 = this.groupX(d) + d.offs.get(uid) * this.pps; x1 = x0 + wpx; }
       out.push({ i, uid, x0, x1, c, born: an.born });
     });
     return out;
@@ -205,8 +213,9 @@ export class Timeline {
     this.grid(ctx, v);
     const L = state.loop;
     if (L.in != null && L.out != null && L.out > L.in) { ctx.fillStyle = L.on ? 'rgba(255,90,31,.045)' : 'rgba(255,255,255,.018)'; ctx.fillRect(this.X(L.in), RULER, this.X(L.out) - this.X(L.in), H - RULER); }
-    this.lanesContent(ctx, v);
+    // past the end, under the clips: a clip dragged out there stays visible
     if (xEnd < W) { ctx.fillStyle = this.hatch(ctx); ctx.fillRect(xEnd, RULER, W - xEnd, H - RULER); ctx.fillStyle = 'rgba(255,255,255,.09)'; ctx.fillRect(Math.round(xEnd), RULER, 1, H - RULER); }
+    this.lanesContent(ctx, v);
     this.paintRuler(ctx, v);
     this.paintNav(v);
     this.drawnOnce = true;
@@ -291,11 +300,14 @@ export class Timeline {
     // ---------- scenes
     const sl = this.lane('scenes'), y0 = sl.y + 7, ch = sl.h - 14;
     const rects = this.clipRects(v); this.rects = rects;
-    const order = [...rects].sort((a, b) => (d?.mode === 'move' && a.uid === d.uid ? 1 : 0) - (d?.mode === 'move' && b.uid === d.uid ? 1 : 0));
+    const isMoving = (r) => (d?.mode === 'move' && d.gset.has(r.uid) ? 1 : 0);
+    const order = [...rects].sort((a, b) => isMoving(a) - isMoving(b));
     for (const r of order) {
       if (r.x1 < -4 || r.x0 > W + 4) continue;
-      const moving = d?.mode === 'move' && r.uid === d.uid;
-      this.clip(ctx, r, y0 - (moving ? 3 : 0), ch, { selected: state.sel.has(r.i), hover: this.hover?.kind === 'clip' && this.hover.i === r.i && !d, moving,
+      const moving = !!isMoving(r);
+      // mid-move the clips are in their new order: the selection is the group being moved
+      const selected = d?.mode === 'move' ? moving : state.sel.has(r.i);
+      this.clip(ctx, r, y0 - (moving ? 3 : 0), ch, { selected, hover: this.hover?.kind === 'clip' && this.hover.i === r.i && !d, moving,
         trimming: (d?.mode === 'trim' && d.k === r.i) ? d.edge : (d?.mode === 'speed' && d.k === r.i) ? 'speed' : null });
     }
     if (d?.mode === 'trim' && d.edge === 'in' && d.visIn < 0) {
@@ -524,9 +536,10 @@ export class Timeline {
     const k = (W - 8) / v.D;
     for (const c of v.lay) { ctx.fillStyle = rgba(roleColor(this.hooks.roleOf(c.scene)), 0.5); ctx.beginPath(); ctx.roundRect(4 + c.start * k + 0.5, 4, Math.max(1, c.len * k - 1), H - 8, 1.5); ctx.fill(); }
     ctx.fillStyle = ACCENT; ctx.fillRect(Math.round(4 + state.time * k), 2, 1, H - 4);
-    const cw = this.contentW(), vw = Math.min(1, this.w / cw);
-    this.navThumb.style.left = ((this.scrollX / cw) * W).toFixed(1) + 'px'; this.navThumb.style.width = Math.max(20, vw * W).toFixed(1) + 'px';
-    this.navThumb.classList.toggle('full', vw >= 0.999);
+    // the thumb is the part of the video on screen, on the same scale as the clips under it
+    const a = clamp(this.T(0), 0, v.D), b = clamp(this.T(this.w), 0, v.D), wd = Math.max(20, (b - a) * k);
+    this.navThumb.style.left = clamp(4 + a * k - (wd - (b - a) * k) / 2, 0, W - wd).toFixed(1) + 'px'; this.navThumb.style.width = wd.toFixed(1) + 'px';
+    this.navThumb.classList.toggle('full', a <= 1e-6 && b >= v.D - 1e-6);
   }
 
   paintOverlay() {
@@ -544,6 +557,11 @@ export class Timeline {
       if (k > 0) { ctx.save(); ctx.shadowColor = rgba('#ff7a47', 0.9 * k); ctx.shadowBlur = 14 * k; ctx.fillStyle = rgba('#ffb08f', 0.45 * k); ctx.fillRect(x - 1, RULER, 3, H - RULER); ctx.restore(); this.overlayAgain(); }
       ctx.fillStyle = SNAPC; ctx.fillRect(x, RULER - 5, 1, H - RULER + 5);
       this.pill(ctx, x + 0.5, 3, this.snap.label, '#4b2414', '#ffd8c6');
+    }
+    if (d?.mode === 'marquee' && d.moved) {
+      const sl = this.lane('scenes'), a = this.X(d.T0), b = this.X(d.T1), x = Math.min(a, b), w = Math.abs(b - a);
+      ctx.fillStyle = 'rgba(255,90,31,.10)'; ctx.fillRect(x, sl.y + 2, w, sl.h - 4);
+      ctx.strokeStyle = 'rgba(255,138,92,.85)'; ctx.lineWidth = 1; ctx.setLineDash([4, 3]); ctx.strokeRect(Math.round(x) + 0.5, sl.y + 2.5, Math.round(w), sl.h - 5); ctx.setLineDash([]);
     }
     if (d?.label && d.labelX != null) this.pill(ctx, d.labelX, this.lane('scenes').y - 1, d.label, 'rgba(12,12,12,.94)', '#f5f3ee', d.sub);
     const px = Math.round(this.X(state.time));
@@ -675,12 +693,14 @@ export class Timeline {
     this.canvasBox.addEventListener('gesturestart', (e) => { e.preventDefault(); this._g = this.pps; });
     this.canvasBox.addEventListener('gesturechange', (e) => { e.preventDefault(); const r = this.canvasBox.getBoundingClientRect(); this.zoomTo(this._g * e.scale, e.clientX - r.left, false); });
     const nav = this.navBox; let nd = null;
+    // the navigator is in video time (k px a second), as paintNav draws it
     nav.addEventListener('pointerdown', (e) => {
-      const r = nav.getBoundingClientRect(), k = r.width / this.contentW();
-      if (e.target !== this.navThumb) { this.scrollX = (e.clientX - r.left) / k - this.w / 2; this.clampScroll(); this.draw(); }
+      if (!this.view) return;
+      const r = nav.getBoundingClientRect(), k = (r.width - 8) / this.view.D;
+      if (e.target !== this.navThumb) { this.scrollX = ((e.clientX - r.left - 4) / k) * this.pps + PADL - this.w / 2; this.clampScroll(); this.draw(); }
       nd = { x: e.clientX, s: this.scrollX, k }; nav.setPointerCapture(e.pointerId); this.navThumb.classList.add('drag');
     });
-    nav.addEventListener('pointermove', (e) => { if (!nd) return; this.scrollX = nd.s + (e.clientX - nd.x) / nd.k; this.clampScroll(); this.draw(); });
+    nav.addEventListener('pointermove', (e) => { if (!nd) return; this.scrollX = nd.s + ((e.clientX - nd.x) / nd.k) * this.pps; this.clampScroll(); this.draw(); });
     nav.addEventListener('pointerup', () => { nd = null; this.navThumb.classList.remove('drag'); });
   }
   zoomToRange(a, b) { const pps = clamp((this.w - PADL - 80) / Math.max(0.1, b - a), this.minPps(), this.maxPps()); this.zoomTo(pps, 0, true, a * pps + PADL - 40); }
@@ -691,7 +711,7 @@ export class Timeline {
     else {
       const hc = this.hitClip(p.x, p.y);
       if (hc) { hover = { kind: 'clip', i: hc.i, part: hc.part }; cursor = hc.part === 'body' ? 'grab' : hc.part === 'speed' || e?.altKey ? 'ew-resize' : 'col-resize'; if (hc.part === 'speed') Object.assign(hover, { tip: `Speed ${+hc.c.speed.toFixed(2)}×`, tipSub: 'drag to retime' }); }
-      else { hover = this.hitItem(p.x, p.y); cursor = hover ? 'pointer' : 'default'; }
+      else { hover = this.hitItem(p.x, p.y); cursor = hover ? 'pointer' : this.laneAt(p.y)?.id === 'scenes' ? 'crosshair' : 'default'; }
     }
     const key = (o) => o ? `${o.kind}|${o.i}|${o.part}|${o.at}` : '';
     const changed = key(hover) !== key(this.hover);
@@ -713,10 +733,13 @@ export class Timeline {
     if (hc) {
       const multi = e.shiftKey || e.metaKey || e.ctrlKey;
       if (hc.part === 'body') {
-        const sel = new Set(multi ? state.sel : []);
+        // a press on a clip of a selection keeps the selection (a drag moves them all); a click without
+        // moving then selects that clip alone
+        const keep = !multi && state.sel.has(hc.i) && state.sel.size > 1;
+        const sel = new Set(multi || keep ? state.sel : []);
         if (multi && sel.has(hc.i)) sel.delete(hc.i); else sel.add(hc.i);
-        this.hooks.select(sel);
-        this.drag = { mode: 'press', k: hc.i, x0: p.x, y0: p.y, grab: p.x - hc.x0, uid: hc.uid };
+        if (!keep) this.hooks.select(sel);
+        this.drag = { mode: 'press', k: hc.i, x0: p.x, y0: p.y, grab: p.x - hc.x0, uid: hc.uid, collapse: keep };
         return;
       }
       if (!state.sel.has(hc.i) || state.sel.size > 1) this.hooks.select(new Set([hc.i]));
@@ -728,6 +751,13 @@ export class Timeline {
       return;
     }
     const it = this.hitItem(p.x, p.y);
+    if (this.laneAt(p.y)?.id === 'scenes') {
+      // empty space on the Scenes track: drag a box to select clips (Shift or ⌘/Ctrl adds to the selection)
+      const multi = e.shiftKey || e.metaKey || e.ctrlKey, T0 = this.T(p.x);
+      this.drag = { mode: 'marquee', x0: p.x, y0: p.y, T0, T1: T0, base: new Set(multi ? state.sel : []), moved: false };
+      if (!multi && state.sel.size) this.hooks.select(new Set());
+      return;
+    }
     if (!(e.shiftKey || e.metaKey || e.ctrlKey) && state.sel.size && !(it?.kind === 'caption')) this.hooks.select(new Set());
     if (it?.kind === 'caption') this.hooks.select(new Set([it.i]));
     this.startScrub(e, p, v);
@@ -743,24 +773,42 @@ export class Timeline {
       if (d.mode === 'loopIn') state.loop.in = Math.min(s.T, (state.loop.out ?? v.D) - 1 / FPS); else state.loop.out = Math.max(s.T, (state.loop.in ?? 0) + 1 / FPS);
       emit('loop'); return;
     }
+    if (d.mode === 'marquee') {
+      if (!d.moved && Math.abs(p.x - d.x0) < 4 && Math.abs(p.y - d.y0) < 4) return;
+      d.moved = true; d.T1 = this.T(p.x);
+      const a = Math.min(d.T0, d.T1), b = Math.max(d.T0, d.T1), sel = new Set(d.base);
+      v.lay.forEach((c, i) => { if (c.start < b && c.start + c.len > a) sel.add(i); });
+      const key = [...sel].sort((x, y) => x - y).join(',');
+      if (key !== d.key) { d.key = key; this.hooks.select(sel); }
+      this.overlay(); return;
+    }
     if (d.mode === 'press') {
       if (Math.abs(p.x - d.x0) < 4 && Math.abs(p.y - d.y0) < 4) return;
-      if (this.hooks.clips().length < 2 || state.sel.size > 1) { d.mode = 'noop'; return; }
+      const clips = this.hooks.clips();
+      // the selection moves as one group when the pressed clip is in it
+      const group = state.sel.has(d.k) ? [...state.sel].filter((i) => i < clips.length).sort((a, b) => a - b) : [];
+      if (clips.length < 2 || !group.length || group.length >= clips.length) { d.mode = 'noop'; return; }
+      d.group = group; d.gset = new Set(group.map((i) => this.uids[i]));
+      d.offs = new Map(); let off = 0;
+      for (const i of group) { if (i === d.k) d.offset = off; d.offs.set(this.uids[i], off); off += v.lay[i].len; }
+      d.glen = off; d.collapse = false;
       d.mode = 'move'; this.canvasBox.style.cursor = 'grabbing';
     }
     if (d.mode === 'move') {
       d.px = p.x;
-      const clips = this.hooks.clips(), k = d.k, len = v.lay[k].len;
-      const centre = this.T(p.x - d.grab) + len / 2;
-      const rest = layout(clips.filter((_, i) => i !== k), v.native);
+      const clips = this.hooks.clips(), pick = new Set(d.group), n = d.group.length;
+      const centre = this.T(this.groupX(d)) + d.glen / 2;
+      const rest = layout(clips.filter((_, i) => !pick.has(i)), v.native);
       let idx = rest.findIndex((c) => c.start + c.len / 2 > centre); if (idx < 0) idx = rest.length;
       if (idx !== d.to) {
-        const uids = [...this.uids]; const [u] = uids.splice(k, 1); uids.splice(idx, 0, u);
-        d.to = idx; d.clips = moveClip(clips, k, idx); d.uids = uids; d.view = this.hooks.project(d.clips);
+        const order = moveItems(clips.map((_, i) => i), d.group, idx);
+        d.to = idx; d.changed = order.some((x, i) => x !== i);
+        d.clips = moveClips(clips, d.group, idx); d.uids = moveItems(this.uids, d.group, idx); d.view = this.hooks.project(d.clips);
       }
       d.insertX = this.X(d.view.lay[idx].start);
-      d.label = v.lay[k].scene || 'clip'; d.sub = idx === k ? 'drag to reorder' : `→ position ${idx + 1} of ${clips.length}`;
-      d.labelX = p.x - d.grab + (this.X(len) - this.X(0)) / 2;
+      d.label = n > 1 ? `${n} clips` : v.lay[d.k].scene || 'clip';
+      d.sub = !d.changed ? 'drag to reorder' : n > 1 ? `→ positions ${idx + 1}–${idx + n} of ${clips.length}` : `→ position ${idx + 1} of ${clips.length}`;
+      d.labelX = this.groupX(d) + (this.X(d.glen) - this.X(0)) / 2;
       this.snap = null; this.draw(); return;
     }
     if (d.mode === 'trim') {
@@ -794,8 +842,10 @@ export class Timeline {
       this.draw();
     }
   }
+  /** The left edge (px) of the group being moved: the pressed clip stays under the pointer. */
+  groupX(d) { return d.px - d.grab - d.offset * this.pps; }
   edgeScroll(p) {
-    const d = this.drag, m = 36; if (!d || d.mode === 'press' || d.mode === 'noop') return;
+    const d = this.drag, m = 36; if (!d || d.mode === 'press' || d.mode === 'noop' || (d.mode === 'marquee' && !d.moved)) return;
     const speed = (q) => (q.x < m ? -(m - q.x) : q.x > this.w - m ? q.x - (this.w - m) : 0);
     if (!speed(p) || this.edgeRaf) return;
     const tick = () => {
@@ -813,10 +863,19 @@ export class Timeline {
     try { this.over.releasePointerCapture(e.pointerId); } catch {}
     if (d.mode === 'scrub') this.hooks.scrubEnd();
     else if (d.mode === 'loopIn' || d.mode === 'loopOut') this.hooks.loopChanged?.();
-    else if (d.mode === 'move' && d.clips && d.to !== d.k) {
-      const an = this.anim.get(d.uid); if (an) { an.a = this.T(d.px - d.grab); an.b = an.a + this.view.lay[d.k].len; an.to = null; }
+    else if (d.mode === 'marquee') {
+      // a click on empty Scenes space (no box) moves the playhead there, as anywhere else
+      if (!d.moved) { this.hooks.seek(clamp(this.T(d.x0), 0, this.view.D)); }
+      else announceSel(this.hooks, state.sel.size);
+    }
+    else if (d.mode === 'press' && d.collapse) this.hooks.select(new Set([d.k]));
+    else if (d.mode === 'move' && d.clips && d.changed) {
+      // the moved clips land where they were dropped, then ease into place
+      const gx = this.T(this.groupX(d));
+      for (const i of d.group) { const an = this.anim.get(this.uids[i]); if (an) { an.a = gx + d.offs.get(this.uids[i]); an.b = an.a + this.view.lay[i].len; an.to = null; } }
+      const n = d.group.length, name = n > 1 ? `${n} clips` : this.view.lay[d.k].scene || 'clip';
       this.uids = d.uids; this.uidClips = layout(d.clips, this.view.native).map((c) => ({ scene: c.scene, in: c.in, out: c.out }));
-      this.hooks.commit(d.clips, { label: `Moved ${this.view.lay[d.k].scene || 'clip'}`, select: [d.to] });
+      this.hooks.commit(d.clips, { label: `Moved ${name}`, select: d.group.map((_, j) => d.to + j) });
     } else if ((d.mode === 'trim' || d.mode === 'speed') && d.clip) {
       const o = d.orig, c = d.clip;
       if (Math.abs(o.in - c.in) > 1e-6 || Math.abs(o.out - c.out) > 1e-6 || Math.abs(o.speed - c.speed) > 1e-6) {
@@ -846,6 +905,7 @@ function nearest(list, t) {
 function diamond(ctx, x, y, r) { ctx.beginPath(); ctx.moveTo(x, y - r); ctx.lineTo(x + r, y); ctx.lineTo(x, y + r); ctx.lineTo(x - r, y); ctx.closePath(); ctx.fill(); }
 function tri(ctx, x, y, r, dir) { ctx.beginPath(); ctx.moveTo(x - r, y); ctx.lineTo(x + r, y); ctx.lineTo(x, y + r * dir); ctx.closePath(); ctx.fill(); }
 const delta = (d) => `${d >= 0 ? '+' : '−'}${Math.abs(d).toFixed(2)}s`;
+const announceSel = (hooks, n) => hooks.announce?.(n ? `${n} clip${n === 1 ? '' : 's'} selected` : 'No clips selected');
 const cap = (s) => (s ? s[0].toUpperCase() + s.slice(1) : s);
 // a camera move's label: its kind and zoom (fx.whip and fx.shake have no zoom)
 const camLabel = (m, sep = ' ') => (m.zoom == null ? m.kind : `${m.kind}${sep}${(+m.zoom).toFixed(2)}×`);

@@ -1,9 +1,12 @@
 // Playback sound and the clock (CONTRACT.md §5: the UI owns the clock). The page's stems (music, sfx:
-// base64 WAV, already in video time) and the voice (its file in page time, mapped through the clips
-// here) are decoded with Web Audio and started together. The clock is the AudioContext's, so picture
-// and sound never drift; without sound it is performance.now().
+// WAV, already in video time) and the voice (its file in page time, mapped through the clips here) are
+// decoded with Web Audio and started together. The clock is the AudioContext's, so picture and sound
+// never drift; without sound it is performance.now().
+// Each stem remembers what it was made for (its cache key, and a signature of the page and the edit);
+// while the timeline shows something else (an edit not reloaded yet), that stem stays silent.
 import { layout } from './edit.js';
 import { state } from './state.js';
+import { b64ToBytes } from './stems.js';
 
 const PEAKS_PER_SEC = 200;
 
@@ -27,7 +30,6 @@ export function peakAt(pk, t0, t1) {
   return Math.min(1, m * pk.norm);
 }
 
-const b64ToBuf = (b64) => { const s = atob(b64), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u.buffer; };
 
 export class Mixer {
   constructor() {
@@ -35,6 +37,7 @@ export class Mixer {
     this.voiceUrl = null; this.nodes = []; this.gains = {}; this.playing = false;
     this.t0 = 0; this.c0 = 0; this.p0 = 0; this.rate = 1; this.audible = false;
     this.lines = []; this.clips = []; this.native = 0; this.duck = 0.35;
+    this.key = { music: null, sfx: null }; this.sig = { music: null, sfx: null }; this.want = { music: null, sfx: null };
   }
   ensure() {
     if (this.ctx) return this.ctx;
@@ -47,13 +50,28 @@ export class Mixer {
   /** A context to decode in before the first gesture (decoding needs no running context). */
   decoder() { return this.ctx || (this._off ??= new OfflineAudioContext(2, 44100, 44100)); }
 
-  async setStem(kind, b64) {
-    if (!b64) { this.buf[kind] = null; return null; }
-    const buf = await this.decoder().decodeAudioData(b64ToBuf(b64));
-    this.buf[kind] = buf; this.peaks[kind] = peaksOf(buf);
-    if (this.playing) this.restart();
+  /** WAV (an ArrayBuffer, or base64 as the page's stems give it) → an AudioBuffer, or null. */
+  async decode(data) {
+    if (!data) return null;
+    return this.decoder().decodeAudioData(typeof data === 'string' ? b64ToBytes(data) : data);
+  }
+  /** Use a decoded stem, made for `key` (its cache key) and `sig` (stemSig of the page and edit it was made for). */
+  useStem(kind, buf, { key = null, sig = null } = {}) {
+    const was = this.audible_();
+    this.buf[kind] = buf || null; this.peaks[kind] = buf ? peaksOf(buf) : null; this.key[kind] = key; this.sig[kind] = sig;
+    if (this.playing && (buf || was !== this.audible_())) this.restart();
     return this.peaks[kind];
   }
+  async setStem(kind, data, o) { return this.useStem(kind, await this.decode(data), o); }
+  /** Forget a stem (it was made for something else): silence until the right one is in. */
+  clearStem(kind) { if (this.buf[kind] || this.key[kind] != null) this.useStem(kind, null); }
+  /** The same sound, now known to be made for `sig` too (a reload that changed nothing it depends on). */
+  resign(kind, sig) { const was = this.audible_(); this.sig[kind] = sig; if (this.playing && was !== this.audible_()) this.restart(); }
+  /** What the timeline shows now, per stem (stemSig): a stem made for anything else stays silent. */
+  expect(want) { const was = this.audible_(); Object.assign(this.want, want); if (this.playing && was !== this.audible_()) this.restart(); }
+  /** The stem's buffer if it is made for what the timeline shows, else null. */
+  live(kind) { const b = this.buf[kind]; return b && (this.want[kind] == null || this.want[kind] === this.sig[kind]) ? b : null; }
+  audible_() { return `${!!this.live('music')}|${!!this.live('sfx')}`; }
   async setVoice(url) {
     if (url === this.voiceUrl) return this.peaks.voice;
     this.voiceUrl = url;
@@ -104,8 +122,9 @@ export class Mixer {
       s.start(at, Math.max(0, off), dur != null ? Math.max(0, dur) : undefined); this.nodes.push(s); return s;
     };
     // music and effects: one source each, from T
-    if (this.buf.sfx && T < this.buf.sfx.duration) src(this.buf.sfx, this.gains.sfx, when, T);
-    if (this.buf.music && T < this.buf.music.duration) {
+    const sfx = this.live('sfx'), music = this.live('music');
+    if (sfx && T < sfx.duration) src(sfx, this.gains.sfx, when, T);
+    if (music && T < music.duration) {
       // the music ducks under the voice, as the renderer mixes it
       const g = ctx.createGain(); g.connect(this.gains.music); this.nodes.push({ stop() { g.disconnect(); } });
       g.gain.setValueAtTime(this.speaking(T) ? this.duck : 1, when);
@@ -114,7 +133,7 @@ export class Mixer {
         const a = when + Math.max(0, l.at - T), b = when + Math.max(0, l.end - T);
         g.gain.setTargetAtTime(this.duck, a, 0.06); g.gain.setTargetAtTime(1, b + 0.05, 0.12);
       }
-      src(this.buf.music, g, when, T);
+      src(music, g, when, T);
     }
     // the voice: each clip plays its range of the voice file, at its speed
     if (this.buf.voice) for (const c of layout(this.clips, this.native)) {
@@ -137,9 +156,9 @@ export class Mixer {
     const ctx = this.ctx; if (!ctx || ctx.state !== 'running' || this.playing) return;
     const now = ctx.currentTime, g = ctx.createGain(); g.connect(this.master);
     g.gain.setValueAtTime(0, now); g.gain.linearRampToValueAtTime(0.7, now + 0.008); g.gain.setValueAtTime(0.7, now + 0.05); g.gain.linearRampToValueAtTime(0, now + 0.07);
-    for (const k of ['music', 'sfx']) if (this.buf[k] && T < this.buf[k].duration) {
+    for (const k of ['music', 'sfx']) { const b = this.live(k); if (b && T < b.duration) {
       const m = state.edit?.mute || {}; if (m[k] || (state.solo.size && !state.solo.has(k))) continue;
-      const s = ctx.createBufferSource(); s.buffer = this.buf[k]; s.connect(g); s.start(now, T, 0.08);
+      const s = ctx.createBufferSource(); s.buffer = b; s.connect(g); s.start(now, T, 0.08); }
     }
   }
 }

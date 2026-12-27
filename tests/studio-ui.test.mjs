@@ -103,4 +103,113 @@ test('a style from an uninstalled pack is an upsell, not an error', { skip, time
   errors.splice(n); // the browser logs the 400 asked for above
 });
 
+const tc = (t) => { const f = Math.round(Math.max(0, t) * 30), sec = Math.floor(f / 30); return `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}:${String(f - sec * 30).padStart(2, '0')}`; };
+const settled = (rev) => page.waitForFunction((r) => window.__studio.state.saved.revision > r && !document.querySelector('#frame iframe.next') && window.__studio.state.loaded, { timeout: 30000 }, rev);
+
+test('an edit that changes the length: the total, the ruler, the navigator, the fit and the loop follow', { skip, timeout: 60000 }, async () => {
+  const rev = await page.evaluate(() => {
+    const s = window.__studio, rev = s.state.saved.revision;
+    s.timeline.fit(false);
+    const cl = s.view.lay.map(({ scene, in: i, out, speed }) => ({ scene, in: i, out, speed }));
+    cl[1] = { ...cl[1], speed: 2 };
+    s.state.loop = { on: true, in: 1, out: s.view.D }; // a loop to the end, which moves in
+    s.commit({ ...s.state.edit, clips: cl });
+    return rev;
+  });
+  await settled(rev);
+  // the reload starts a moment after the save: wait for the page that plays the new edit
+  await page.waitForFunction(() => { const f = document.querySelector('#frame iframe.live'); return !document.querySelector('#frame iframe.next') && Math.abs(f.contentWindow.trailerkit.DURATION - window.__studio.view.D) < 1e-3; }, { timeout: 30000 });
+  await sleep(300);
+  const r = await page.evaluate(() => {
+    const s = window.__studio, tl = s.timeline;
+    return { D: s.view.D, page: document.querySelector('#frame iframe.live').contentWindow.trailerkit.DURATION, tlD: tl.D, dur: document.querySelector('.tc-dur').textContent,
+      fit: Math.abs(tl.pps - tl.fitNow()) < 1e-6, zoom: document.querySelector('.zoom-label').textContent, end: tl.X(s.view.D), w: tl.w, loop: { ...s.state.loop }, nav: tl.navThumb.classList.contains('full') };
+  });
+  assert.ok(Math.abs(r.D - r.page) < 1e-3, `the timeline (${r.D}) and the page (${r.page}) agree`);
+  assert.equal(r.tlD, r.D);
+  assert.equal(r.dur, `/ ${tc(r.D)}`, 'the transport shows the edited length');
+  assert.ok(r.fit && r.zoom === 'fit', 'still zoomed to fit');
+  assert.ok(Math.abs(r.end - (r.w - 40)) < 1, `the ruler ends where the fit puts it (${r.end} of ${r.w})`);
+  assert.ok(r.loop.out <= r.D + 1e-9, `the loop ends inside the video (${r.loop.out} > ${r.D})`);
+  assert.ok(r.nav, 'the navigator shows all of it on screen');
+  await page.keyboard.down('Control'); await page.keyboard.press('z'); await page.keyboard.up('Control');
+  await page.waitForFunction((d) => Math.abs(window.__studio.view.D - d) > 0.1, { timeout: 10000 }, r.D);
+  await page.waitForFunction(() => document.querySelector('.tc-dur').textContent === '/ ' + (() => { const t = window.__studio.view.D, f = Math.round(t * 30), s = Math.floor(f / 30); return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}:${String(f - s * 30).padStart(2, '0')}`; })(), { timeout: 5000 });
+  await page.evaluate(() => { window.__studio.state.loop = { on: false, in: null, out: null }; });
+});
+
+const sceneOrder = () => page.evaluate(() => window.__studio.view.lay.map((c) => c.scene));
+const clipAt = (k) => page.evaluate((k) => { const tl = window.__studio.timeline, c = window.__studio.view.lay[k], r = tl.over.getBoundingClientRect(), l = tl.lane('scenes'); return { x: r.left + tl.X(c.start + c.len / 2), y: r.top + l.y + l.h / 2, x0: r.left + tl.X(c.start), x1: r.left + tl.X(c.start + c.len), end: r.left + tl.X(window.__studio.view.D) }; }, k);
+
+test('shift-click selects clips, and dragging one moves them all together as one edit', { skip, timeout: 60000 }, async () => {
+  await page.evaluate(() => window.__studio.timeline.fit(false));
+  const before = await sceneOrder();
+  const a = await clipAt(1), b = await clipAt(3), last = await clipAt(before.length - 1);
+  await page.mouse.click(a.x, a.y);
+  await page.keyboard.down('Shift'); await page.mouse.click(b.x, b.y); await page.keyboard.up('Shift');
+  assert.deepEqual(await page.evaluate(() => [...window.__studio.state.sel].sort()), [1, 3]);
+  const rev = await page.evaluate(() => window.__studio.state.saved.revision);
+  await page.mouse.move(a.x, a.y); await page.mouse.down();
+  await page.mouse.move(a.x + 30, a.y, { steps: 4 });
+  const mid = await page.evaluate(() => ({ mode: window.__studio.timeline.drag?.mode, group: window.__studio.timeline.drag?.group }));
+  assert.deepEqual(mid, { mode: 'move', group: [1, 3] }, 'the press kept the selection and the drag moves both');
+  await page.mouse.move(last.x1 - 2, a.y, { steps: 10 }); await page.mouse.up();
+  await settled(rev);
+  const expect = [...before.filter((_, i) => i !== 1 && i !== 3), before[1], before[3]];
+  assert.deepEqual(await sceneOrder(), expect, 'together, in their order, the gap closed');
+  assert.equal(await page.evaluate(() => window.__studio.state.saved.revision), rev + 1, 'one edit');
+  assert.deepEqual(await page.evaluate(() => [...window.__studio.state.sel].sort((x, y) => x - y)), [before.length - 2, before.length - 1], 'still selected where they landed');
+  // one undo puts both back
+  await page.keyboard.down('Control'); await page.keyboard.press('z'); await page.keyboard.up('Control');
+  await page.waitForFunction((o) => JSON.stringify(window.__studio.view.lay.map((c) => c.scene)) === o, { timeout: 10000 }, JSON.stringify(before));
+  // a click (no drag) on a clip of the selection selects that clip alone
+  await page.evaluate(() => window.__studio.timeline.hooks.select(new Set([0, 2])));
+  const c = await clipAt(2); await page.mouse.click(c.x, c.y);
+  assert.deepEqual(await page.evaluate(() => [...window.__studio.state.sel]), [2]);
+});
+
+test('a box dragged on empty Scenes space selects the clips it touches', { skip, timeout: 30000 }, async () => {
+  await page.evaluate(() => { window.__studio.timeline.fit(false); window.__studio.timeline.hooks.select(new Set()); });
+  const n = (await sceneOrder()).length, k = await clipAt(n - 2);
+  await page.mouse.move(k.end + 18, k.y); await page.mouse.down();
+  await page.mouse.move(k.x, k.y + 4, { steps: 8 });
+  assert.equal(await page.evaluate(() => window.__studio.timeline.drag?.mode), 'marquee');
+  await page.mouse.up();
+  assert.deepEqual(await page.evaluate(() => [...window.__studio.state.sel].sort((x, y) => x - y)), [n - 2, n - 1]);
+  await page.keyboard.press('Escape');
+});
+
+test('the stems: cached on the server, never the old sound after an edit, the cache on the next load', { skip, timeout: 240000 }, async () => {
+  // the first load synthesised them in the page and kept them on the server
+  await page.waitForFunction(() => window.__studio.state.stemSource && window.__studio.mixer.key.music, { timeout: 120000 });
+  const k0 = await page.evaluate(() => window.__studio.mixer.key.music);
+  assert.equal(await page.evaluate((k) => fetch(`/api/stems/music?key=${k}`).then((r) => r.status), k0), 200);
+  // a split plays the same video: the same sound, kept
+  await page.evaluate(() => window.__studio.setTime(2.2));
+  let rev = await page.evaluate(() => window.__studio.state.saved.revision);
+  await page.focus('#tl-focus'); await page.keyboard.press('s');
+  await settled(rev); await sleep(500);
+  assert.equal(await page.evaluate(() => window.__studio.mixer.key.music), k0, 'a split changes nothing it hears');
+  assert.ok(await page.evaluate(() => !!window.__studio.mixer.live('music')));
+  // a speed change: the old music is silenced at once, and new music made for it
+  rev = await page.evaluate(() => window.__studio.state.saved.revision);
+  const silent = await page.evaluate(() => {
+    const s = window.__studio, cl = s.view.lay.map(({ scene, in: i, out, speed }) => ({ scene, in: i, out, speed }));
+    cl[0] = { ...cl[0], speed: 1.5 };
+    s.commit({ ...s.state.edit, clips: cl });
+    return !s.mixer.live('music');
+  });
+  assert.ok(silent, 'the music made for the old edit does not play');
+  await page.waitForFunction((k) => window.__studio.mixer.key.music && window.__studio.mixer.key.music !== k && window.__studio.mixer.live('music'), { timeout: 120000 }, k0);
+  // undo: back to the first sound, from the cache
+  await page.keyboard.down('Control'); await page.keyboard.press('z'); await page.keyboard.press('z'); await page.keyboard.up('Control');
+  await page.waitForFunction((k) => window.__studio.mixer.key.music === k && window.__studio.mixer.live('music'), { timeout: 30000 }, k0);
+  // a new tab on the same page: the music comes from the cache, at once
+  await page.reload({ waitUntil: 'load' });
+  const t0 = Date.now();
+  await page.waitForFunction(() => window.__studio?.mixer?.live('music'), { timeout: 60000, polling: 50 });
+  assert.equal(await page.evaluate(() => window.__studio.state.stemSource), 'cache');
+  assert.ok(Date.now() - t0 < 15000, `music after ${Date.now() - t0} ms`);
+});
+
 test('no console errors after editing', { skip }, () => assert.deepEqual(errors, []));

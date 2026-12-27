@@ -28,7 +28,20 @@ export const api = {
   render: (o) => call('POST', '/api/render', o),
   cancelRender: (id) => call('DELETE', `/api/render/${encodeURIComponent(id)}`),
   renders: () => call('GET', '/api/renders'),
-  thumbs: (every = 0.5, w = 320) => call('GET', `/api/thumbs?every=${every}&w=${w}`, null, { timeout: 30000 }),
+  thumbs: (every = 0.5, w = 320, size = null) => call('GET', `/api/thumbs?every=${every}&w=${w}${size ? `&size=${encodeURIComponent(size)}` : ''}`, null, { timeout: 30000 }),
+  /** A cached stem (WAV bytes as an ArrayBuffer), or null when the server has none for the key. */
+  async stem(name, key) {
+    try {
+      const res = await fetch(`/api/stems/${name}?key=${key}`, { cache: 'no-store' });
+      if (res.status !== 200) return null; // 204: nothing cached for the key
+      const buf = await res.arrayBuffer();
+      return buf.byteLength ? buf : null;
+    } catch { return null; }
+  },
+  /** Keeps a stem the page made (WAV bytes) for the next load. Best effort. */
+  async putStem(name, key, bytes) {
+    try { const res = await fetch(`/api/stems/${name}?key=${key}`, { method: 'PUT', headers: { 'content-type': 'audio/wav' }, body: bytes }); return res.ok; } catch { return false; }
+  },
   ask: (o) => call('POST', '/api/ask', o),
   requests: () => call('GET', '/api/requests'),
   // not in the contract: the UI copies the path when the server has no /api/reveal

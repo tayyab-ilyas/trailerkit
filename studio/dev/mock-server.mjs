@@ -8,7 +8,8 @@
 // It serves studio/, an example page at /page/ (its ../../runtime/ resolves to /runtime/), and fakes
 // the API in the shapes the real server uses: project, edit with revisions and undo/redo, SSE (hello,
 // edit, page, render, thumbs, request), renders with progress, thumbnails (made with puppeteer-core
-// in the background, cached in the OS temp dir) and agent requests (pending → working → done).
+// in the background, cached in the OS temp dir), cached stems (in memory) and agent requests
+// (pending → working → done).
 // --shim injects studio/dev/studio-shim.js, for a runtime without api.studio. --broken puts a typo in
 // the page (Trailerkit.creat), to show the page error state.
 import { createServer } from 'node:http';
@@ -45,6 +46,7 @@ let edit = emptyEdit(), revision = 1;
 const past = [], future = [];
 const renders = [], requests = [];
 let thumbs = [], thumbsDone = false;
+const stems = new Map();
 
 const editState = () => ({ edit, revision, canUndo: past.length > 0, canRedo: future.length > 0 });
 const pub = (j) => ({ id: j.id, state: j.state, format: j.format, beat: j.beat ?? null, motionBlur: j.motionBlur ?? 0, at: j.at, started: j.started ?? null, finished: j.finished ?? null,
@@ -53,7 +55,7 @@ const title = () => (/<title[^>]*>([^<]*)<\/title>/i.exec(readFileSync(join(PAGE
 function project() {
   if (EMPTY) return { version: 'mock', api: 1, page: null, url: null, file: null, dir: PAGE_DIR, title: null, storyboard: null, edit: null, revision: 0, canUndo: false, canRedo: false, editError: null, native: null, styles: [], scores: [], locked: [], formats: ['16:9', '9:16', '1:1'], renders: [] };
   return {
-    version: 'mock', api: 1, page: PAGE, url: '/page/' + PAGE, file: join(PAGE_DIR, PAGE), dir: PAGE_DIR, title: title(), storyboard, ...editState(), editError: null, native,
+    version: 'mock', api: 1, page: PAGE, url: '/page/' + PAGE, file: join(PAGE_DIR, PAGE), dir: PAGE_DIR, title: title(), storyboard, ...editState(), editError: null, native, pageHash: pageHash(),
     styles: [{ name: 'classic', source: 'builtin', genre: 'pop' }, { name: 'keynote', source: 'builtin', genre: 'cinematic' }, { name: 'pitch', source: 'builtin', genre: 'lofi' }, { name: 'hype', source: 'builtin', genre: 'trap' }, { name: 'studio', source: 'builtin', genre: 'garage' }],
     scores: [
       { name: 'pop', source: 'builtin', genre: 'pop', bpm: 112, key: 'F' }, { name: 'cinematic', source: 'builtin', genre: 'cinematic', bpm: 72, key: 'F' },
@@ -69,7 +71,7 @@ const clients = new Set();
 const send = (event, data) => { const s = `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`; for (const c of clients) c.write(s); };
 setInterval(() => { for (const c of clients) c.write(': ping\n\n'); }, 15000).unref();
 let debounce = null;
-try { watch(PAGE_DIR, (_e, f) => { if (!f || /edit\.json|\.trailerkit|^out/.test(f)) return; clearTimeout(debounce); debounce = setTimeout(() => { send('page', { files: [String(f)] }); startThumbs(); }, 150); }); } catch {}
+try { watch(PAGE_DIR, (_e, f) => { if (!f || /edit\.json|\.trailerkit|^out/.test(f)) return; clearTimeout(debounce); debounce = setTimeout(() => { send('page', { files: [String(f)], pageHash: pageHash() }); startThumbs(); }, 150); }); } catch {}
 
 // ---------------------------------------------------------------- helpers
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -91,6 +93,7 @@ function pageHtml(query) {
   if (mode === '0') return html;
   const e = mode === 'native' ? { ...edit, clips: [] } : edit;
   let inject = isEmptyEdit(e) ? '' : `<script>window.TRAILERKIT_EDIT=${scriptJson(e)};${e.score && !e.score.preset ? `window.__trailerkitScore=${scriptJson(Object.fromEntries(['genre', 'bpm', 'key', 'scale'].filter((k) => e.score[k] != null).map((k) => [k, e.score[k]])))};` : ''}</script>`;
+  if (query.get('studio') === '1') inject += `<script>window.__trailerkitPageHash=${scriptJson(pageHash())};</script>`;
   if (SHIM && query.has('studio')) inject += '<script src="/studio/dev/studio-shim.js"></script>';
   return inject ? html.replace(/<head[^>]*>/i, (m) => m + inject) : html;
 }
@@ -164,6 +167,15 @@ const server = createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x'), p = decodeURIComponent(url.pathname), m = req.method;
   try {
     if (LATENCY && p.startsWith('/api/')) await sleep(LATENCY);
+    const sm = /^\/api\/stems\/(music|sfx)$/.exec(p), key = url.searchParams.get('key') || '';
+    if (sm) {
+      // cached stems, in memory: 200 with the WAV, 204 when there is none for the key
+      if (!/^[0-9a-f]{16,64}$/.test(key)) return fail(res, 400, 'key must be the stem\'s hash: 16-64 hex digits');
+      const k = `${sm[1]}-${key}`;
+      if (m === 'GET') { const b = stems.get(k); if (!b) { res.writeHead(204, { 'cache-control': 'no-store' }); return res.end(); } res.writeHead(200, { 'content-type': 'audio/wav', 'cache-control': 'no-store' }); return res.end(b); }
+      if (m === 'PUT') { const chunks = []; for await (const c of req) chunks.push(c); stems.set(k, Buffer.concat(chunks)); while (stems.size > 16) stems.delete(stems.keys().next().value); return json(res, 200, { name: sm[1], key, bytes: stems.get(k).length }); }
+      return fail(res, 405, `no route ${m} ${p}`);
+    }
     if (['POST', 'PUT'].includes(m) && !/^application\/json\b/i.test(req.headers['content-type'] ?? '')) return fail(res, 415, 'send JSON (Content-Type: application/json)');
     if (p === '/' || p === '/index.html') return file(res, join(STUDIO, 'index.html'));
     if (p.startsWith('/studio/')) { const f = inside(STUDIO, p.slice(8)); return f ? file(res, f) : fail(res, 403, 'bad path'); }

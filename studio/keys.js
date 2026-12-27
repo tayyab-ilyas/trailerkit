@@ -11,7 +11,8 @@ export const SHORTCUTS = [
   ]],
   ['Editing', [
     ['Split at the playhead', ['S']], ['Ripple delete', ['Del']], ['Duplicate the clip', [`${MOD} D`]],
-    ['Select previous / next clip', ['Alt ←', 'Alt →']], ['Select all clips', [`${MOD} A`]], ['Deselect, cancel a drag', ['Esc']],
+    ['Select previous / next clip', ['Alt ←', 'Alt →']], ['Select more clips', ['⇧ click', `${MOD} click`]], ['Box-select from empty Scenes space', ['drag']],
+    ['Move the selected clips together', ['drag one']], ['Select all clips', [`${MOD} A`]], ['Deselect, cancel a drag', ['Esc']],
     ['Undo', [`${MOD} Z`]], ['Redo', [isMac ? '⇧ ⌘ Z' : 'Ctrl Y']],
     ['Retime while trimming', ['Alt drag']], ['Snap off while dragging', ['⇧ drag']], ['Snapping on / off', ['N']],
   ]],

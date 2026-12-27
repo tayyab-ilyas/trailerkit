@@ -159,12 +159,20 @@ export function splitAt(clips, native, T) {
   return { clips: list, index: k + 1 };
 }
 
-/** Move clip `from` so that it lands at index `to` (an index in the list without it). */
-export function moveClip(clips, from, to) {
-  const list = copy(clips), [c] = list.splice(from, 1);
-  list.splice(Math.max(0, Math.min(list.length, to)), 0, c);
-  return list;
+/**
+ * Move the items at `indices` together, in their order, so the group lands at index `to` of the list
+ * without them (the rest close up). Works on any list: the editor moves clips and their ids with it.
+ */
+export function moveItems(list, indices, to) {
+  const pick = new Set(indices);
+  const group = list.filter((_, i) => pick.has(i)), rest = list.filter((_, i) => !pick.has(i));
+  rest.splice(Math.max(0, Math.min(rest.length, to)), 0, ...group);
+  return rest;
 }
+/** Move the clips at `indices` as one group to index `to` of the list without them (ripple). */
+export const moveClips = (clips, indices, to) => moveItems(copy(clips), indices, to);
+/** Move clip `from` so that it lands at index `to` (an index in the list without it). */
+export const moveClip = (clips, from, to) => moveClips(clips, [from], to);
 
 /** Remove the clips at `indices` (ripple: the rest close up). Refuses to remove every clip. */
 export function removeClips(clips, indices) {

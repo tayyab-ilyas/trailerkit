@@ -4,8 +4,8 @@
 import { state, emit } from './state.js';
 import { layout, clipCuts, warp, unwarp } from './edit.js';
 
-const SIZES = { '16:9': null, '9:16': '1080x1920', '1:1': '1080x1080' };
-const DEFAULT = { '16:9': [1920, 1080], '9:16': [1080, 1920], '1:1': [1080, 1080] };
+export const SIZES = { '16:9': null, '9:16': '1080x1920', '1:1': '1080x1080' };
+export const DEFAULT = { '16:9': [1920, 1080], '9:16': [1080, 1920], '1:1': [1080, 1080] };
 
 export class Preview {
   constructor(well, frame) {

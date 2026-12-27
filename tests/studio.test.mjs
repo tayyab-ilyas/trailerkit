@@ -4,7 +4,7 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, isAbsolute, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -52,7 +52,7 @@ function raw(path, { method = 'GET', headers = {}, body } = {}) {
       });
     });
     req.on('error', no);
-    if (body != null) req.write(typeof body === 'string' ? body : JSON.stringify(body));
+    if (body != null) req.write(typeof body === 'string' || Buffer.isBuffer(body) ? body : JSON.stringify(body));
     req.end();
   });
 }
@@ -303,6 +303,54 @@ test('events: a page file changed, edit.json changed by someone else', async () 
   assert.equal(now.canUndo, true, 'the file\'s change can be undone');
 });
 
+test('the page\'s fingerprint: in the project, the page events and the studio\'s page', async () => {
+  const p1 = (await api('/api/project')).json.pageHash;
+  assert.match(p1, /^[0-9a-f]{16}$/);
+  assert.equal((await api('/api/project')).json.pageHash, p1, 'stable while nothing changes');
+  const page = await raw('/page/index.html?studio=1');
+  assert.equal(/window\.__trailerkitPageHash="([0-9a-f]+)"/.exec(page.text)?.[1], p1, 'the studio\'s page knows what it was served as');
+  assert.ok(!/__trailerkitPageHash/.test((await raw('/page/index.html')).text), 'only in the studio');
+  // a file the page loads changes: a new fingerprint, announced with the page event
+  writeFileSync(join(proj, 'extra.css'), 'body{color:red}');
+  const pe = await events.wait((e) => e.event === 'page' && e.data.files.includes('extra.css') && e.data.pageHash !== p1, 5000, 'the page event with a new hash');
+  assert.equal((await api('/api/project')).json.pageHash, pe.data.pageHash);
+});
+
+test('stems: the UI\'s music and effects, cached by key as WAV', async () => {
+  const key = (n) => n.toString(16).padStart(40, '0');
+  const wav = (n) => { const b = Buffer.alloc(64 + n); b.write('RIFF', 0, 'latin1'); b.writeUInt32LE(56 + n, 4); b.write('WAVE', 8, 'latin1'); b.fill(n & 255, 44); return b; };
+  const put = (name, k, body, type = 'audio/wav') => raw(`/api/stems/${name}?key=${k}`, { method: 'PUT', headers: { 'Content-Type': type }, body });
+  // nothing cached yet: an empty answer, not an error
+  const miss = await raw(`/api/stems/music?key=${key(1)}`);
+  assert.equal(miss.status, 204);
+  assert.equal(miss.buf.length, 0);
+  assert.equal((await put('music', key(1), wav(1))).status, 200);
+  const hit = await raw(`/api/stems/music?key=${key(1)}`);
+  assert.equal(hit.status, 200);
+  assert.equal(hit.headers['content-type'], 'audio/wav');
+  assert.ok(hit.buf.equals(wav(1)), 'the same bytes back');
+  assert.equal((await raw(`/api/stems/sfx?key=${key(1)}`)).status, 204, 'each stem has its own entries');
+  // refused: not a WAV, not WAV bytes, a bad key, an unknown stem, from another origin
+  assert.equal((await put('music', key(2), Buffer.from('not a wav at all, just some bytes here for the test'))).status, 400);
+  assert.equal((await put('music', key(2), JSON.stringify({ wav: 'x' }), 'application/json')).status, 415);
+  assert.equal((await put('music', 'xyz', wav(2))).status, 400);
+  assert.equal((await raw(`/api/stems/music?key=${key(1)}/../../x`)).status, 400);
+  assert.equal((await put('voice', key(2), wav(2))).status, 404);
+  assert.equal((await raw(`/api/stems/music?key=${key(2)}`, { method: 'PUT', headers: { 'Content-Type': 'audio/wav', Origin: 'http://evil.example' }, body: wav(2) })).status, 403);
+  assert.equal((await raw(`/api/stems/music?key=${key(2)}`)).status, 204, 'nothing refused was kept');
+  // the newest 8 of each stem are kept; one read is used again, so it stays
+  for (let n = 10; n < 20; n++) {
+    assert.equal((await put('music', key(n), wav(n))).status, 200);
+    if (n === 12) assert.equal((await raw(`/api/stems/music?key=${key(1)}`)).status, 200);
+    await sleep(15);
+  }
+  const files = readdirSync(join(proj, '.trailerkit', 'studio', 'stems')).filter((f) => f.startsWith('music-'));
+  assert.equal(files.length, 8);
+  assert.equal((await raw(`/api/stems/music?key=${key(19)}`)).status, 200, 'the newest is kept');
+  assert.equal((await raw(`/api/stems/music?key=${key(10)}`)).status, 204, 'the oldest went');
+  assert.ok(!files.some((f) => f.endsWith('.tmp')), 'no temp files left');
+});
+
 test('ask: requests for the agent, answered through the MCP tools', async () => {
   const a = await api('/api/ask', 'POST', { text: 'make the palette scene punchier', scene: 'palette', at: 9.5, selection: { key: '#title' } });
   assert.equal(a.status, 200, a.text);
@@ -400,7 +448,9 @@ const TINY = `<!doctype html><html><head><meta charset="utf-8"><style>
 html,body{margin:0}#s{width:640px;height:360px;background:#141414;position:relative;overflow:hidden}
 #b{position:absolute;top:150px;left:0;width:60px;height:60px;background:#ff5a1f}</style></head>
 <body><div id="s"><div id="b"></div></div><script>
-window.trailerkit = { W: 640, H: 360, DURATION: 2, ready: false,
+const sz = (new URLSearchParams(location.search).get('size') || '640x360').split('x').map(Number);
+Object.assign(document.getElementById('s').style, { width: sz[0] + 'px', height: sz[1] + 'px' });
+window.trailerkit = { W: sz[0], H: sz[1], DURATION: 2, ready: false,
   seek(t) { document.getElementById('b').style.left = Math.round(t * 290) + 'px'; } };
 window.trailerkit.seek(0); window.trailerkit.ready = true;
 </script></body></html>`;
@@ -432,6 +482,21 @@ test('thumbs: a filmstrip of the native timeline, made in the background and cac
     while (i < buf.length && !(buf[i] === 0xff && (buf[i + 1] === 0xc0 || buf[i + 1] === 0xc2))) i += 2 + buf.readUInt16BE(i + 2);
     assert.equal(buf.readUInt16BE(i + 7), 160);
     assert.equal((await fetch(new URL('api/project', s.url)).then((r) => r.json())).native.duration, 2, 'the filmstrip learns the page\'s length');
+    // another frame size is another filmstrip, of that shape, kept beside the first
+    const tall = () => fetch(new URL('api/thumbs?every=0.5&w=90&size=360x640', s.url)).then((r) => r.json());
+    const t1 = await tall();
+    assert.notEqual(t1.hash, first.hash);
+    assert.equal(t1.size, '360x640');
+    await ev.wait((e) => e.event === 'thumbs' && e.data.done && e.data.hash === t1.hash, 60000, 'the tall filmstrip');
+    const t2 = await tall();
+    assert.equal(t2.complete, true);
+    assert.deepEqual([t2.W, t2.H], [360, 640], 'the page was loaded at that size');
+    const tb = Buffer.from(await (await fetch(new URL(t2.urls[0].url, s.url))).arrayBuffer());
+    let j = 2;
+    while (j < tb.length && !(tb[j] === 0xff && (tb[j + 1] === 0xc0 || tb[j + 1] === 0xc2))) j += 2 + tb.readUInt16BE(j + 2);
+    assert.deepEqual([tb.readUInt16BE(j + 7), tb.readUInt16BE(j + 5)], [90, 160], 'a portrait frame');
+    assert.equal((await get()).complete, true, 'the landscape set is still cached');
+    assert.equal((await fetch(new URL('api/thumbs?size=12x5', s.url))).status, 400);
     // a change to the page is a new filmstrip
     writeFileSync(join(dir, 'video.html'), TINY.replace('#141414', '#202020'));
     assert.notEqual((await get()).hash, first.hash);

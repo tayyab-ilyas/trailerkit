@@ -1,6 +1,6 @@
 // The editor's state, one object, and a tiny event bus. Modules read `state` and `emit` what they
 // changed; others `on` the topics they draw: project, edit, tracks, time, play, selection, thumbs,
-// renders, requests, online, view, mixer, status.
+// renders, requests, online, view, mixer, status, stems.
 export const FPS = 30;
 
 export const state = {
@@ -11,6 +11,8 @@ export const state = {
   status: 'idle',         // idle | saving | saved | error
   loaded: null,           // { edit, tracks, native, W, H, studioShim } of the page in the preview
   native: null,           // { duration, scenes } the page's own timeline
+  pageHash: null,         // the server's fingerprint of the page (its stems are cached by it)
+  stemSource: null,       // where the music playing came from: 'cache' | 'page' (synthesised) | null
   sel: new Set(),         // selected clip indices
   time: 0, playing: false, rate: 1,
   loop: { on: false, in: null, out: null },
