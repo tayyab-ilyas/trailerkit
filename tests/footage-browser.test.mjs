@@ -124,8 +124,10 @@ test('the runtime shows the media clip\'s frame at a seeked time, over a page th
     assert.ok(isGreen(pixel(shot, { x: 1800, y: 60 })));
     const played = await page.evaluate(async () => {
       const s = window.trailerkit.studio; s.live(true); await window.trailerkit.seek(2.2);
-      await new Promise((r) => setTimeout(r, 400));
-      const v = document.querySelector('.tk-footage video'), out = { paused: v.paused, t: v.currentTime };
+      // playing, not a fixed wait: under a loaded machine the video takes a moment to start moving
+      const v = document.querySelector('.tk-footage video');
+      for (let i = 0; i < 50 && v.currentTime <= 0.25; i++) await new Promise((r) => setTimeout(r, 100));
+      const out = { paused: v.paused, t: v.currentTime };
       s.live(false); return { ...out, after: v.paused };
     });
     assert.equal(played.paused, false); assert.ok(played.t > 0.25, `it played (${played.t})`); assert.equal(played.after, true);

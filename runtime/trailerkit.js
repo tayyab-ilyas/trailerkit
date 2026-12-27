@@ -2277,6 +2277,6 @@
     return btoa(s);
   }
 
-  global.Trailerkit = { create, defineStyle, defineBand, bands: () => Object.keys(BANDS), rng, ease: easeFn, spring, MOODS, GENRES, STYLES: Object.keys(STYLES), version: '0.13.0' };
+  global.Trailerkit = { create, defineStyle, defineBand, bands: () => Object.keys(BANDS), rng, ease: easeFn, spring, MOODS, GENRES, STYLES: Object.keys(STYLES), version: '0.14.0' };
   global.Trailerkit.captionChunks = captionChunks;
 })(window);
