@@ -172,11 +172,12 @@ API (JSON; errors are `{ error }` with a 4xx/5xx status):
 - `GET /api/project` →
   `{ version, page, dir, title, storyboard|null, edit, revision, native: { duration }|null,
      styles: [{ name, source: "builtin"|"<pack>", genre }],
-     scores: [{ name, source: "builtin"|"<pack>", genre, bpm, key }],
+     scores: [{ name, source: "builtin"|"<pack>", genre, bpm, key }],   // built-ins: key null (the page's own key stays)
      locked: [{ name, kind: "style"|"score", pack, buy }],   // Pro items not installed: buy links
      formats: ["16:9","9:16","1:1"], renders: [...], pageHash }`
-  `pageHash` is a fingerprint of the page: its HTML, its folder's files (size and time; not `out/`,
-  `voice-cache/`, `edit.json`, `.trailerkit/`), the files it loads from outside the folder (relative
+  `pageHash` is a fingerprint of the page: its HTML, its folder's files the page could load (html,
+  css, js, json, images, fonts, audio, video, svg; size and time; not `out/`, `voice-cache/`,
+  `node_modules/`, dotfiles, folders holding a Chrome profile, `edit.json`, `.trailerkit/`), the files it loads from outside the folder (relative
   script and stylesheet URLs, `/runtime/`) and the package's runtime.
   `native.duration` comes from the page (the UI reports it once loaded with
   `POST /api/native { duration, scenes }` so the server can validate clips).
@@ -184,14 +185,18 @@ API (JSON; errors are `{ error }` with a 4xx/5xx status):
   `{ edit, revision }`; `409 { error, edit, revision }` when `revision` is stale.
 - `POST /api/undo`, `POST /api/redo` → `{ edit, revision, canUndo, canRedo }`. History keeps the
   last 200 edits on disk.
-- `GET /api/events` (Server-Sent Events): `page` `{ files, pageHash }` (a file in the page folder changed;
-  debounced 150 ms; edit.json and .trailerkit excluded), `edit` `{ revision }` (changed by someone
-  else), `render` `{ id, state: queued|running|done|failed, frame, frames, progress, file, error }`,
+- `GET /api/events` (Server-Sent Events): `page` `{ files, pageHash }` (a file the page could load changed,
+  the same set `pageHash` covers; 200 ms after the last write, at most one a second, none when the
+  hash is unchanged), `edit` `{ revision }` (changed by someone else; `{ error, revision }` when
+  edit.json on disk doesn't parse or validate, the last good edit stays in force; `{ fixed: true,
+  revision }` once it is valid again), `render` `{ id, state: queued|running|done|failed, frame, frames, progress, file, error }`,
   `thumbs` `{ t, url }`, `request` `{ id, state, note }`.
 - `POST /api/render { format, beat?, motionBlur? }` → `{ id }`. One render at a time (queue the
   rest). Spawns `node bin/trailerkit.mjs render <page> --out <page dir>/out/studio-<stamp>.mp4
   [--size …]` with `TRAILERKIT_PROGRESS=1`. `GET /api/renders` → `[{ id, state, file, url,
-  format, at, duration }]`. `DELETE /api/render/<id>` cancels a queued or running one.
+  format, at, duration }]`. `DELETE /api/render/<id>` cancels a queued or running one and
+  replies with its final state `{ state: "failed", cancelled: true }`; the partial MP4 is deleted. A
+  render in a final state never goes back to a live one.
 - `GET /api/thumbs?every=0.5&w=320[&size=1080x1920]` → `{ hash, size, W, H, complete, urls: [{ t,
   url }] }` frames of the **native** timeline (the UI maps them through the clips), made in a
   headless browser in the background, announced by `thumbs` events (`{ hash, t, url }`, then
@@ -211,7 +216,8 @@ API (JSON; errors are `{ error }` with a 4xx/5xx status):
   and uploads the result.
 - `POST /api/ask { text, scene?, at?, selection? }` → `{ id, runner? }`: a request for the coding agent,
   stored in `requests.json` as `{ id, text, scene, at, selection, state: pending, created }`.
-  `GET /api/requests` → the list.
+  `GET /api/requests` → the list. `DELETE /api/requests/<id>` dismisses one (409 while its agent is
+  running).
 
 Agent runner (`lib/agentrun.mjs`): the studio can run the user's own coding-agent CLI on a request,
 with that CLI's own sign-in. trailerkit never asks for, reads, stores or passes an API key, and never

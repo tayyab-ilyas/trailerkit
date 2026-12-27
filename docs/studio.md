@@ -48,12 +48,25 @@ score and the mutes. The runtime applies that file when the page loads, and `ren
 `beats` apply it too (`--no-edit` ignores it), so the preview and the MP4 match frame for frame.
 Delete `edit.json` and you have the page as it was.
 
-When you're happy with an edit, **Bake into page** asks your agent to rewrite the page so it plays
+When you're happy with an edit, **Bake into page** shows what will be baked, then asks your agent to rewrite the page so it plays
 the edit by itself, and then empties `edit.json`. Bake before `export --hyperframes`, which refuses
 an unbaked edit.
 
 The format is in [studio/CONTRACT.md](../studio/CONTRACT.md); what a page sees is in
 [page-contract.md](page-contract.md#the-studios-edit).
+
+## Problems the studio tells you about
+
+- **edit.json has an error** (you or a tool wrote a broken file): a banner says what's wrong, and the
+  studio keeps your last good edit. Fix the file, or press Undo or Overwrite.
+- **The page has an error** (a file the page loads broke): a banner names the file and line, with
+  Copy and "Ask the agent to fix it". It clears on the next good load.
+- **Offline**: an edit made while the studio server is down stays on screen as "not saved" and is
+  saved when it comes back.
+
+Only files the page could load (HTML, CSS, scripts, JSON, images, fonts, audio, video) reload the
+preview; logs, notes, `out/` and the like don't. The format, playhead, zoom and loop are kept per
+page in the browser.
 
 ## Requests for your agent
 
