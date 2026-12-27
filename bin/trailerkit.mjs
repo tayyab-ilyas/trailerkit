@@ -231,7 +231,7 @@ async function runExport(video, spec) {
   const n = (k) => { if (values[k] == null) return undefined; const x = Number(values[k]); if (!(x > 0)) throw new Error(`--${k} must be a positive number`); return x; };
   const at = values.at != null ? Number(values.at) : undefined;
   if (at != null && !(at >= 0)) throw new Error('--at is a time in seconds');
-  const files = await exportVideo(video, presets, { outDir: cmd === 'export' ? values['out-dir'] : undefined, at, seconds: n('seconds'), maxMB: n('max-mb'),
+  const files = await exportVideo(video, presets, { outDir: cmd === 'export' && process.argv.some((x) => x === '--out-dir' || x.startsWith('--out-dir=')) ? values['out-dir'] : undefined, at, seconds: n('seconds'), maxMB: n('max-mb'),
     onProgress: process.stdout.isTTY ? (p, k) => process.stdout.write(`\r${p} ${Math.round(k * 100)}%   `) : null });
   if (process.stdout.isTTY) process.stdout.write('\r' + ' '.repeat(30) + '\r');
   for (const f of files) console.log(describeExport(f));
