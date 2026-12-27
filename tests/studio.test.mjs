@@ -458,6 +458,16 @@ test('ask: requests for the agent, answered through the MCP tools', async () => 
   assert.equal(readRequests(proj).at(-1).text, 'from a helper');
 });
 
+test('proposals: none at first, the routes, and native.json keeps the page\'s texts', async () => {
+  assert.deepEqual((await api('/api/proposals')).json, []);
+  assert.equal((await api('/api/proposals/p1')).status, 404);
+  assert.equal((await api('/api/proposals', 'PUT', {})).status, 405);
+  const nat = await api('/api/native', 'POST', { duration: 32, scenes: [], texts: [{ key: '#t', text: 'Edited', original: 'Own', scene: null }] });
+  assert.deepEqual(nat.json.native.texts, [{ key: '#t', text: 'Own', scene: null }]);
+  const e = (await api('/api/edit')).json;
+  assert.ok('undoLabel' in e && 'redoLabel' in e, 'the history names its steps');
+});
+
 test('renders: a queue that runs one at a time, with progress, files and cancel', async () => {
   const a = await api('/api/render', 'POST', { format: '16:9' });
   const b = await api('/api/render', 'POST', { format: '9:16', beat: 'quiet' });

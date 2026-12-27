@@ -75,6 +75,11 @@ const fileLen = (ctx, path) => { const d = ctx.media?.[path]; return Number.isFi
 /** The clip an insert { media, in?, out?, speed?, fit? } adds: the whole file when in and out are left out. */
 function mediaInsert(op, ctx) {
   const path = mediaPath(op.media), len = fileLen(ctx, path);
+  // a ctx that lists the page's files (the studio's, the MCP tools') knows a file that isn't there
+  if (ctx.media && typeof ctx.media === 'object' && !(path in ctx.media)) {
+    const have = Object.keys(ctx.media);
+    throw new Error(`${path} is not in the page's media/ folder (${have.length ? `it has ${have.join(', ')}` : 'it has no footage'}; import the file in the studio first)`);
+  }
   const a = op.in == null ? 0 : num(op.in, 'in');
   if (op.out == null && len == null) throw new Error(`insert needs "out" (seconds of ${path}): its length is not known (import it in the studio, or give in and out)`);
   const b = op.out == null ? len : num(op.out, 'out');

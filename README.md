@@ -101,6 +101,8 @@ npx @txyyxb/trailerkit studio          # trailerkit/video.html
 
 Edits go to `edit.json` next to the page, which the preview and `render` both apply, so the page itself is never rewritten. See [docs/studio.md](docs/studio.md).
 
+Your coding agent works on the same timeline: over MCP it reads it (`studio_state`), proposes changes made of the editor's own operations, with two or three variants for an open-ended ask (`studio_edit`), and looks at the frames it made (`studio_look`). You accept or reject each proposal in the studio, all of it or some of its steps, and undo it like any other edit. See [Your agent on the timeline](docs/studio.md#your-agent-on-the-timeline).
+
 The studio can also run your coding agent on each request itself (Claude Code, and experimentally Codex, Gemini CLI, opencode and Cursor Agent), with the sign-in that agent already has: no API key. Pick it under **Run with** in the ask box, or start with `--agent claude`. See [Let the studio run your agent](docs/studio.md#let-the-studio-run-your-agent).
 
 ### Open it in HyperFrames

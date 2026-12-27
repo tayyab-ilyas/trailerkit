@@ -132,7 +132,8 @@ test('ops: insert footage (the whole file by default), trim, speed, move, labels
   assert.match(applyOps(r2.edit, [{ op: 'mute', track: 'media' }], ctx).summaries[0], /Muted the footage's sound/);
   // errors
   assert.throws(() => applyOps(null, [{ op: 'insert', media: 'media/demo.mp4', out: 12 }], ctx), /past the end of media\/demo\.mp4/);
-  assert.throws(() => applyOps(null, [{ op: 'insert', media: 'media/other.mp4' }], ctx), /needs "out".*its length is not known/);
+  assert.throws(() => applyOps(null, [{ op: 'insert', media: 'media/other.mp4' }], ctx), /not in the page's media\/ folder \(it has media\/demo\.mp4, media\/b\.webm/);
+  assert.throws(() => applyOps(null, [{ op: 'insert', media: 'media/other.mp4' }], { ...ctx, media: undefined }), /needs "out".*its length is not known/);
   assert.throws(() => applyOps(null, [{ op: 'insert', media: '../x.mp4', in: 0, out: 1 }], ctx), /inside the page's folder/);
 });
 
@@ -176,4 +177,38 @@ test('imported names are made safe', () => {
   assert.equal(safeMediaName('C:\\Users\\x\\screen recording.webm'), 'screen-recording.webm');
   assert.equal(safeMediaName('...mov'), 'footage.mov');
   assert.throws(() => safeMediaName('notes.txt'), /not a video/);
+});
+
+test('proposals: an agent\'s footage ops survive buildProposal, accept and rebase; the changes name the file', async () => {
+  const { buildProposal, acceptedEdit, ctxFor, editHash } = await import('../lib/proposals.mjs');
+  const { mkdtempSync, mkdirSync, writeFileSync, rmSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const NAT = { duration: 12, scenes: [{ id: 'hook', at: 0, end: 4 }, { id: 'demo', at: 4, end: 8 }, { id: 'end', at: 8, end: 12 }], texts: [] };
+  const ctx = { native: 12, scenes: NAT.scenes, texts: [], media: { 'media/demo.mp4': 10 } };
+  const empty = N.emptyEdit(), base = { edit: empty, revision: 0, hash: editHash(empty) };
+  const p = buildProposal({ base, ctx, title: 'Show the real app', ops: [{ op: 'insert', media: 'media/demo.mp4', in: 2, out: 6, position: 3 }, { op: 'speed', clip: 'demo.mp4', speed: 2 }] });
+  assert.deepEqual(p.edit.clips[2], { media: 'media/demo.mp4', scene: null, in: 2, out: 6, speed: 2, fit: 'contain' });
+  assert.ok(p.changes.some((c) => /demo\.mp4/.test(c.summary)), JSON.stringify(p.changes));
+  assert.ok(!p.changes.some((c) => /undefined|null/.test(c.summary)), JSON.stringify(p.changes));
+  // as made
+  const prop = { ...p, id: 'p1', state: 'open', base: 0 };
+  assert.deepEqual(acceptedEdit(prop, { edit: empty, revision: 0, ctx }).edit.clips[2].media, 'media/demo.mp4');
+  // rebased on a timeline that moved on (the end trimmed): the footage op applies again
+  const moved = N.validateEdit({ clips: [{ scene: 'hook', in: 0, out: 4 }, { scene: 'demo', in: 4, out: 8 }, { scene: 'end', in: 8, out: 10 }] }, { native: 12 });
+  const r = acceptedEdit(prop, { edit: moved, revision: 3, ctx });
+  assert.equal(r.rebased, true);
+  assert.deepEqual(r.edit.clips.map((c) => c.media ?? c.scene), ['hook', 'demo', 'media/demo.mp4', 'end']);
+  // a whole insert with no in/out takes the file's length; a file that isn't there, or past its end, is a 400
+  assert.equal(buildProposal({ base, ctx, title: 'All of it', ops: [{ op: 'insert', media: 'media/demo.mp4' }] }).edit.clips.at(-1).out, 10);
+  assert.throws(() => buildProposal({ base, ctx, title: 'Nope', ops: [{ op: 'insert', media: 'media/other.mp4', out: 2 }] }), (e) => e.status === 400 && /not in the page's media\/ folder.*media\/demo\.mp4/.test(e.message));
+  assert.throws(() => buildProposal({ base, ctx, title: 'Long', edit: { clips: [{ media: 'media/demo.mp4', in: 0, out: 12 }] } }), (e) => e.status === 400 && /past the end/.test(e.message));
+  // ctxFor reads the page folder's media/ (an unreadable file is left out)
+  const dir = mkdtempSync(join(tmpdir(), 'trailerkit-footctx-'));
+  try {
+    mkdirSync(join(dir, 'media'));
+    writeFileSync(join(dir, 'media', 'junk.mp4'), 'not a video');
+    const c = ctxFor(dir, NAT);
+    assert.equal(c.native, 12); assert.deepEqual(c.media, {});
+  } finally { rmSync(dir, { recursive: true, force: true }); }
 });
