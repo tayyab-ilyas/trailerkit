@@ -2,6 +2,13 @@
 
 `{{CLI}} studio` opens a local editor next to the video: the page in a player, and a timeline the user trims, reorders and speeds up, with the texts, the style and the score to change. Those changes don't touch the page. They go to `trailerkit/edit.json`, a layer over it that the studio's preview and `render` both apply. What the timeline can't do ("make this scene punchier", "show the dark mode here", "bake my edit into the page"), the user sends to you as a **request**. This file is how you work them.
 
+**When the studio started you.** The user can let the studio run their coding agent on each
+request. Then your prompt starts with "A request from trailerkit studio" and holds that one request
+(its id, words, scene, time and selection): work just that one with the steps below, but skip
+`studio_resolve`. The studio marks it working and, when you exit, done with your last paragraph as
+the note (or failed). Finish with one short paragraph saying what you changed and where. Your shell
+is limited to `{{CLI}}` commands in that run.
+
 ## Read the requests
 
 Through the MCP server: `studio_requests` with `dir` set to the project. From the shell:

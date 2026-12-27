@@ -69,10 +69,47 @@ The skill's `studio.md` tells it how to work them: find the scene, change it wit
 workflow, check it with `snap --beat`, and answer. The studio reloads when the page changes.
 In Claude Code, keep a session open in the project and say "work my studio requests".
 
+## Let the studio run your agent
+
+The studio can start your coding agent itself, so a request is worked the moment you send it. It
+runs the agent's own CLI in your project with the sign-in that CLI already has: Claude Code signed
+in with your Claude plan, Codex with ChatGPT, and so on. trailerkit never asks for, reads, stores or
+passes an API key, and doesn't look at credential files.
+
+Pick the agent in the ask box (**Run with**). The list shows what is installed and signed in. The
+first time you turn one on, the studio says what it will do and asks you to confirm; nothing runs
+until you do. Or start the studio with it:
+
+```sh
+npx @txyyxb/trailerkit studio --agent claude      # manual (the default) turns it off again
+```
+
+Each request then shows what the agent is doing (reading, editing, running `snap`), how long it has
+been at it, a **Stop** button, and its answer when it's done. A failed run shows the end of its
+error and **Retry**. One request runs at a time; the rest wait their turn. A run stops after 20
+minutes, and when you close the studio.
+
+| Agent | What the studio runs | Status |
+|---|---|---|
+| Claude Code | `claude -p --output-format stream-json --verbose --permission-mode acceptEdits --permission-prompts none --allowedTools …` with the request on stdin and the skill's `studio.md` as `--append-system-prompt-file` | tested |
+| Codex | `codex exec --json --sandbox workspace-write --skip-git-repo-check -C <project> -` | experimental |
+| Gemini CLI | `gemini --output-format stream-json --approval-mode auto_edit -p …` (edits only: it can't run `snap` itself) | experimental |
+| opencode | `opencode run --format json …` with a per-run permission config: edits yes, the shell only for trailerkit | experimental |
+| Cursor Agent | `cursor-agent -p --output-format stream-json --force …` (its CLI has no edits-only mode, so it can also run commands) | experimental |
+
+For Claude Code the run may read and edit files inside the project and run trailerkit
+(`npx @txyyxb/trailerkit …`, or the `trailerkit` MCP server's tools); anything else would need a
+permission prompt, and in this mode every prompt is answered no. It never uses `--bare` (which
+ignores your sign-in) or skips permissions. The run works in the project folder (the one holding
+`trailerkit/`), and its full output is kept in `.trailerkit/studio/runs/<id>.log`.
+
+If you'd rather work requests in your own session, leave it on **Manual**: they wait in
+`requests.json` for your agent, as below.
+
 ## Files
 
 | Path (next to the page) | What it is |
 |---|---|
 | `edit.json` | The edit. Commit it with the page if you want to keep it. |
-| `.trailerkit/studio/` | History, thumbnails, cached music and effects, and requests. Ignored by git (it writes its own `.gitignore`). |
+| `.trailerkit/studio/` | History, thumbnails, cached music and effects, requests, `settings.json` (the agent to run) and `runs/` (each run's log). Ignored by git (it writes its own `.gitignore`). |
 | `out/studio-*.mp4` | Renders started from the studio. |

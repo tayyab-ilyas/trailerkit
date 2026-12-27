@@ -209,9 +209,38 @@ API (JSON; errors are `{ error }` with a 4xx/5xx status):
   the music, the score — the score the server injected, and the page's timing: its duration and
   `tracks().score` or `tracks().sfx`), tries the cache, else calls `stems.music()`/`stems.sfx()`
   and uploads the result.
-- `POST /api/ask { text, scene?, at?, selection? }` → `{ id }`: a request for the coding agent,
+- `POST /api/ask { text, scene?, at?, selection? }` → `{ id, runner? }`: a request for the coding agent,
   stored in `requests.json` as `{ id, text, scene, at, selection, state: pending, created }`.
   `GET /api/requests` → the list.
+
+Agent runner (`lib/agentrun.mjs`): the studio can run the user's own coding-agent CLI on a request,
+with that CLI's own sign-in. trailerkit never asks for, reads, stores or passes an API key, and never
+reads credential files.
+- `GET /api/agents` → `{ providers: [{ id, name, installed, signedIn: true|false|null, version,
+  experimental, signInHint, installHint, warning }], settings, root, running, queued }`. Detection
+  (`<cli> --version`, and `claude auth status --json`'s `loggedIn`, `codex login status`,
+  `cursor-agent status`) is cached for 60 s; `?refresh=1` runs it again. Providers: `claude`
+  (tested), `codex`, `gemini`, `opencode`, `cursor-agent` (experimental).
+- `GET /api/settings`, `PUT /api/settings { agent: "manual"|<id>, autoRun, timeoutMin }` →
+  the settings, stored in `settings.json`: `{ agent, autoRun, timeoutMin, consented: [ids] }`.
+  Default `{ agent: "manual", autoRun: false, timeoutMin: 20 }`: nothing runs until the user turns
+  an agent on (the UI asks first; turning it on adds it to `consented`). `trailerkit studio --agent
+  <id>` does the same from the command line.
+- With an agent on, `POST /api/ask` starts it (the answer has the request's `runner`).
+  `POST /api/requests/<id>/run { agent? }` runs or re-runs one (403 if that agent was never turned
+  on); `POST /api/requests/<id>/cancel` stops a running one (the process tree: `taskkill /T /F` on
+  Windows) or takes a queued one out of the queue. One run at a time; the rest wait.
+- A request gets `runner: { agent, name, pid, queued, started, finished, exit, session, cancelled,
+  timedOut, log: [last 200 { kind: "text"|"tool"|"status", text, t }] }`. Its state goes pending
+  (queued) → working → done (the CLI exited 0 with a result; its last paragraph becomes `note`) or
+  failed (`note` is the error, or the end of its stderr; Stop and the time limit end here too).
+  The `request` event carries `{ id, state, note, kind, runner (no log), event? }`, one per
+  progress line. The full output goes to `runs/<id>.log`; the guide the agent gets (the skill's
+  studio.md and revise.md) to `runs/system.md`. A run stops at `timeoutMin` and when the server
+  closes; a request left working by a studio that stopped is marked failed on the next start.
+- The agent runs in the project (the folder holding `trailerkit/`, else the page's folder), with the
+  request, its scene, `at`/`pageAt`, selection and page path in the prompt, told not to call
+  `studio_resolve` (the runner answers for it) and to end with a one-paragraph summary.
 
 MCP (`lib/mcp.mjs`): `studio_requests { dir }` → pending requests, oldest first;
 `studio_resolve { dir, id, state: "done"|"failed", note }` → updates it (the studio sees a

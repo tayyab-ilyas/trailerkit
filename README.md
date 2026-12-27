@@ -101,6 +101,8 @@ npx @txyyxb/trailerkit studio          # trailerkit/video.html
 
 Edits go to `edit.json` next to the page, which the preview and `render` both apply, so the page itself is never rewritten. See [docs/studio.md](docs/studio.md).
 
+The studio can also run your coding agent on each request itself (Claude Code, and experimentally Codex, Gemini CLI, opencode and Cursor Agent), with the sign-in that agent already has: no API key. Pick it under **Run with** in the ask box, or start with `--agent claude`. See [Let the studio run your agent](docs/studio.md#let-the-studio-run-your-agent).
+
 ### Open it in HyperFrames
 
 A trailerkit page is also a [HyperFrames](https://github.com/heygen-com/hyperframes) composition. `export` writes it as a HyperFrames project, with the runtime, the page's files and the soundtrack mixed to WAV:
