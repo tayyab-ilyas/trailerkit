@@ -350,13 +350,14 @@ export class Timeline {
     // ---------- camera
     const cl = this.lane('camera'), cy = cl.y + cl.h / 2, bh = Math.min(18, cl.h - 10);
     ctx.textBaseline = 'middle';
+    let camEnd = -99; // where the last label ended: two moves at once never print over each other
     for (const m of v.camera) {
       if (!vis(m.at, m.at + m.dur)) continue;
       const x0 = this.X(m.at), x1 = this.X(m.at + m.dur), hov = this.hover?.kind === 'camera' && this.hover.item === m;
       if (x1 - x0 < 3) { ctx.fillStyle = rgba(CAMC, hov ? 1 : 0.7); diamond(ctx, x0, cy, hov ? 4.5 : 3.2); continue; }
       ctx.fillStyle = rgba(CAMC, hov ? 0.24 : 0.14); ctx.strokeStyle = rgba(CAMC, hov ? 0.7 : 0.38); ctx.lineWidth = 1;
       ctx.beginPath(); ctx.roundRect(x0 + 0.5, cy - bh / 2 + 0.5, Math.max(2, x1 - x0 - 1), bh - 1, 4); ctx.fill(); ctx.stroke();
-      if (x1 - x0 > 50) { ctx.font = `500 10px ${SANS}`; ctx.fillStyle = '#c3cad6'; this.text(ctx, camLabel(m), x0 + 7, cy + 0.5, x1 - x0 - 12); }
+      if (x1 - x0 > 50 && x0 + 7 > camEnd) { ctx.font = `500 10px ${SANS}`; ctx.fillStyle = '#c3cad6'; this.text(ctx, camLabel(m), x0 + 7, cy + 0.5, x1 - x0 - 12); camEnd = x0 + 7 + Math.min(ctx.measureText(camLabel(m)).width, x1 - x0 - 12) + 4; }
     }
     if (!v.camera.length) this.emptyLane(ctx, cl, 'No camera moves');
     // ---------- text: the storyboard's captions per clip; the spoken captions as a strip

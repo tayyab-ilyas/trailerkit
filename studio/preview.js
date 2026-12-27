@@ -11,6 +11,7 @@ export class Preview {
   constructor(well, frame) {
     this.well = well; this.frame = frame; this.cur = null; this.loading = null; this.n = 0;
     this.W = 1920; this.H = 1080; this.k = 1; this.pending = null; this.lastSeek = -1;
+    this.readyMs = 30000; // a page that is not ready by then fails with a readable error, so no reload waits forever
     new ResizeObserver(() => this.fit()).observe(well);
   }
 
@@ -38,6 +39,9 @@ export class Preview {
    */
   load(page) {
     const req = { page }; this.pending = req;
+    // a load still waiting for its page is superseded at once (its frame goes, its promise rejects
+    // quietly), so a newer edit never waits behind one that may take long or never be ready
+    if (this.loading) this.abort?.();
     if (this.loading) return this.loading.then(() => null, () => null).then(() => (this.pending === req ? this.load(page) : null));
     const [dw, dh] = DEFAULT[state.format];
     const f = document.createElement('iframe');
@@ -58,6 +62,7 @@ export class Preview {
         w.addEventListener('unhandledrejection', (e) => errors.push({ message: String(e.reason?.message || e.reason), stack: e.reason?.stack }));
       }, 4);
       const fail = (msg) => { if (done) return; done = true; clearInterval(hook); clearInterval(poll); f.remove(); reject(Object.assign(new Error(msg.message || msg), { detail: msg })); };
+      this.abort = () => fail({ message: 'superseded by a newer load', superseded: true });
       let readyAt = 0;
       const poll = setInterval(() => {
         let w; try { w = f.contentWindow; } catch { return; }
@@ -71,9 +76,9 @@ export class Preview {
           if (tk.studio || performance.now() - readyAt > 1500) {
             if (done) return; done = true; clearInterval(hook); clearInterval(poll);
             const studio = tk.studio || basicStudio(tk);
-            this.swapIn(f, w, tk, studio).then(resolve, (e) => reject(e));
+            this.swapIn(f, w, tk, studio).then(resolve, (e) => { f.remove(); reject(e); });
           }
-        } else if (performance.now() - t0 > 60000) fail({ message: 'The page did not become ready in 60 s (window.trailerkit.ready stayed false).', hint: 'Fonts or a video that never load can hold it up.' });
+        } else if (performance.now() - t0 > this.readyMs) fail({ message: `The page did not become ready in ${Math.round(this.readyMs / 1000)} s (window.trailerkit.ready stayed false).`, hint: 'Fonts or a video that never load can hold it up.' });
         else if (performance.now() - t0 > 4000 && f.contentDocument?.readyState === 'complete' && !w?.Trailerkit && !w?.trailerkit) {
           const missing = all.find((e) => /^could not load/.test(e.message));
           fail(missing ? { message: missing.message, hint: 'A script the page needs did not load, so the page never set up window.trailerkit.' } : { message: 'The page loaded but never created window.trailerkit.', hint: 'Is runtime/trailerkit.js loaded, and does the page call Trailerkit.create()?' });
@@ -81,7 +86,7 @@ export class Preview {
       }, 30);
       f.src = this.url(page);
       this.frame.append(f);
-    }).finally(() => { this.loading = null; });
+    }).finally(() => { this.loading = null; this.abort = null; });
     return this.loading;
   }
 
@@ -90,7 +95,8 @@ export class Preview {
     this.setSize(tracks.W || tk.W, tracks.H || tk.H);
     Object.assign(f.style, { width: this.W + 'px', height: this.H + 'px', transform: `scale(${this.k})` });
     f.width = String(this.W); f.height = String(this.H);
-    try { await tk.seek(Math.min(state.time, tracks.duration)); } catch {}
+    // a seek that never settles (a page waiting on something) must not hold the swap: 3 s at most
+    try { await Promise.race([tk.seek(Math.min(state.time, tracks.duration)), new Promise((r) => setTimeout(r, 3000))]); } catch {}
     await painted();
     const old = this.cur;
     f.classList.remove('next'); f.classList.add('live');
