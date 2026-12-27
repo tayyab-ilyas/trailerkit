@@ -4,17 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Make a launch video with Claude Code, Cursor or any MCP client | trailerkit</title>
-<meta name="description" content="Set up trailerkit as a Claude Code skill or an MCP server in Claude Desktop, Cursor or VS Code, then ask your agent for a launch video of your project in plain words.">
+<meta name="description" content="Set up trailerkit as a Claude Code skill or an MCP server in Claude Desktop, Cursor or VS Code, ask your agent for a launch video, then edit it together on a timeline.">
 <link rel="canonical" href="https://trailerkit.xyz/guides/claude-code-video/">
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="trailerkit">
 <meta property="og:title" content="Make a launch video with Claude Code, Cursor or any MCP client | trailerkit">
-<meta property="og:description" content="Set up trailerkit as a Claude Code skill or an MCP server in Claude Desktop, Cursor or VS Code, then ask your agent for a launch video of your project in plain words.">
+<meta property="og:description" content="Set up trailerkit as a Claude Code skill or an MCP server in Claude Desktop, Cursor or VS Code, ask your agent for a launch video, then edit it together on a timeline.">
 <meta property="og:url" content="https://trailerkit.xyz/guides/claude-code-video/">
 <meta property="og:image" content="https://trailerkit.xyz/share.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Make a launch video with Claude Code, Cursor or any MCP client | trailerkit">
-<meta name="twitter:description" content="Set up trailerkit as a Claude Code skill or an MCP server in Claude Desktop, Cursor or VS Code, then ask your agent for a launch video of your project in plain words.">
+<meta name="twitter:description" content="Set up trailerkit as a Claude Code skill or an MCP server in Claude Desktop, Cursor or VS Code, ask your agent for a launch video, then edit it together on a timeline.">
 <meta name="twitter:image" content="https://trailerkit.xyz/share.jpg">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <meta name="theme-color" content="#141414">
@@ -22,7 +22,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400..700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/assets/page.css">
-<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"trailerkit","item":"https://trailerkit.xyz/"},{"@type":"ListItem","position":2,"name":"Guides","item":"https://trailerkit.xyz/guides/"},{"@type":"ListItem","position":3,"name":"Claude Code and MCP","item":"https://trailerkit.xyz/guides/claude-code-video/"}]},{"@type":"TechArticle","headline":"Make a launch video with Claude Code, Cursor or any MCP client","description":"Set up the skill or the MCP server, then ask for a video in plain words.","url":"https://trailerkit.xyz/guides/claude-code-video/","image":"https://trailerkit.xyz/media/step-plan.jpg","datePublished":"2026-12-25","dateModified":"2026-12-25","author":{"@type":"Person","name":"Tayyab","url":"https://github.com/tayyab-ilyas"},"publisher":{"@type":"Organization","name":"trailerkit","url":"https://trailerkit.xyz/","logo":{"@type":"ImageObject","url":"https://trailerkit.xyz/favicon.svg"}},"mainEntityOfPage":"https://trailerkit.xyz/guides/claude-code-video/"}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"trailerkit","item":"https://trailerkit.xyz/"},{"@type":"ListItem","position":2,"name":"Guides","item":"https://trailerkit.xyz/guides/"},{"@type":"ListItem","position":3,"name":"Claude Code and MCP","item":"https://trailerkit.xyz/guides/claude-code-video/"}]},{"@type":"TechArticle","headline":"Make a launch video with Claude Code, Cursor or any MCP client","description":"Set up the skill or the MCP server, then ask for a video in plain words.","url":"https://trailerkit.xyz/guides/claude-code-video/","image":"https://trailerkit.xyz/media/step-plan.jpg","datePublished":"2026-12-25","dateModified":"2026-12-28","author":{"@type":"Person","name":"Tayyab","url":"https://github.com/tayyab-ilyas"},"publisher":{"@type":"Organization","name":"trailerkit","url":"https://trailerkit.xyz/","logo":{"@type":"ImageObject","url":"https://trailerkit.xyz/favicon.svg"}},"mainEntityOfPage":"https://trailerkit.xyz/guides/claude-code-video/"}]}</script>
 <script data-goatcounter="https://tayyab.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </head>
 <body>
@@ -72,6 +72,18 @@
       </ol>
       <h2>Ask for changes in plain words</h2>
       <p>Each beat is its own block in the page, so you can say &ldquo;make the pricing scene punchier&rdquo; and only that scene is rewritten. The agent previews just that beat (<code>snap --beat pricing</code>) before rendering the whole video again.</p>
+      <h2>Edit it with Claude Code on a timeline</h2>
+      <p>Run <code>npx @txyyxb/trailerkit studio</code> and the video opens in trailerkit studio, a timeline editor on your machine. Type a request in its Ask box, such as &ldquo;the first ten seconds feel slow, give me three versions&rdquo;, and the Claude Code you're signed in to does the work, with no API key.</p>
+      <div class="film">
+        <video controls playsinline preload="none" poster="/media/agent-review.jpg" style="aspect-ratio: 5 / 3" aria-label="Claude Code's three versions of a launch video reviewed in trailerkit studio, and one accepted"><source src="/media/agent-review.mp4" type="video/mp4"></video>
+      </div>
+      <ol>
+        <li><strong>It reads the timeline</strong>: the clips, beats, captions and music, through trailerkit's studio tools.</li>
+        <li><strong>It proposes</strong> two or three versions as suggestions, each with its steps, its new length and a reason.</li>
+        <li><strong>It checks its own cut</strong> on a contact sheet (<code>studio_look</code>) and replaces a draft it doesn't like.</li>
+        <li><strong>You review</strong> each version on the timeline, flip Before and After with <kbd>B</kbd>, and accept all of it or only the steps you tick.</li>
+      </ol>
+      <p>Nothing changes until you accept, and an accepted suggestion is one undo step. Cursor, VS Code and other MCP clients can propose edits the same way through <code>studio_edit</code>. The <a href="https://github.com/tayyab-ilyas/trailerkit/blob/main/docs/studio.md">studio guide</a> has the details.</p>
       <h2>What it costs</h2>
       <p>trailerkit is free and MIT licensed, and calls no AI model or paid service itself; it runs on your machine. The model is whichever agent you already use. A voiceover is optional and uses your own ElevenLabs key or a free local voice. <a href="/packs/">Premium packs</a> add more styles and scores for a one-time price.</p>
       <h2>Requirements</h2>

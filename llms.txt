@@ -1,0 +1,25 @@
+# trailerkit
+
+> trailerkit is an open-source (MIT) agent skill, MCP server, CLI and local timeline editor for launch videos. Your coding agent turns a code repository into an MP4 with its own score, then edits it with you in trailerkit studio: it proposes versions on the timeline, and you review them Before and After and accept only what you want. Current version: 0.14.0. Install: `npx @txyyxb/trailerkit init`.
+
+## What it does
+
+- Reads a repo and writes a storyboard you approve, rebuilds the product's screens as one HTML page with its real styles, and renders it frame by frame in headless Chrome to MP4 (16:9, 9:16 or 1:1).
+- Five styles (classic, keynote, pitch, hype, studio), a generated score cut on the beat, or a cut to your own song; optional voiceover (ElevenLabs or a free local voice) and captions.
+- trailerkit studio (`npx @txyyxb/trailerkit studio`): a timeline editor on 127.0.0.1. Trim, reorder, retime, rewrite captions, swap style or score, add your own footage. Edits live in edit.json; the page is never rewritten.
+- Agentic editing (0.14): ask in plain words; the signed-in Claude Code (no API key) or any MCP client proposes two or three versions through the `studio_edit`, `studio_look` and `studio_proposals` tools. Nothing changes until you accept; partial accept keeps only the steps you tick.
+- trailerkit calls no model itself and needs no API key.
+
+## Links
+
+- [Website](https://trailerkit.xyz/)
+- [GitHub](https://github.com/tayyab-ilyas/trailerkit)
+- [npm: @txyyxb/trailerkit](https://www.npmjs.com/package/@txyyxb/trailerkit)
+- [Studio guide](https://github.com/tayyab-ilyas/trailerkit/blob/main/docs/studio.md)
+- [MCP setup](https://github.com/tayyab-ilyas/trailerkit/blob/main/docs/mcp.md)
+- [Changelog](https://github.com/tayyab-ilyas/trailerkit/blob/main/CHANGELOG.md)
+- [Guide: Claude Code and MCP](https://trailerkit.xyz/guides/claude-code-video/)
+- [Guide: Product Hunt launch video](https://trailerkit.xyz/guides/product-hunt-launch-video/)
+- [Guide: CLI demo video](https://trailerkit.xyz/guides/cli-demo-video/)
+- [Guide: TikTok, Reels and Shorts](https://trailerkit.xyz/guides/vertical-video-tiktok-reels-shorts/)
+- [Premium packs](https://trailerkit.xyz/packs/): Styles Pro $19, Scores Pro $15, both $25, one-time.
