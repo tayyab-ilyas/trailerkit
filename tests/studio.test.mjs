@@ -259,6 +259,9 @@ test('edit: PUT with revisions, 409 when stale, validation, undo and redo kept o
 });
 
 test('the page gets the edit, its score and its pack tags in its head', async () => {
+  // the second studio above wrote edit.json; wait until this one has read its last write
+  const onDisk = JSON.parse(readFileSync(join(proj, '.trailerkit', 'studio', 'history.json'), 'utf8')).revision;
+  for (let i = 0; i < 100 && (await api('/api/edit')).json.revision < onDisk; i++) await sleep(50);
   const cur = (await api('/api/edit')).json;
   const put = await api('/api/edit', 'PUT', { edit: { ...cur.edit, style: 'lumen', score: { preset: 'glow' } }, revision: cur.revision });
   assert.equal(put.status, 200, put.text);

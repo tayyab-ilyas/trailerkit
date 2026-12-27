@@ -324,7 +324,7 @@ test('Bake asks first, listing what it bakes, and is off when there is nothing t
   const list = await page.$$eval('.modal .bake-list li', (l) => l.map((x) => x.textContent));
   assert.deepEqual(list, ['Text1 text rewritten', 'Stylepitch']);
   await page.keyboard.press('Escape');
-  await sleep(300);
+  await page.waitForFunction(() => !document.querySelector('.modal'), { timeout: 5000 }).catch(() => {});
   assert.equal(await page.$('.modal'), null, 'Cancel asks nothing');
   const rev2 = await page.evaluate(() => window.__studio.state.saved.revision);
   await page.evaluate(() => window.__studio.commit({ version: 1, clips: [], text: {}, style: null, score: null, mute: { sfx: false, music: false, voice: false } }));
