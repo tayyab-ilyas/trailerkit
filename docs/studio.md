@@ -25,6 +25,12 @@ offline once the page's own files are local.
 - **Retime.** Set a clip's speed (0.25×–4×) in the inspector or Alt-drag its edge. Sound effects
   stay sharp, the score is re-planned for the new length, and the voice is retimed without changing
   its pitch.
+- **Real footage.** Import footage (the timeline's toolbar, or drop a video on the timeline) puts a
+  screen recording or product video in at the playhead, whole: it is copied to `media/` next to
+  the page. Trim, move, split and retime it like a scene (its in and out are seconds of the file);
+  the inspector sets Fit or Fill and its sound. The page holds still under it, the music plays on
+  and ducks a little under the footage's sound, and the render mixes that sound in. MP4 (H.264) and
+  WebM play everywhere; a .mov plays when it is H.264.
 - **Change the words.** The inspector lists the texts in the selected scene; edit them in place.
 - **Style and score.** Pick another style or score from the top bar. Pro styles and scores you
   haven't installed are listed with a link to get them ([packs](packs.md)).
@@ -78,9 +84,48 @@ npx @txyyxb/trailerkit studio requests
 npx @txyyxb/trailerkit studio resolve r1 done "Tightened the pricing scene to 3 s"
 ```
 
-The skill's `studio.md` tells it how to work them: find the scene, change it with the one-scene
-workflow, check it with `snap --beat`, and answer. The studio reloads when the page changes.
+The skill's `studio.md` tells it how to work them: find the scene, propose what the timeline can do
+(below), change the page with the one-scene workflow only for what it can't, check it, and answer. The studio reloads when the page changes.
 In Claude Code, keep a session open in the project and say "work my studio requests".
+
+## Your agent on the timeline
+
+Your coding agent works on the same timeline you do. It reads it, changes it with the same
+operations the editor uses (trim, speed, move, split, delete, duplicate, insert, texts, style,
+score, mutes), looks at the frames it made, and **proposes**. Nothing changes until you accept.
+
+1. **It reads the timeline** with the MCP tool `studio_state`: the clips numbered in order with
+   their times and speeds, the page's scenes, the texts on screen by key, your open requests and its
+   open proposals.
+2. **It proposes** with `studio_edit`: a title ("Tighter hook"), a one-line note, and a list of
+   ops such as `{"op":"speed","clip":"hook","speed":1.4}`. For an open-ended ask ("make it
+   punchier") it offers two or three **variants**, each a different idea; you pick one, and the
+   others are set aside. A proposal made for one of your requests is listed on that request.
+3. **It looks** with `studio_look`: frames of the proposal's edit on one contact sheet, rendered
+   by the same page as the preview, so it can fix a bad cut before you see it.
+4. **You decide** in the studio: each proposal shows what it changes, in words, and the length
+   before and after. Accept it whole, take only some of its steps, or reject it. Accepting is one
+   step in the history ("Undo Tighter hook"). If you changed the timeline in the meantime, the
+   proposal's steps are applied again to what you have now; when they no longer fit (the clip it
+   speeds up is gone), the studio says so and changes nothing.
+
+The agent only edits the page's files for what the timeline can't do: new visuals, animation,
+layout. `studio_proposals` tells it what you accepted. Proposals live in
+`.trailerkit/studio/proposals.json`; the agent can write them whether the studio is running or not,
+and a running studio shows them as they land. The studio learns the page's scenes and texts the
+first time it shows the page, so open the page in the studio once before the agent proposes.
+
+From the shell (for agents without MCP, and for scripts):
+
+```sh
+npx @txyyxb/trailerkit studio state --dir trailerkit
+npx @txyyxb/trailerkit studio propose '[{"op":"speed","clip":1,"speed":1.5}]' --title "Faster open" --dir trailerkit
+npx @txyyxb/trailerkit studio proposals --dir trailerkit
+```
+
+When the studio runs your agent on a request (below), the run gets the `trailerkit` MCP server and
+a prompt that says to start with `studio_state` and to propose, with variants for open-ended asks.
+Its answer names the proposals it made.
 
 ## Let the studio run your agent
 
@@ -104,7 +149,7 @@ minutes, and when you close the studio.
 
 | Agent | What the studio runs | Status |
 |---|---|---|
-| Claude Code | `claude -p --output-format stream-json --verbose --permission-mode acceptEdits --permission-prompts none --allowedTools …` with the request on stdin and the skill's `studio.md` as `--append-system-prompt-file` | tested |
+| Claude Code | `claude -p --output-format stream-json --verbose --permission-mode acceptEdits --permission-prompts none --allowedTools … --mcp-config <this install's trailerkit mcp> --strict-mcp-config` with the request on stdin and the skill's `studio.md` as `--append-system-prompt-file` | tested |
 | Codex | `codex exec --json --sandbox workspace-write --skip-git-repo-check -C <project> -` | experimental |
 | Gemini CLI | `gemini --output-format stream-json --approval-mode auto_edit -p …` (edits only: it can't run `snap` itself) | experimental |
 | opencode | `opencode run --format json …` with a per-run permission config: edits yes, the shell only for trailerkit | experimental |
@@ -124,5 +169,6 @@ If you'd rather work requests in your own session, leave it on **Manual**: they 
 | Path (next to the page) | What it is |
 |---|---|
 | `edit.json` | The edit. Commit it with the page if you want to keep it. |
-| `.trailerkit/studio/` | History, thumbnails, cached music and effects, requests, `settings.json` (the agent to run) and `runs/` (each run's log). Ignored by git (it writes its own `.gitignore`). |
+| `media/` | Footage you imported (the videos the edit's media clips play). Commit it with `edit.json`. |
+| `.trailerkit/studio/` | History, thumbnails, cached music and effects, requests, the agent's `proposals.json`, `native.json` (the page's own timeline and texts), `settings.json` (the agent to run) and `runs/` (each run's log). Ignored by git (it writes its own `.gitignore`). |
 | `out/studio-*.mp4` | Renders started from the studio. |

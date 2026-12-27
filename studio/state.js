@@ -7,7 +7,7 @@ export const state = {
   project: null,          // GET /api/project
   edit: null,             // the edit as the UI shows it (optimistic)
   saved: { edit: null, revision: 0 },
-  canUndo: false, canRedo: false,
+  canUndo: false, canRedo: false, undoLabel: null, redoLabel: null, // the labels: the server's name for the step (a proposal's title)
   status: 'idle',         // idle | saving | saved | error
   loaded: null,           // { edit, tracks, native, W, H, studioShim } of the page in the preview
   native: null,           // { duration, scenes } the page's own timeline
@@ -21,6 +21,8 @@ export const state = {
   solo: new Set(),        // preview-only: 'sfx' | 'music' | 'voice'
   thumbs: [],             // [{ t, url }] native times
   renders: [], requests: [],
+  proposals: [],          // the agent's proposals (AGENTIC.md §3), newest last
+  review: null,           // the proposal under review (review.js): { id, side: 'after'|'before', … }
   online: true,
   overlays: { safe: false, thirds: false },
   pageError: null,

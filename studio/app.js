@@ -4,37 +4,49 @@
 // made on, and the page reloads into a hidden frame that replaces the visible one when it is ready.
 import { state, on, emit, FPS, clamp, timecode, frameOf, MOD, reducedMotion } from './state.js';
 import { api, events, OFFLINE } from './api.js';
-import { validateEdit, emptyEdit, isEmptyEdit, layout, splitAt, removeClips, duplicateClip, clipAt, warp } from './edit.js';
+import { validateEdit, emptyEdit, isEmptyEdit, layout, splitAt, removeClips, duplicateClip, clipAt, warp, mediaDurations } from './edit.js';
 import { Preview, sameVideo, SIZES, DEFAULT } from './preview.js';
-import { Mixer } from './audio.js';
+import { Mixer, peaksOf } from './audio.js';
 import { Timeline } from './timeline.js';
 import { Inspector } from './inspector.js';
 import { TopBar } from './topbar.js';
 import { mountAgent, agentEvent, askedDetail } from './agent.js';
+import * as R from './review.js';
 import { baseScenes, effectiveClips, project as projectView } from './model.js';
 import { handleKey, shortcutSheet } from './keys.js';
 import { STEM_KINDS, stemSig, stemKey, b64ToBytes } from './stems.js';
 import { icon, logo } from './icons.js';
+import { mountFootage, mediaStrip, mediaView, MEDIA_COLOR } from './footage.js';
 import { h, $, toast, announce, installTooltips, closePopover, modal, ensureUiStyle, toastsShown } from './ui.js';
 
 const S = state;
-let preview, mixer, tl, insp, top;
+let preview, mixer, tl, insp, top, footage;
 let scenes = [], view = null, scoreBuilding = false, motionBlur = 0, thumbHash = null, thumbMap = new Map(), thumbSeq = 0, thumbAspect = 16 / 9;
 let loadToken = 0, lookKey = null, wasPlaying = false, lastBlip = 0, pageSeq = 0;
+// the review (review.js): the proposal's page in the second frame, its sound, and what the page told us
+let altWant = null, altTimer = null, altLoaded = null, altUnsupported = false, mainStems = null, nativeSig = null, pageTexts = [];
+const pageOwn = {};
 
 // ---------------------------------------------------------------- derived
 const nativeD = () => S.native?.duration || S.project?.native?.duration || 0;
-const clips = () => (nativeD() > 0 ? effectiveClips(S.edit, nativeD(), scenes) : []);
-const loadedClips = () => S.loaded?.clips || [];
+/** The edit on screen: the current one, or while reviewing the side shown (the proposal's for After). */
+const shownEdit = () => (S.review ? R.shownEdit() : S.edit);
+const clips = () => (nativeD() > 0 ? effectiveClips(shownEdit(), nativeD(), scenes) : []);
+/** The page on screen: the proposal's (the review's second frame) or the main one. */
+const loadedNow = () => (S.review && preview?.showing === 'alt' && preview.alt && altLoaded ? altLoaded : S.loaded);
+const loadedClips = () => loadedNow()?.clips || [];
+/** What ops.js needs to know about the page (AGENTIC.md §1). */
+const opsCtx = () => ({ native: nativeD(), scenes: scenes.map(({ id, at, end }) => ({ id, at, end })), texts: pageTexts, media: Object.fromEntries(mediaDurations) });
 const duration = () => view?.D || nativeD() || 0;
 const sceneOf = (id) => scenes.find((s) => s.id === id);
 const roleOf = (id) => (id == null ? 'none' : sceneOf(id)?.beat?.role || (scenes.length ? 'moment' : 'none'));
-const projected = (cl) => { const v = projectView(cl, { clips: loadedClips(), tracks: S.loaded?.tracks }, nativeD()); v.native = nativeD(); v.clipsNow = cl; return v; };
+const projected = (cl) => { const v = projectView(cl, { clips: loadedClips(), tracks: loadedNow()?.tracks }, nativeD()); v.native = nativeD(); v.clipsNow = cl; return v; };
 function refreshView() {
   if (!(nativeD() > 0)) return;
   view = projected(clips());
   tl.setView(view);
-  const v = view, tr = S.loaded?.tracks;
+  emit('view');
+  const v = view, tr = loadedNow()?.tracks;
   tl.setMeta({
     scenes: `${v.lay.length} clip${v.lay.length === 1 ? '' : 's'} · ${v.D.toFixed(1)}s`,
     camera: v.camera.length ? `${v.camera.length} move${v.camera.length === 1 ? '' : 's'}` : 'none',
@@ -58,7 +70,7 @@ function refreshView() {
 function expectStems() {
   if (!mixer) return;
   const n = nativeD();
-  mixer.expect(Object.fromEntries(STEM_KINDS.map((k) => [k, stemSig(S.edit, k, S.pageHash, n)])));
+  mixer.expect(Object.fromEntries(STEM_KINDS.map((k) => [k, stemSig(shownEdit(), k, S.pageHash, n)])));
 }
 
 // ---------------------------------------------------------------- the clock
@@ -67,7 +79,16 @@ function setTime(T, { show = true } = {}) {
   if (show) showFrame();
   emit('time'); updateTransport();
 }
-function showFrame() { preview?.show(S.time, { same: sameVideo(clips(), loadedClips(), nativeD()), clips: clips(), native: nativeD() }); }
+function showFrame() {
+  const cl = clips(), n = nativeD();
+  preview?.show(S.time, { same: sameVideo(cl, loadedClips(), n), clips: cl, native: n });
+  if (S.review?.after && preview?.alt && !S.playing) {
+    // reviewing: the side not on screen is kept at the same moment, so B shows it at once
+    const onAlt = preview.showing === 'alt', other = effectiveClips(S.review.side === 'after' ? S.edit : S.review.after, n, scenes);
+    preview.showBehind(S.time, { same: sameVideo(other, onAlt ? loadedClipsMain() : altLoaded?.clips || [], n), clips: other, native: n });
+  }
+}
+const loadedClipsMain = () => S.loaded?.clips || [];
 function play(rate = 1) {
   if (!S.loaded) return;
   const D = duration(), L = S.loop;
@@ -140,7 +161,10 @@ function showEdit(e) {
   S.edit = e; refreshView(); reselect(prev); emit('edit');
 }
 
+/** Editing is paused while a proposal is reviewed: say so, once. */
+function paused() { toast('Editing is paused while you review', { kind: 'info', id: 'review-paused', detail: 'Accept or reject the suggestion, or press Esc to leave the review.', action: () => R.close(), actionLabel: 'Leave review', timeout: 3600 }); return false; }
 function commit(next, { label, select, quiet } = {}) {
+  if (S.review) return paused();
   let e;
   try { e = validateEdit(next, { native: nativeD() || undefined }); } catch (err) { toast(err.message.replace(/^edit: /, ''), { kind: 'error' }); return false; }
   S.edit = e;
@@ -199,6 +223,8 @@ function adoptState(r) {
   S.saved = { edit: validateEdit(r.edit || emptyEdit()), revision: r.revision };
   if (r.canUndo != null) S.canUndo = !!r.canUndo;
   if (r.canRedo != null) S.canRedo = !!r.canRedo;
+  if ('undoLabel' in r) S.undoLabel = r.undoLabel ?? null;
+  if ('redoLabel' in r) S.redoLabel = r.redoLabel ?? null;
   emit('edit');
 }
 function adoptRemote(d) {
@@ -207,6 +233,7 @@ function adoptRemote(d) {
   if (d.by === 'file') toast('edit.json changed on disk', { id: 'edit-disk', detail: 'The timeline shows it now.' });
 }
 async function history(dir) {
+  if (S.review) return paused();
   await saving; closePopover();
   if (dir === 'undo' ? !S.canUndo : !S.canRedo) { announce(`Nothing to ${dir}`); return; }
   try {
@@ -234,14 +261,18 @@ function duplicate() {
   const sel = [...S.sel]; if (sel.length !== 1) { announce('Select one clip to duplicate'); return; }
   commit(withClips(duplicateClip(clips(), sel[0])), { label: 'Duplicated', select: [sel[0] + 1] });
 }
+// a clip with new timing (a media clip keeps its file, and takes a new fit)
+const retimed = (x, c) => (x.media ? { media: x.media, scene: null, in: c.in, out: c.out, speed: c.speed, fit: c.fit || x.fit || 'contain' } : { scene: x.scene, in: c.in, out: c.out, speed: c.speed });
+// the frame under a trim: the page's, or for footage the file's
+const frameAt = (c, p) => { if (c?.media && footage?.showFile(c, p)) chip(`File frame ${p.toFixed(2)} s`); else { preview.showNative(p); chip(`Page frame ${p.toFixed(2)} s`); } };
 function liveClip(k, c) {
-  const cl = clips().map((x, i) => (i === k ? { scene: x.scene, in: c.in, out: c.out, speed: c.speed } : x));
+  const cl = clips().map((x, i) => (i === k ? retimed(x, c) : x));
   const prev = clips()[k];
   S.edit = withClips(cl); refreshView(); emit('edit');
-  if (Math.abs(prev.in - c.in) > 1e-9) { preview.showNative(c.in); chip(`Page frame ${c.in.toFixed(2)} s`); }
-  else if (Math.abs(prev.out - c.out) > 1e-9) { preview.showNative(Math.max(c.in, c.out - 1 / FPS)); chip(`Page frame ${c.out.toFixed(2)} s`); }
+  if (Math.abs(prev.in - c.in) > 1e-9) frameAt(prev, c.in);
+  else if (Math.abs(prev.out - c.out) > 1e-9) frameAt(prev, Math.max(c.in, c.out - 1 / FPS));
 }
-function commitClip(k, c) { chip(null); const cl = clips().map((x, i) => (i === k ? { scene: x.scene, in: c.in, out: c.out, speed: c.speed } : x)); if (!commit(withClips(cl), { label: 'Clip changed', select: [k] })) showEdit(S.saved.edit); showFrame(); }
+function commitClip(k, c) { chip(null); const cl = clips().map((x, i) => (i === k ? retimed(x, c) : x)); if (!commit(withClips(cl), { label: 'Clip changed', select: [k] })) showEdit(S.saved.edit); showFrame(); }
 function setText(key, v) { const text = { ...(S.edit.text || {}) }; if (v == null) delete text[key]; else text[key] = v; commit({ ...S.edit, text }, { label: 'Text changed' }); }
 function setMute(kind, v) { commit({ ...S.edit, mute: { ...S.edit.mute, [kind]: !!v } }, { label: `${kind === 'sfx' ? 'Effects' : kind[0].toUpperCase() + kind.slice(1)} ${v ? 'muted' : 'on'}` }); mixer.applyMix(); }
 function setSelection(sel, { quiet } = {}) { S.sel = sel; emit('selection'); if (sel.size === 1 && !quiet) { const c = view?.lay[[...sel][0]]; if (c) announce(`Selected ${c.scene || 'clip'}, ${c.len.toFixed(2)} seconds`); } }
@@ -272,12 +303,21 @@ async function loadPage(reason = 'reload') {
     // the page's fingerprint as the server served it (unless the page has changed again since)
     let ph = null; try { ph = cur.win.__trailerkitPageHash || null; } catch { /* gone */ }
     if (ph && seq === pageSeq) S.pageHash = ph;
-    S.loaded = { tracks: tr, clips: (tr.clips || []).map(({ scene, in: i, out, speed }) => ({ scene, in: i, out, speed })), studio: cur.studio, W: tr.W, H: tr.H, basic: !!cur.studio.basic };
+    S.loaded = { tracks: tr, clips: (tr.clips || []).map(({ scene, in: i, out, speed, media, fit }) => (media ? { media, scene: null, in: i, out, speed, fit } : { scene, in: i, out, speed })), studio: cur.studio, W: tr.W, H: tr.H, basic: !!cur.studio.basic };
     const nat = cur.studio.native;
     const changed = !S.native || Math.abs(S.native.duration - nat.duration) > 1e-6 || JSON.stringify(S.native.scenes) !== JSON.stringify(nat.scenes);
     S.native = { duration: nat.duration, scenes: nat.scenes || [] };
     scenes = baseScenes(S.native.scenes, p.storyboard, S.native.duration);
-    if (changed) api.native({ duration: S.native.duration, scenes: S.native.scenes.map(({ id, at, end }) => ({ id, at, end })) }).catch(() => {});
+    // what the page told us, for the agent (AGENTIC.md §2): its own words (never the edited ones), and
+    // its own style and score when this load shows them (no edit of its own over them)
+    pageTexts = (tr.texts || []).map((t) => ({ key: t.key, text: t.original ?? t.text ?? '', scene: t.scene ?? null }));
+    let le = null; try { le = cur.win.TRAILERKIT_EDIT || null; } catch { le = null; }
+    if (!le?.style && tr.style) pageOwn.style = tr.style;
+    if (!le?.score && tr.score) pageOwn.score = Object.fromEntries(['genre', 'bpm', 'key', 'scale'].filter((k) => tr.score[k] != null).map((k) => [k, tr.score[k]]));
+    // the scenes are the timeline's (the page's own, else the storyboard's beats), so the agent names the clips the user sees
+    const nb = { duration: S.native.duration, scenes: scenes.map(({ id, at, end }) => ({ id, at, end })), texts: pageTexts, ...pageOwn };
+    const ns = JSON.stringify(nb);
+    if (changed || ns !== nativeSig) { nativeSig = ns; api.native(nb).catch(() => { nativeSig = null; }); }
     S.pageError = null; wellState(null); document.body.classList.remove('no-page'); tl.idle = null;
     notice('page', null);
     $('#frame').classList.remove('empty');
@@ -289,6 +329,7 @@ async function loadPage(reason = 'reload') {
     }
     const look = JSON.stringify([S.saved.edit.style, S.saved.edit.text, S.saved.edit.score, S.format]);
     if (look !== lookKey) { lookKey = look; fetchThumbs(); }
+    if (S.review) { R.editChanged(); ensureAlt(); }
     loadAudio(cur, token);
   } catch (err) {
     if (token !== loadToken) return;
@@ -310,6 +351,7 @@ async function loadPage(reason = 'reload') {
  * for anything else is dropped at once, so a changed page or edit never plays the old sound.
  */
 async function loadAudio(cur, token) {
+  restoreMainStems(); // the main page's sound is worked out on the main side
   const voiceUrl = preview.voiceUrl();
   mixer.setTimeline({ clips: loadedClips(), native: nativeD(), lines: cur.tracks.voice?.lines || [] });
   mixer.setVoice(voiceUrl).then(() => tl.draw()).catch((e) => console.warn(e));
@@ -346,8 +388,77 @@ async function loadAudio(cur, token) {
     if (kind === 'music') S.stemSource = made ? 'page' : data ? 'cache' : null;
   };
   await Promise.all(STEM_KINDS.map((k) => stem(k).catch((e) => console.warn('stems', k, e))));
-  if (token === loadToken) { scoreBuilding = false; tl.draw(); emit('stems'); }
+  if (token === loadToken) { scoreBuilding = false; tl.draw(); emit('stems'); if (S.review) pickFrame(); }
 }
+
+// ---------------------------------------------------------------- the review's second frame
+/**
+ * Keep the proposal's edit loaded in the preview's second frame (/page/…?edit=), so After shows its
+ * text, style and score, and plays its sound. Until it is ready (and for a partial accept being
+ * worked out), After is the main page seen through the proposal's clips.
+ */
+function ensureAlt() {
+  const r = S.review, p = S.project; if (!r?.after || !p?.page || altUnsupported) return;
+  if (JSON.stringify(r.after) === JSON.stringify(S.saved.edit)) return; // nothing to load: it is the edit on screen
+  const want = JSON.stringify([r.after, S.format, pageSeq, S.saved.revision]);
+  if (want === altWant) return;
+  const first = altWant == null; altWant = want;
+  if (JSON.stringify(r.after).length > 12000) { altUnsupported = 'long'; R.editChanged(); return; }
+  clearTimeout(altTimer);
+  altTimer = setTimeout(async () => {
+    const edit = r.after;
+    try {
+      const alt = await preview.loadAlt(p.page, edit);
+      if (want !== altWant || !S.review) return;
+      let got = emptyEdit(); try { got = alt.win.TRAILERKIT_EDIT ? validateEdit(alt.win.TRAILERKIT_EDIT) : emptyEdit(); } catch { /* none */ }
+      const lookOf = (e) => JSON.stringify([e.text || {}, e.style ?? null, e.score ?? null, e.mute || {}]);
+      if (lookOf(got) !== lookOf(validateEdit(edit))) { altUnsupported = 'server'; preview.dropAlt(); R.editChanged(); return; } // the server ignored ?edit=
+      altLoaded = { tracks: alt.tracks, clips: (alt.tracks.clips || []).map(({ scene, in: i, out, speed }) => ({ scene, in: i, out, speed })), edit, want, stems: null };
+      pickFrame(); refreshView(); showFrame();
+      altStems(alt, want);
+    } catch (e) { if (!e.detail?.superseded) console.warn('review preview:', e.message); }
+  }, first ? 0 : 240);
+}
+/** Which frame (and sound) After shows: the second frame once it holds exactly the proposal's edit. */
+function pickFrame() {
+  const r = S.review;
+  const exact = !!(r && r.side === 'after' && altLoaded && preview.alt && JSON.stringify(altLoaded.edit) === JSON.stringify(r.after));
+  preview.useAlt(exact);
+  if (exact && altLoaded.stems) { if (!mainStems) mainStems = mixer.snapshot(); mixer.restore(altLoaded.stems); }
+  else restoreMainStems();
+  expectStems();
+}
+function restoreMainStems() { if (mainStems) { const m = mainStems; mainStems = null; mixer.restore(m); } }
+/** The proposal's sound: the server's cache, else its page makes it (as loadAudio does for the main page). */
+async function altStems(alt, want) {
+  const w = alt.win; let le = emptyEdit(), ph = S.pageHash, runtime = null, score = null;
+  try { le = w.TRAILERKIT_EDIT ? validateEdit(w.TRAILERKIT_EDIT) : emptyEdit(); ph = w.__trailerkitPageHash || S.pageHash || null; runtime = w.Trailerkit?.version ?? null; score = w.__trailerkitScore ?? null; } catch { /* gone */ }
+  const n = nativeD(), main = mainStems || mixer.snapshot(), set = { buf: {}, peaks: {}, key: {}, sig: {} };
+  await Promise.all(STEM_KINDS.map(async (kind) => {
+    const sig = stemSig(le, kind, ph, n);
+    let key = null; try { key = ph ? await stemKey({ kind, pageHash: ph, runtime, native: n, edit: le, score, tracks: alt.tracks }) : null; } catch { key = null; }
+    if (key && main.key[kind] === key) { Object.assign(set, { buf: { ...set.buf, [kind]: main.buf[kind] }, peaks: { ...set.peaks, [kind]: main.peaks[kind] } }); set.key[kind] = key; set.sig[kind] = sig; return; }
+    let data = null; const fn = alt.api.stems?.[kind];
+    if (fn && !le.mute[kind]) {
+      if (key) data = await api.stem(kind, key);
+      if (!data) { let b64 = null; try { b64 = await fn(); } catch { b64 = null; } if (b64) { data = b64ToBytes(b64); if (key) api.putStem(kind, key, data); } }
+    }
+    const buf = data ? await mixer.decode(data.slice(0)).catch(() => null) : null;
+    set.buf[kind] = buf; set.peaks[kind] = buf ? peaksOf(buf) : null; set.key[kind] = key; set.sig[kind] = sig;
+  }));
+  if (want !== altWant || !altLoaded || altLoaded.want !== want) return;
+  altLoaded.stems = set; pickFrame(); tl.draw();
+}
+/** The review started, moved (side, variant, picks) or ended. */
+function onReview() {
+  if (!S.review) {
+    clearTimeout(altTimer); altWant = null; altLoaded = null;
+    preview.dropAlt(); restoreMainStems();
+  } else { ensureAlt(); pickFrame(); }
+  refreshView(); showFrame(); tl.draw();
+  if (S.playing) { mixer.setTimeline({ clips: clips(), native: nativeD(), lines: view?.lines || [] }); mixer.restart(); }
+}
+const previewNote = () => (altUnsupported === 'server' ? 'This studio server previews clip changes only: text, style and score changes show once accepted.' : altUnsupported === 'long' ? 'This proposal is too large to preview its look: clip changes show exactly.' : null);
 /** The filmstrip for the format on screen: frames of its shape, about 180 px tall. */
 async function fetchThumbs() {
   const seq = ++thumbSeq, [W, H] = S.loaded ? [S.loaded.W, S.loaded.H] : DEFAULT[S.format];
@@ -620,20 +731,33 @@ async function boot() {
     scoreBuilding: () => scoreBuilding, frameAspect: () => thumbAspect,
     select: setSelection, seek: (T, o) => { setTime(T); if (o?.scrub && performance.now() - lastBlip > 70) { lastBlip = performance.now(); mixer.blip(S.time); } },
     scrubStart: () => { wasPlaying = S.playing; if (S.playing) pause(); }, scrubEnd: () => { if (wasPlaying) play(1); wasPlaying = false; },
-    previewNative: (p) => { preview.showNative(p); chip(`Page frame ${p.toFixed(2)} s`); }, trimStart: () => { if (S.playing) pause(); }, trimEnd: () => { chip(null); showFrame(); },
+    previewNative: (p, c) => frameAt(c, p), mediaColor: () => MEDIA_COLOR, mediaStrip, trimStart: () => { if (S.playing) pause(); }, trimEnd: () => { chip(null); showFrame(); },
     commit: (cl, o) => commit(withClips(cl), o), loopChanged: () => emit('loop'), announce,
+    reviewing: () => !!S.review, locked: () => !!S.review, reviewMark: R.mark, reviewGaps: R.gaps,
     toggleMute: (k) => setMute(k, !S.edit?.mute?.[k]), toggleSolo: (k) => { S.solo.has(k) ? S.solo.delete(k) : S.solo.add(k); mixer.applyMix(); emit('mixer'); },
   };
   tl = new Timeline($('#tl-host'), hooks);
   tl.canvasBox.id = 'tl-focus';
   insp = new Inspector($('#inspector'), {
     clips, layout: () => view?.lay || [], native: nativeD, duration, roleOf, beatOf: (id) => sceneOf(id)?.beat || null, scenes: () => scenes,
-    liveClip, commitClip, split, duplicate, remove, select: setSelection, setText, setMute, ask: askAgent,
+    liveClip, commitClip, split, duplicate, remove, select: setSelection, setText, setMute, ask: askAgent, mediaView,
     bake: confirmBake, dismiss: dismissRequest,
     resetEdit: () => { if (isEmptyEdit(S.edit)) { announce('Nothing to reset'); return; } if (commit(emptyEdit(), { label: 'Edit reset', select: [] })) toast('The edit is reset to the page as it is', { action: () => history('undo'), actionLabel: 'Undo' }); },
     selectScene: (id) => { const k = view?.lay.findIndex((c) => c.scene === id) ?? -1; if (k >= 0) { setSelection(new Set([k])); setTime(view.lay[k].start); tl.reveal(view.lay[k].start); } },
   });
   mountAgent(insp);
+  R.mountReview({
+    ctx: opsCtx, current: () => S.edit, revision: () => S.saved.revision,
+    adopt: (res) => { if (res?.edit && res.revision != null && res.revision >= S.saved.revision) { adoptState(res); showEdit(S.saved.edit); scheduleReload('edit'); settleStatus(); } },
+    saveEdit: (e) => commit(e, { label: 'Accepted' }), undo: () => history('undo'),
+    seek: (T) => { if (S.playing) pause(); setTime(T); }, reveal: (T) => tl.reveal(T), pause: () => { if (S.playing) pause(); },
+    select: (sel) => setSelection(sel, { quiet: true }), cancelDrag: () => tl.cancel(), focusTimeline: () => tl.canvasBox.focus({ preventScroll: true }),
+    redrawTimeline: () => tl.draw(), previewNote, insp, toolbar: $('#tl-toolbar'), corner: tl.headCorner,
+  });
+  on('review', onReview);
+  let editRev = null;
+  on('edit', () => { if (S.review || S.saved.revision !== editRev) { editRev = S.saved.revision; R.editChanged(); } });
+  footage = mountFootage({ preview, mixer, timeline: tl, clips, native: nativeD, commit: (cl, o) => commit(withClips(cl), o), seek: (T) => { setTime(T); tl.reveal(T); } });
   top = new TopBar($('#top-c'), $('#top-r'), {
     setFormat: (f) => { if (f === S.format) return; S.format = f; emit('project'); scheduleReload('format'); announce(`Format ${f}`); persist(); },
     setStyle: (s) => commit({ ...S.edit, style: s }, { label: s ? `Style ${s}` : 'The page’s own style' }),
@@ -653,7 +777,7 @@ async function boot() {
     escape: () => { if (tl.cancel()) return; closePopover(); if (S.sel.size) setSelection(new Set()); },
     zoom: (f) => tl.zoomBy(f), fit: () => tl.fit(), toggleSnap, overlay, shortcuts: shortcutSheet,
   };
-  addEventListener('keydown', (e) => { if (document.querySelector('.modal-back')) return; handleKey(e, actions); });
+  addEventListener('keydown', (e) => { if (document.querySelector('.modal-back')) return; if (R.key(e)) return; handleKey(e, actions); });
   addEventListener('resize', () => placeGuides());
 
   // the project
@@ -670,7 +794,7 @@ async function boot() {
   S.pageHash = p.pageHash || null;
   if (p.page) restoreView(p);
   S.renders = p.renders || [];
-  adoptState({ edit: p.edit || emptyEdit(), revision: p.revision ?? 0, canUndo: p.canUndo, canRedo: p.canRedo });
+  adoptState({ edit: p.edit || emptyEdit(), revision: p.revision ?? 0, canUndo: p.canUndo, canRedo: p.canRedo, undoLabel: p.undoLabel ?? null, redoLabel: p.redoLabel ?? null });
   S.edit = S.saved.edit;
   if (p.native?.duration) { S.native = { duration: p.native.duration, scenes: p.native.scenes || [] }; scenes = baseScenes(S.native.scenes, p.storyboard, S.native.duration); }
   document.title = `${p.storyboard?.product?.name || p.title || 'Video'} · trailerkit studio`;
@@ -683,6 +807,7 @@ async function boot() {
   if (S.native) refreshView();
   insp.render();
   api.requests().then((list) => { S.requests = list || []; emit('requests'); }).catch(() => {});
+  api.proposals().then(R.setList).catch(() => R.listFailed());
   loadPage();
   on('time loop view', persist);
   addEventListener('pagehide', persistNow);
@@ -709,6 +834,7 @@ async function boot() {
       lookKey = null; scheduleReload('page');
     },
     render: (r) => r?.id && upsertRender(r),
+    proposal: (d) => R.event(d),
     thumbs: (d) => {
       // only the set this tab asked for (another format, or another tab's, is not ours)
       if (!d || (d.hash && d.hash !== thumbHash)) return;
@@ -719,7 +845,7 @@ async function boot() {
       if (!d?.id) return;
       const r = S.requests.find((x) => x.id === d.id);
       if (d.state === 'dismissed') { if (r) { S.requests = S.requests.filter((x) => x.id !== d.id); emit('requests'); } return; }
-      if (r) { const was = r.state; Object.assign(r, { state: d.state, note: d.note ?? r.note }); agentEvent(r, d); if (was !== 'done' && d.state === 'done') toast('Your agent finished a request', { kind: 'success', detail: d.note || r.text, timeout: 6000 }); if (was !== 'failed' && d.state === 'failed') toast('Your agent could not do a request', { kind: 'error', detail: d.note || r.text, timeout: 8000 }); emit('requests'); }
+      if (r) { const was = r.state; Object.assign(r, { state: d.state, note: d.note ?? r.note }, Array.isArray(d.proposals) ? { proposals: d.proposals } : {}); agentEvent(r, d); if (was !== 'done' && d.state === 'done') { const sg = S.proposals.filter((p) => (p.request === r.id || r.proposals?.includes(p.id)) && p.state === 'open'); toast('Your agent finished a request', { kind: 'success', detail: sg.length ? `${sg.length} suggestion${sg.length === 1 ? '' : 's'} to review` : d.note || r.text, timeout: 6000, ...(sg.length ? { action: () => R.open(sg[0].id), actionLabel: 'Review' } : {}) }); } if (was !== 'failed' && d.state === 'failed') toast('Your agent could not do a request', { kind: 'error', detail: d.note || r.text, timeout: 8000 }); emit('requests'); }
       else api.requests().then((list) => { S.requests = list || []; emit('requests'); }).catch(() => {});
     },
   }, async (online, wasDown) => {
@@ -738,9 +864,10 @@ async function boot() {
         emit('renders');
       }).catch(() => {});
       api.requests().then((list) => { S.requests = list || []; emit('requests'); }).catch(() => {});
+      api.proposals().then(R.setList).catch(() => {});
     } else settleStatus();
   });
 }
 
-window.__studio = { state, get view() { return view; }, get preview() { return preview; }, get timeline() { return tl; }, get mixer() { return mixer; }, commit, setTime, play, pause, notices, toast, toasts: toastsShown, upsertRender, persistNow };
+window.__studio = { state, review: R, get altLoaded() { return altLoaded; }, get view() { return view; }, get preview() { return preview; }, get timeline() { return tl; }, get mixer() { return mixer; }, commit, setTime, play, pause, notices, toast, toasts: toastsShown, upsertRender, persistNow };
 boot().catch((e) => { console.error(e); toast('The studio failed to start', { kind: 'error', detail: e.message, timeout: 0 }); });

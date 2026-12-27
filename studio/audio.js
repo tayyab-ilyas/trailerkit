@@ -98,6 +98,12 @@ export class Mixer {
   clearStem(kind) { if (this.buf[kind] || this.key[kind] != null) this.useStem(kind, null); }
   /** The same sound, now known to be made for `sig` too (a reload that changed nothing it depends on). */
   resign(kind, sig) { const was = this.audible_(); this.sig[kind] = sig; if (this.playing && was !== this.audible_()) this.restart(); }
+  /** The music and effects as they are (the review swaps the proposal's in and back). */
+  snapshot() { const k = ['music', 'sfx'], o = (src) => Object.fromEntries(k.map((x) => [x, src[x]])); return { buf: o(this.buf), peaks: o(this.peaks), key: o(this.key), sig: o(this.sig) }; }
+  restore(s) {
+    for (const k of ['music', 'sfx']) { this.buf[k] = s.buf[k] ?? null; this.peaks[k] = s.peaks[k] ?? null; this.key[k] = s.key[k] ?? null; this.sig[k] = s.sig[k] ?? null; }
+    if (this.playing) this.restart();
+  }
   /** What the timeline shows now, per stem (stemSig): a stem made for anything else stays silent. */
   expect(want) { const was = this.audible_(); Object.assign(this.want, want); if (this.playing && was !== this.audible_()) this.restart(); }
   /** The stem's buffer if it is made for what the timeline shows, else null. */

@@ -145,6 +145,7 @@ export function popover(anchor, panel, { align = 'start', onClose, focus = true 
   return api;
 }
 export function closePopover() { openPop?.close(); }
+export const popoverOpen = () => !!openPop;
 
 // ---------------------------------------------------------------- tooltips (for [data-tip])
 export function installTooltips() {

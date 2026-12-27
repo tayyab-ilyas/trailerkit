@@ -11,6 +11,7 @@ import { h } from './ui.js';
 const SANS = '-apple-system, BlinkMacSystemFont, "Segoe UI Variable Text", "Segoe UI", Inter, Roboto, sans-serif';
 const MONO = 'ui-monospace, "SF Mono", "Cascadia Mono", "JetBrains Mono", Menlo, Consolas, monospace';
 const RULER = 34, RULER_LABEL = 12.5, KNOB = 20, PADL = 16, PADR = 200, SNAP_PX = 8, EDGE_PX = 7;
+const GONE = '#f2555a';
 const ACCENT = '#ff5a1f', SNAPC = '#ffc6ad', DROPC = '#ffbf5a', VOICEC = '#6fd3a8', CAMC = '#9aa7bd', TEXTC = '#e9e4d8', FXC = '#ff7ad9';
 
 export const LANES = [
@@ -332,6 +333,7 @@ export class Timeline {
     // ---------- scenes
     const sl = this.lane('scenes'), y0 = sl.y + 7, ch = sl.h - 14;
     const rects = this.clipRects(v); this.rects = rects;
+    const reviewing = !!this.hooks.reviewing?.();
     const isMoving = (r) => (d?.mode === 'move' && d.gset.has(r.uid) ? 1 : 0);
     const order = [...rects].sort((a, b) => isMoving(a) - isMoving(b));
     for (const r of order) {
@@ -339,9 +341,12 @@ export class Timeline {
       const moving = !!isMoving(r);
       // mid-move the clips are in their new order: the selection is the group being moved
       const selected = d?.mode === 'move' ? moving : state.sel.has(r.i);
-      this.clip(ctx, r, y0 - (moving ? 3 : 0), ch, { selected, hover: this.hover?.kind === 'clip' && this.hover.i === r.i && !d, moving,
-        trimming: (d?.mode === 'trim' && d.k === r.i) ? d.edge : (d?.mode === 'speed' && d.k === r.i) ? 'speed' : null });
+      // while a proposal is reviewed: its changed clips stand out, the rest steps back
+      const mark = reviewing ? this.hooks.reviewMark(r.i) : null;
+      this.clip(ctx, r, y0 - (moving ? 3 : 0), ch, { selected: selected && !reviewing, hover: this.hover?.kind === 'clip' && this.hover.i === r.i && !d, moving,
+        trimming: (d?.mode === 'trim' && d.k === r.i) ? d.edge : (d?.mode === 'speed' && d.k === r.i) ? 'speed' : null, mark, dim: reviewing && !mark });
     }
+    if (reviewing) for (const g of this.hooks.reviewGaps?.() || []) this.gap(ctx, g, y0, ch);
     if (d?.mode === 'trim' && d.edge === 'in' && d.visIn < 0) {
       // extending the start: the clips after it move over on release
       const o = d.origLay[d.k]; ctx.setLineDash([3, 3]); ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.strokeRect(this.X(o.start) + 0.5, y0 + 0.5, 0, ch); ctx.setLineDash([]);
@@ -491,10 +496,10 @@ export class Timeline {
   }
 
   clip(ctx, r, y, hgt, o) {
-    const { c } = r, col = roleColor(this.hooks.roleOf(c.scene));
+    const { c } = r, col = c.media && this.hooks.mediaColor ? this.hooks.mediaColor() : roleColor(this.hooks.roleOf(c.scene));
     const x0 = r.x0 + 1, x1 = r.x1 - 1, wpx = x1 - x0; if (wpx < 1) return;
     const alpha = r.born ? clamp((now() - r.born) / 220, 0, 1) : 1; if (alpha < 1) this.again = true;
-    ctx.save(); ctx.globalAlpha = alpha * (o.moving ? 0.94 : 1);
+    ctx.save(); ctx.globalAlpha = alpha * (o.moving ? 0.94 : o.mark?.ghost ? 0.42 : o.dim ? 0.5 : 1);
     const lift = o.moving ? 0 : o.hover ? 1 : 0; y -= lift;
     const R = Math.min(6, wpx / 2);
     if (o.moving || o.selected || o.hover) { ctx.shadowColor = 'rgba(0,0,0,.6)'; ctx.shadowBlur = o.moving ? 20 : o.hover ? 10 : 8; ctx.shadowOffsetY = o.moving ? 8 : 3; }
@@ -515,7 +520,7 @@ export class Timeline {
     }
     if (room > 10) {
       ctx.font = `600 11px ${SANS}`; ctx.fillStyle = '#f7f4ee';
-      const name = c.scene || 'untitled', nw = ctx.measureText(name).width;
+      const name = c.media ? String(c.media).split('/').pop() : c.scene || 'untitled', nw = ctx.measureText(name).width;
       this.text(ctx, name, x0 + 7, y + 11, room);
       if (nw + 46 < room) { ctx.font = `500 10px ${MONO}`; ctx.fillStyle = 'rgba(245,243,238,.5)'; ctx.fillText(c.len.toFixed(2) + 's', x0 + 7 + nw + 7, y + 11.5); }
     }
@@ -523,6 +528,7 @@ export class Timeline {
     ctx.lineWidth = 1; ctx.strokeStyle = rgba(col, o.hover || o.moving ? 0.8 : 0.42);
     ctx.beginPath(); ctx.roundRect(x0 + 0.5, y + 0.5, wpx - 1, hgt - 1, R); ctx.stroke();
     if (o.selected) { ctx.strokeStyle = ACCENT; ctx.lineWidth = 2; ctx.beginPath(); ctx.roundRect(x0 - 1, y - 1, wpx + 2, hgt + 2, R + 1); ctx.stroke(); }
+    if (o.mark) this.reviewDeco(ctx, o.mark, x0, y, wpx, hgt, R, alpha);
     if ((o.selected || o.hover || o.trimming) && wpx > 22) {
       for (const side of ['in', 'out']) {
         const active = o.trimming === side || (this.hover?.kind === 'clip' && this.hover.i === r.i && this.hover.part === side);
@@ -543,7 +549,55 @@ export class Timeline {
     ctx.restore();
   }
 
+  /** A clip a proposal changes: an accent outline and its tags; one it removes (in Before): a ghost. */
+  reviewDeco(ctx, m, x0, y, wpx, hgt, R, alpha) {
+    ctx.save(); ctx.globalAlpha = alpha;
+    if (m.ghost) {
+      ctx.fillStyle = this.ghostHatch(ctx); ctx.beginPath(); ctx.roundRect(x0, y, wpx, hgt, R); ctx.fill();
+      ctx.strokeStyle = GONE; ctx.lineWidth = 1.5; ctx.setLineDash([4, 3]); ctx.beginPath(); ctx.roundRect(x0 + 0.75, y + 0.75, wpx - 1.5, hgt - 1.5, R); ctx.stroke(); ctx.setLineDash([]);
+    } else {
+      ctx.shadowColor = 'rgba(255,90,31,.55)'; ctx.shadowBlur = m.focus ? 14 : 8;
+      ctx.strokeStyle = ACCENT; ctx.lineWidth = m.focus ? 2.5 : 1.75; ctx.beginPath(); ctx.roundRect(x0 - 0.5, y - 0.5, wpx + 1, hgt + 1, R + 0.5); ctx.stroke();
+      ctx.shadowBlur = 0; ctx.shadowColor = 'transparent';
+    }
+    // the tags sit at the foot of the clip, left to right, as many as fit
+    let x = x0 + 5; const ty = y + hgt - 19;
+    ctx.font = `650 9.5px ${SANS}`; ctx.textBaseline = 'middle';
+    for (const t of m.tags || []) {
+      const label = t.label, w = ctx.measureText(label).width + 12;
+      if (x + w > x0 + wpx - 4) break;
+      const solid = t.kind === 'added' || t.kind === 'removed';
+      ctx.fillStyle = t.kind === 'removed' ? GONE : solid ? ACCENT : 'rgba(12,10,9,.86)';
+      ctx.beginPath(); ctx.roundRect(x, ty, w, 15, 4); ctx.fill();
+      if (!solid) { ctx.strokeStyle = 'rgba(255,90,31,.7)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.roundRect(x + 0.5, ty + 0.5, w - 1, 14, 3.5); ctx.stroke(); }
+      ctx.fillStyle = t.kind === 'removed' ? '#2a0607' : solid ? '#1d0b02' : '#ffb08f'; ctx.fillText(label, x + 6, ty + 8);
+      x += w + 4;
+    }
+    ctx.restore();
+  }
+  ghostHatch(ctx) {
+    if (this._ghost?.dpr === this.dpr) return this._ghost.p;
+    const c = document.createElement('canvas'), k = Math.round(8 * this.dpr); c.width = c.height = k;
+    const x = c.getContext('2d'); x.fillStyle = 'rgba(20,6,7,.55)'; x.fillRect(0, 0, k, k); x.strokeStyle = 'rgba(242,85,90,.38)'; x.lineWidth = 1.5 * this.dpr;
+    x.beginPath(); x.moveTo(-1, k + 1); x.lineTo(k + 1, -1); x.stroke();
+    const p = ctx.createPattern(c, 'repeat'); p.setTransform(new DOMMatrix([1 / this.dpr, 0, 0, 1 / this.dpr, 0, 0]));
+    this._ghost = { dpr: this.dpr, p }; return p;
+  }
+  /** Where a proposal takes a clip out (in After): a red seam with the clip's name. */
+  gap(ctx, g, y0, ch) {
+    const x = Math.round(this.X(g.T)); if (x < -80 || x > this.w + 4) return;
+    ctx.save();
+    ctx.fillStyle = GONE; ctx.fillRect(x - 1, y0 - 4, 2, ch + 8);
+    ctx.font = `650 9.5px ${SANS}`; ctx.textBaseline = 'middle';
+    const label = `− ${g.label}`, w = ctx.measureText(label).width + 12;
+    ctx.shadowColor = 'rgba(0,0,0,.6)'; ctx.shadowBlur = 6;
+    ctx.beginPath(); ctx.roundRect(x - w / 2, y0 + ch / 2 - 8, w, 16, 8); ctx.fill();
+    ctx.shadowBlur = 0; ctx.fillStyle = '#2a0607'; ctx.fillText(label, x - w / 2 + 6, y0 + ch / 2 + 0.5);
+    ctx.restore();
+  }
+
   filmstrip(ctx, r, x0, y, wpx, fh, col) {
+    if (r.c.media && this.hooks.mediaStrip?.(ctx, r, x0, y, wpx, fh, this.hooks.frameAspect?.())) return; // footage: frames of its file
     const c = r.c, aspect = this.hooks.frameAspect?.() || 16 / 9, tw = Math.max(20, fh * aspect), ts = this.ts;
     ctx.fillStyle = shade(col, 0.88); ctx.fillRect(x0, y, wpx, fh);
     const tile = (x) => { ctx.fillStyle = rgba(col, 0.06); ctx.fillRect(Math.round(x) + 1, y + 2, Math.round(tw) - 2, fh - 4); };
@@ -602,7 +656,7 @@ export class Timeline {
     const ctx = this.nctx, W = this.navCanvas.width / this.dpr, H = this.navCanvas.height / this.dpr; if (!W) return;
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0); ctx.clearRect(0, 0, W, H);
     const k = (W - 8) / v.D;
-    for (const c of v.lay) { ctx.fillStyle = rgba(roleColor(this.hooks.roleOf(c.scene)), 0.5); ctx.beginPath(); ctx.roundRect(4 + c.start * k + 0.5, 4, Math.max(1, c.len * k - 1), H - 8, 1.5); ctx.fill(); }
+    for (const c of v.lay) { ctx.fillStyle = rgba(c.media && this.hooks.mediaColor ? this.hooks.mediaColor() : roleColor(this.hooks.roleOf(c.scene)), 0.5); ctx.beginPath(); ctx.roundRect(4 + c.start * k + 0.5, 4, Math.max(1, c.len * k - 1), H - 8, 1.5); ctx.fill(); }
     ctx.fillStyle = ACCENT; ctx.fillRect(Math.round(4 + state.time * k), 2, 1, H - 4);
     // the thumb is the part of the video on screen, on the same scale as the clips under it
     const a = clamp(this.T(0), 0, v.D), b = clamp(this.T(this.w), 0, v.D), wd = Math.max(20, (b - a) * k);
@@ -754,7 +808,7 @@ export class Timeline {
     el.addEventListener('pointerup', (e) => this.up(e));
     el.addEventListener('pointercancel', () => this.cancel());
     el.addEventListener('pointerleave', () => { if (!this.drag) { this.pointer = null; this.hover = null; this.canvasBox.style.cursor = ''; this.draw(); } });
-    el.addEventListener('dblclick', (e) => { const p = pos(e), hc = this.hitClip(p.x, p.y); if (hc) this.zoomToRange(hc.c.start, hc.c.start + hc.c.len); });
+    el.addEventListener('dblclick', (e) => { if (this.hooks.locked?.()) return; const p = pos(e), hc = this.hitClip(p.x, p.y); if (hc) this.zoomToRange(hc.c.start, hc.c.start + hc.c.len); });
     this.canvasBox.addEventListener('wheel', (e) => {
       e.preventDefault();
       if (this.hover) { this.hover = null; this.overlay(); } // the content moves under the pointer: no stale tip
@@ -780,6 +834,12 @@ export class Timeline {
   hoverAt(p, e) {
     let cursor = 'default', hover = null;
     if (p.y < RULER) { cursor = 'col-resize'; const L = state.loop; for (const t of [L.in, L.out]) if (t != null && Math.abs(this.X(t) - p.x) < 5 && p.y < 14) cursor = 'ew-resize'; }
+    else if (this.hooks.locked?.()) {
+      // reviewing: a click anywhere seeks; a changed clip says what changed
+      const hc = this.hitClip(p.x, p.y), m = hc && this.hooks.reviewMark?.(hc.i);
+      hover = m?.tip ? { kind: 'review', i: hc.i, tip: m.tip, tipSub: m.tipSub } : hc ? null : this.hitItem(p.x, p.y);
+      cursor = 'default';
+    }
     else {
       const hc = this.hitClip(p.x, p.y);
       if (hc) { hover = { kind: 'clip', i: hc.i, part: hc.part }; cursor = hc.part === 'body' ? 'grab' : hc.part === 'speed' || e?.altKey ? 'ew-resize' : 'col-resize'; if (hc.part === 'speed') Object.assign(hover, { tip: `Speed ${+hc.c.speed.toFixed(2)}×`, tipSub: 'drag to retime' }); }
@@ -801,6 +861,7 @@ export class Timeline {
       for (const [mode, t] of [['loopIn', L.in], ['loopOut', L.out]]) if (t != null && Math.abs(this.X(t) - p.x) < 5 && p.y < 14) { this.drag = { mode }; return; }
       return this.startScrub(e, p, v);
     }
+    if (this.hooks.locked?.()) return this.startScrub(e, p, v);
     const hc = this.hitClip(p.x, p.y);
     if (hc) {
       const multi = e.shiftKey || e.metaKey || e.ctrlKey;
@@ -890,14 +951,14 @@ export class Timeline {
         const s = this.snapT(c0.start + c0.len + (p.x - d.x0) / this.pps, d.targets, e);
         c = trimOut(orig, orig.in + (s.T - c0.start) * sp, v.native);
         const edge = c0.start + (c.out - c.in) / sp; this.setSnap(Math.abs(edge - s.T) < 1e-6 ? s.hit : null, edge);
-        this.hooks.previewNative(Math.max(c.in, c.out - 1 / FPS));
+        this.hooks.previewNative(Math.max(c.in, c.out - 1 / FPS), orig);
         d.label = `Out ${c.out.toFixed(2)}s`; d.sub = delta(c.out - orig.out); d.labelX = this.X(edge);
       } else {
         const s = this.snapT(c0.start + (p.x - d.x0) / this.pps, d.targets, e);
         c = trimIn(orig, orig.in + (s.T - c0.start) * sp);
         d.visIn = (c.in - orig.in) / sp;
         this.setSnap(Math.abs(c0.start + d.visIn - s.T) < 1e-6 ? s.hit : null, c0.start + d.visIn);
-        this.hooks.previewNative(c.in);
+        this.hooks.previewNative(c.in, orig);
         d.label = `In ${c.in.toFixed(2)}s`; d.sub = delta(c.in - orig.in); d.labelX = this.X(c0.start + d.visIn);
       }
       d.clip = c; d.clips = clips.map((x, i) => (i === k ? c : x));

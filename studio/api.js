@@ -21,6 +21,8 @@ async function call(method, path, body, { timeout = 15000 } = {}) {
   return data;
 }
 
+const listOf = (r) => (Array.isArray(r) ? r : Array.isArray(r?.proposals) ? r.proposals : r?.id ? [r] : r?.proposal ? [r.proposal] : []);
+
 export const api = {
   project: () => call('GET', '/api/project'),
   native: (native) => call('POST', '/api/native', native),
@@ -53,6 +55,13 @@ export const api = {
   putSettings: (o) => call('PUT', '/api/settings', o, { timeout: 30000 }),
   runRequest: (id, agent) => call('POST', `/api/requests/${encodeURIComponent(id)}/run`, agent ? { agent } : {}),
   cancelRequest: (id) => call('POST', `/api/requests/${encodeURIComponent(id)}/cancel`),
+  // the agent's proposals (AGENTIC.md §3); lists come as an array or as { proposals }
+  proposals: () => call('GET', '/api/proposals').then(listOf),
+  propose: (o) => call('POST', '/api/proposals', o).then(listOf),
+  /** Accept: { ops?: [indexes] }, or { edit, revision } for an edit the UI re-reviewed against the current one. */
+  accept: (id, o = {}) => call('POST', `/api/proposals/${encodeURIComponent(id)}/accept`, o),
+  reject: (id) => call('POST', `/api/proposals/${encodeURIComponent(id)}/reject`),
+  deleteProposal: (id) => call('DELETE', `/api/proposals/${encodeURIComponent(id)}`),
   // not in the contract: the UI copies the path when the server has no /api/reveal
   reveal: (o) => call('POST', '/api/reveal', o, { timeout: 5000 }),
 };
