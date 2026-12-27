@@ -8,7 +8,7 @@ Anything the edit can express goes on the timeline as a proposal, never straight
 
 1. **Read it**: `studio_state` with `dir` (shell: `{{CLI}} studio state --dir trailerkit`). It numbers the clips, gives their video and page times, lists the texts by key and shows the open proposals. If it says the studio doesn't know the page yet, ask the user to open it in the studio once, or work in the page's files.
 2. **Propose**: `studio_edit` with `dir`, a `title` the user reads ("Tighter hook"), a one-line `note` (why), the `ops`, and `request` when it answers one. For an open-ended ask ("make it punchier", "another feel") pass 2–3 `variants` instead, each a different idea with its own title and ops; the user picks one. Shell: `{{CLI}} studio propose '<ops JSON>' --title "…" --request r2 --dir trailerkit`.
-3. **Look**: `studio_look` with `dir` and `proposal` (its id): frames of that edit on one sheet. If a frame reads badly (a cut mid-move, a text that overflows), propose a better one.
+3. **Look**: `studio_look` with `dir` and `proposal` (its id): frames of that edit on one sheet. If a frame reads badly (a cut mid-move, a text that overflows), propose a better one with `replaces: [the old ids]`, so the user sees only finished proposals, never your drafts (`studio_withdraw` takes one back).
 4. **Summarise**: name each proposal (id and title) and what it does. `studio_proposals` tells you later which the user accepted.
 
 `apply: true` (shell `--apply`) writes `edit.json` at once instead; only when the user asked for exactly that.

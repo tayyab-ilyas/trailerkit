@@ -68,6 +68,16 @@ export function resolveClip(clips, ref) {
   throw new Error(seen ? `scene "${scene}" has ${seen} clip${seen > 1 ? 's' : ''}, not ${n}` : `no clip of scene "${scene}" (clips: ${names()})`);
 }
 
+/**
+ * How a change list names a text: its key when that is a plain id ("#cta"), else where it is ("in
+ * styles"), since generated keys are CSS paths nobody should have to read.
+ */
+export function textLabel(ctx, key) {
+  if (/^#[\w-]{1,40}$/.test(key)) return key;
+  const scene = ctx.texts?.find((t) => t.key === key)?.scene;
+  return scene ? `in ${scene}` : 'on screen';
+}
+
 const sceneAt = (ctx, p) => (ctx.scenes || []).find((s) => p >= s.at - 1e-9 && p < s.end - 1e-9)?.id ?? null;
 const num = (v, what) => { if (typeof v !== 'number' || !Number.isFinite(v)) throw new Error(`${what} must be a number of seconds`); return v; };
 
@@ -185,8 +195,8 @@ function applyOne(edit, op, ctx) {
       const known = ctx.texts?.length ? ctx.texts.find((t) => t.key === op.key) : { key: op.key };
       if (!known) throw new Error(`no text "${op.key}" on the page (keys: ${ctx.texts.slice(0, 12).map((t) => t.key).join(', ')}${ctx.texts.length > 12 ? ', …' : ''})`);
       e.text = { ...(e.text || {}) };
-      if (op.value == null) { delete e.text[op.key]; summary = `Restored the page's text for ${op.key}`; }
-      else { if (typeof op.value !== 'string') throw new Error('text "value" is a string (or null to restore)'); e.text[op.key] = op.value; summary = `Text ${op.key}: “${op.value}”`; }
+      if (op.value == null) { delete e.text[op.key]; summary = `Restored the page's text ${textLabel(ctx, op.key)}`; }
+      else { if (typeof op.value !== 'string') throw new Error('text "value" is a string (or null to restore)'); e.text[op.key] = op.value; summary = `Text ${textLabel(ctx, op.key)}: “${op.value}”`; }
       break;
     }
     case 'style': {
@@ -295,7 +305,8 @@ export function diffEdits(a, b, ctx) {
   for (const k of new Set([...Object.keys(ta), ...Object.keys(tb)])) {
     if (ta[k] === tb[k]) continue;
     const from = ta[k] ?? pageText(k), to = tb[k] ?? pageText(k);
-    changes.push({ kind: 'text', key: k, summary: to == null ? `Text ${k}: back to the page's` : from != null ? `Text ${k}: “${from}” → “${to}”` : `Text ${k}: “${to}”` });
+    const tl = textLabel(ctx, k);
+    changes.push({ kind: 'text', key: k, summary: to == null ? `Text ${tl}: back to the page's` : from != null ? `Text ${tl}: “${from}” → “${to}”` : `Text ${tl}: “${to}”` });
   }
   if ((a?.style ?? null) !== (b?.style ?? null)) changes.push({ kind: 'style', summary: `Style: ${a?.style || 'the page\'s own'} → ${b?.style || 'the page\'s own'}` });
   if (JSON.stringify(a?.score ?? null) !== JSON.stringify(b?.score ?? null)) {

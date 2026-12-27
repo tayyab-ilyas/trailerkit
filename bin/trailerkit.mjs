@@ -100,7 +100,7 @@ Usage:
       The requests sent from the studio to your coding agent, and answering one (skill/studio.md).
       DIR is the project, the page's folder or the page (default: the current folder).
   trailerkit studio state [--dir DIR] [--json]
-  trailerkit studio propose '<ops JSON>' --title "Tighter hook" [--note "why"] [--request r2] [--apply] [--dir DIR]
+  trailerkit studio propose '<ops JSON>' --title "Tighter hook" [--note "why"] [--request r2] [--replaces p1,p2] [--apply] [--dir DIR]
   trailerkit studio proposals [--dir DIR] [--json]
       The studio's timeline as an agent reads it, a proposal made of edit operations (a JSON list
       of ops, or {"variants":[{"title","ops"}, ...]}) that the user accepts or rejects in the
@@ -187,6 +187,7 @@ try {
       note: { type: 'string' },
       request: { type: 'string' },
       apply: { type: 'boolean' },
+      replaces: { type: 'string' },
       help: { type: 'boolean', short: 'h' },
       version: { type: 'boolean', short: 'v' },
     },
@@ -307,7 +308,7 @@ try {
       let body;
       try { body = JSON.parse(rest.join(' ')); } catch (e) { throw new Error(`the ops are not JSON: ${e.message}`); }
       const args = Array.isArray(body) ? { ops: body } : body;
-      const r = studioEdit(dir, { ...args, title: values.title ?? args.title, note: values.note ?? args.note, request: values.request ?? args.request, apply: values.apply ?? args.apply, author: process.env.TRAILERKIT_AUTHOR || 'agent (CLI)' });
+      const r = studioEdit(dir, { ...args, title: values.title ?? args.title, note: values.note ?? args.note, request: values.request ?? args.request, apply: values.apply ?? args.apply, replaces: values.replaces ? values.replaces.split(',').map((x) => x.trim()).filter(Boolean) : args.replaces, author: process.env.TRAILERKIT_AUTHOR || 'agent (CLI)' });
       console.log(values.json && r.data ? JSON.stringify(r.data, null, 2) : r.text);
     } else {
       const { findPageDir } = await import('../lib/studio.mjs');

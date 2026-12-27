@@ -330,6 +330,44 @@ test('studio_edit: proposals and variants appear live in the studio, tied to a r
   ev.close();
 });
 
+test('replaces and studio_withdraw: the agent takes back its drafts, and the studio stops showing them', async () => {
+  await reset();
+  const ev = listen();
+  await ev.wait((e) => e.event === 'hello');
+  const draft = await call('studio_edit', { dir, title: 'Punchier', variants: [{ title: 'Fast cut', ops: [{ op: 'speed', clip: 'hook', speed: 1.5 }] }, { title: 'Drop the proof', ops: [{ op: 'delete', clip: 'proof' }] }] });
+  const ids = [...textOf(draft).matchAll(/(p\d+) "/g)].map((m) => m[1]);
+  assert.equal(ids.length, 2, textOf(draft));
+  // refined: the new set replaces the drafts in one call
+  const fin = await call('studio_edit', { dir, title: 'Punchier', replaces: ids, variants: [{ title: 'Fast cut', ops: [{ op: 'speed', clip: 'hook', speed: 1.4 }] }, { title: 'Drop the proof', ops: [{ op: 'delete', clip: 'proof' }, { op: 'length', clip: 'end', seconds: 5 }] }] });
+  assert.ok(!fin.isError, textOf(fin));
+  assert.match(textOf(fin), new RegExp(`Withdrew ${ids.join(', ')}: the studio no longer shows them`));
+  for (const id of ids) {
+    const e = await ev.wait((x) => x.event === 'proposal' && x.data.id === id && x.data.state === 'superseded', 5000, `${id} superseded, live`);
+    assert.match(e.data.proposal.reason, /^replaced by p\d+, p\d+$/);
+  }
+  const all = (await api('/api/proposals')).json;
+  const list = (Array.isArray(all) ? all : all.proposals).filter((p) => p.groupTitle === 'Punchier' && +p.id.slice(1) >= +ids[0].slice(1));
+  assert.deepEqual(list.map((p) => `${p.title}:${p.state}`), ['Fast cut:superseded', 'Drop the proof:superseded', 'Fast cut:open', 'Drop the proof:open']);
+  assert.ok(list.filter((p) => p.state === 'open').every((p) => JSON.stringify(p.replaces) === JSON.stringify(ids)));
+  // a superseded proposal can't be accepted
+  assert.equal((await api(`/api/proposals/${ids[0]}/accept`, 'POST', {})).status, 409);
+  // withdraw: an open one goes, an accepted one stays, unknown ids are refused, another author's are refused
+  const open = list.filter((p) => p.state === 'open').map((p) => p.id);
+  await api(`/api/proposals/${open[0]}/accept`, 'POST', {});
+  const one = await call('studio_edit', { dir, title: 'Quiet', ops: [{ op: 'mute', track: 'sfx' }] });
+  const qid = /(p\d+) "Quiet"/.exec(textOf(one))[1];
+  const w = await call('studio_withdraw', { dir, ids: [qid, open[0]], reason: 'not needed' });
+  assert.ok(!w.isError, textOf(w));
+  assert.match(textOf(w), new RegExp(`Withdrew ${qid} "Quiet"\\. ${open[0]} was already decided by the user and stays as it is\\.`));
+  assert.match(textOf(await call('studio_withdraw', { dir, ids: ['p999'] })), /no proposal p999/);
+  const mine = await api('/api/proposals', 'POST', { title: 'My cut 1', ops: [{ op: 'style', name: 'keynote' }] });
+  const theirs = mine.json?.proposals?.[0]?.id ?? mine.json?.[0]?.id ?? mine.json?.id;
+  assert.ok(theirs, JSON.stringify(mine.json));
+  assert.match(textOf(await call('studio_withdraw', { dir, ids: [theirs] })), /not yours/);
+  assert.match(textOf(await call('studio_edit', { dir, title: 'x', replaces: [theirs], ops: [{ op: 'mute', track: 'music' }] })), /replaces: .* not yours/);
+  ev.close();
+});
+
 test('studio_edit apply: true writes edit.json, which the studio takes as an undoable outside change', async () => {
   await reset();
   const ev = listen();

@@ -63,7 +63,8 @@ tools (with or without a studio running) and by the server. One proposal:
   and `after` come from `diffEdits(base edit, edit)`.
 - `group`: proposals made together as alternatives ("variants"). Their titles are the variant
   names. Accepting one marks the rest of its group `rejected`.
-- `state`: `open` → `accepted` | `rejected`. `accepted` holds the indexes of the ops taken when
+- `state`: `open` → `accepted` | `rejected` | `superseded` (withdrawn by its author with `studio_edit`
+  `replaces: [ids]` or `studio_withdraw`; the new ones carry `replaces`, the old ones a `reason`). `accepted` holds the indexes of the ops taken when
   only some were (else null).
 - Helpers (`lib/proposals.mjs`): `readProposals(dir)`, `addProposals(dir, list)` (assigns ids
   `p<n>` and `g<n>`), `setProposal(dir, id, patch)`; `dir` is the page's folder.
@@ -98,6 +99,9 @@ Server (`lib/studio.mjs`):
   current edit, or a proposal's), returned as MCP image content, so the agent sees what it did.
   Uses the existing snap path with an edit file.
 - `studio_proposals { dir }` → proposals and their states, so the agent learns what was accepted.
+- `studio_withdraw { dir, ids, reason? }` → takes back the caller's own open proposals (decided ones
+  stay; another author's are refused). `studio_edit` takes `replaces: [ids]` to withdraw drafts in the
+  same call as their replacements.
 - `studio_requests` / `studio_resolve` stay; `studio_resolve` accepts `proposals: [ids]` and the
   request then lists them.
 

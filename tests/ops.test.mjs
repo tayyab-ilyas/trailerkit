@@ -115,3 +115,11 @@ test('the timeline as text and rows, for an agent', () => {
   assert.match(t, /#cta \[end\]: “Try it free”$/m);
   assert.match(describeTimeline(emptyEdit(), ctx), /the page as it is/);
 });
+
+test('texts read by where they are when their key is a generated CSS path', () => {
+  const c = { ...ctx, texts: [...ctx.texts, { key: '.tk-hud>div:nth-of-type(13)>span:nth-of-type(1)', text: 'Five styles', scene: 'proof' }, { key: 'body>p', text: 'Loose' }] };
+  const { edit, summaries } = applyOps(emptyEdit(), [{ op: 'text', key: '.tk-hud>div:nth-of-type(13)>span:nth-of-type(1)', value: 'All code' }, { op: 'text', key: 'body>p', value: 'Tight' }, { op: 'text', key: '#cta', value: 'Go' }], c);
+  assert.deepEqual(summaries, ['Text in proof: “All code”', 'Text on screen: “Tight”', 'Text #cta: “Go”']);
+  const d = diffEdits(emptyEdit(), edit, c).changes.map((x) => x.summary);
+  assert.deepEqual(d, ['Text in proof: “Five styles” → “All code”', 'Text on screen: “Loose” → “Tight”', 'Text #cta: “Try it free” → “Go”']);
+});

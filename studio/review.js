@@ -198,6 +198,9 @@ export function open(id, { side } = {}) {
   if (p.group) variantOf.set(p.group, p.id);
   S.review = { id: p.id, side: side || was?.side || 'after', picks: null, rebased: false, conflict: null, focus: null, entered: was?.entered || performance.now() };
   if (!was) { H.pause?.(); H.select?.(new Set()); document.body.classList.add('reviewing'); barEl.classList.remove('out'); }
+  // the review's keys (B, Enter, Esc, arrows) must not go to a text box that kept the focus, like the Ask box after sending
+  const ae = document.activeElement;
+  if (ae && (ae.tagName === 'TEXTAREA' || (ae.tagName === 'INPUT' && ae.type !== 'checkbox') || ae.isContentEditable)) ae.blur();
   compute();
   emit('review'); draw();
   announce(`Reviewing ${p.title}. ${plural(S.review.rows.length, 'change')}. B switches before and after, Enter accepts, Escape leaves.`);

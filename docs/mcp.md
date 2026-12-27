@@ -67,7 +67,8 @@ Paths are absolute or relative to the server's working directory. Claude Code an
 | `studio_state` | The studio's timeline as an agent reads it (`dir`): the clips numbered in order with their video and page times and speeds, the length, style, score and mutes, the page's scenes and texts (by key), and the open requests and proposals; then the same as JSON. |
 | `studio_edit` | Changes the timeline with the editor's own operations (`ops`: trim, speed, length, move, split, delete, duplicate, insert, text, style, score, mute), as a **proposal** (`title`, `note`, `request`) the user accepts or rejects in the studio; `variants` (2–6, each with its own `title` and `ops`) offers alternatives, of which the user accepts one. Answers with the changes in words and the length before and after, or the op that failed and the timeline it ran on. `apply: true` writes `edit.json` instead. See [studio.md](studio.md#your-agent-on-the-timeline). |
 | `studio_look` | Frames of the edited video (`dir`; `proposal` for a proposal's edit; `at`: video seconds, default the middle of each clip; `width`, default 640) on one labelled contact sheet, **returned as an image**. |
-| `studio_proposals` | The proposals and their states (`open`, `accepted`, possibly only some ops, or `rejected`), so the agent learns what the user decided. |
+| `studio_proposals` | The proposals and their states (`open`, `accepted`, possibly only some ops, `rejected`, or `superseded`), so the agent learns what the user decided. |
+| `studio_withdraw` | Takes back the agent's own open proposals (`ids`, `reason`): the studio stops showing them. To replace drafts in one step, `studio_edit` takes `replaces: [ids]`. |
 
 Renders are jobs rather than one long call because they take minutes and many clients time out requests after about a minute.
 
