@@ -99,6 +99,12 @@ Usage:
   trailerkit studio resolve <id> working|done|failed ["note"] [--dir DIR]
       The requests sent from the studio to your coding agent, and answering one (skill/studio.md).
       DIR is the project, the page's folder or the page (default: the current folder).
+  trailerkit studio state [--dir DIR] [--json]
+  trailerkit studio propose '<ops JSON>' --title "Tighter hook" [--note "why"] [--request r2] [--apply] [--dir DIR]
+  trailerkit studio proposals [--dir DIR] [--json]
+      The studio's timeline as an agent reads it, a proposal made of edit operations (a JSON list
+      of ops, or {"variants":[{"title","ops"}, ...]}) that the user accepts or rejects in the
+      studio, and the proposals with their states. --apply writes edit.json instead of proposing.
 
 Music (default: whatever the page sets, usually generate):
   --music generate     the page's own score, no license needed
@@ -177,6 +183,10 @@ try {
       host: { type: 'string' },
       'no-open': { type: 'boolean' },
       agent: { type: 'string' },
+      title: { type: 'string' },
+      note: { type: 'string' },
+      request: { type: 'string' },
+      apply: { type: 'boolean' },
       help: { type: 'boolean', short: 'h' },
       version: { type: 'boolean', short: 'v' },
     },
@@ -286,6 +296,27 @@ try {
         console.log(`\nIn the page: Trailerkit.create({ …, score: ${JSON.stringify(s.score)} })`);
       }
     } else throw new Error(`Unknown pack command "${pagePath}" (use add, list, remove or score)`);
+  } else if (cmd === 'studio' && !values.help && ['state', 'propose', 'proposals'].includes(pagePath)) {
+    const { studioState, studioEdit } = await import('../lib/mcp.mjs');
+    const dir = values.dir ?? '.';
+    if (pagePath === 'state') {
+      const r = studioState(dir);
+      console.log(values.json ? JSON.stringify(r.data, null, 2) : r.text);
+    } else if (pagePath === 'propose') {
+      if (!rest.length) throw new Error('studio propose needs the ops as JSON: trailerkit studio propose \'[{"op":"speed","clip":1,"speed":1.5}]\' --title "Faster open"');
+      let body;
+      try { body = JSON.parse(rest.join(' ')); } catch (e) { throw new Error(`the ops are not JSON: ${e.message}`); }
+      const args = Array.isArray(body) ? { ops: body } : body;
+      const r = studioEdit(dir, { ...args, title: values.title ?? args.title, note: values.note ?? args.note, request: values.request ?? args.request, apply: values.apply ?? args.apply, author: process.env.TRAILERKIT_AUTHOR || 'agent (CLI)' });
+      console.log(values.json && r.data ? JSON.stringify(r.data, null, 2) : r.text);
+    } else {
+      const { findPageDir } = await import('../lib/studio.mjs');
+      const { readProposals } = await import('../lib/proposals.mjs');
+      const list = readProposals(findPageDir(dir));
+      if (values.json) console.log(JSON.stringify(list, null, 2));
+      else if (!list.length) console.log('No proposals.');
+      else for (const p of list) console.log(`${p.id}${p.group ? ` (${p.group})` : ''}  [${p.state}]  ${p.title}: ${p.before.toFixed(2)} s → ${p.after.toFixed(2)} s\n${p.changes.map((c) => `     - ${c.summary}`).join('\n')}`);
+    }
   } else if (cmd === 'studio' && !values.help && (pagePath === 'requests' || pagePath === 'resolve')) {
     const { findPageDir, readRequests, resolveRequest } = await import('../lib/studio.mjs');
     const dir = findPageDir(values.dir ?? '.');

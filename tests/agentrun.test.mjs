@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 import { startStudio } from '../lib/studio.mjs';
 import {
   PROVIDERS, claudeParser, codexParser, geminiParser, createDetector, fakeProvider, buildPrompt, spawnSpec, mergeSettings,
-  readSettings, DEFAULT_SETTINGS, projectRoot, trailerkitCommands, systemPrompt, which,
+  readSettings, DEFAULT_SETTINGS, projectRoot, trailerkitCommands, systemPrompt, which, mcpConfig,
 } from '../lib/agentrun.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -116,6 +116,32 @@ test('claude: print mode with stream-json, acceptEdits, scoped tools, never --ba
   assert.ok(trailerkitCommands(cli).includes('npx @txyyxb/trailerkit'));
 });
 
+test('claude: the run gets this install\'s trailerkit MCP server, and no other', () => {
+  const claude = PROVIDERS.find((p) => p.id === 'claude');
+  const a = claude.command({ prompt: 'x', systemFile: '/x/system.md', mcpFile: '/x/mcp.json', root: '/proj', cli: 'trailerkit', features: { permissionPrompts: true } }).args;
+  assert.equal(a[a.indexOf('--mcp-config') + 1], '/x/mcp.json');
+  assert.ok(a.includes('--strict-mcp-config'));
+  // a variadic flag must not swallow the next one: the MCP config sits between two flags
+  assert.ok(a[a.indexOf('--mcp-config') + 2].startsWith('--'));
+  const allowed = a.slice(a.indexOf('--allowedTools') + 1, a.indexOf('--disallowedTools'));
+  assert.ok(allowed.includes('mcp__trailerkit'), 'its tools are allowed');
+  const m = mcpConfig().mcpServers.trailerkit;
+  assert.equal(m.command, process.execPath);
+  assert.deepEqual([resolve(m.args[0]), m.args[1]], [join(ROOT, 'bin', 'trailerkit.mjs'), 'mcp']);
+  assert.deepEqual(Object.keys(mcpConfig().mcpServers), ['trailerkit']);
+});
+
+test('the prompt: timeline first (studio_state, studio_edit with the request, variants, studio_look), files only for the rest', () => {
+  const p = buildPrompt({ id: 'r4', kind: 'change', text: 'make it punchier' }, { root: proj, pagePath: page, cli: 'npx @txyyxb/trailerkit' });
+  assert.match(p, /1\. Read the timeline: studio_state \{ "dir": "trailerkit\/index\.html" \}/);
+  assert.match(p, /PROPOSE with studio_edit \{[^}]*"request": "r4" \}/);
+  assert.match(p, /2-3 "variants"/);
+  assert.match(p, /studio_look \{ "dir": "trailerkit\/index\.html", "proposal"/);
+  assert.match(p, /Only for what the edit can't do \(new visuals, animation, layout/);
+  assert.match(p, /MCP tools aren't available[\s\S]*studio propose '<ops JSON>' --title "…" --request r4 --dir trailerkit\/index\.html/);
+  assert.match(p, /name each proposal you made \(its id and title/);
+});
+
 test('the other CLIs: project-scoped, edits on, no blanket skip (cursor-agent says why it needs --force)', () => {
   const by = Object.fromEntries(PROVIDERS.map((p) => [p.id, p]));
   const ctx = { prompt: 'P', systemFile: 's', root: '/proj', cli: 'npx @txyyxb/trailerkit' };
@@ -193,7 +219,7 @@ test('the prompt: the request, where it is, the one-scene workflow, and no studi
   const b = buildPrompt({ id: 'r8', kind: 'bake', text: 'Bake', edit: { version: 1, clips: [{ in: 0, out: 2 }] }, native: { duration: 9 } }, { root: proj, pagePath: page, cli: 'x' });
   assert.match(b, /"Bake" procedure/);
   assert.match(b, /"clips":\[\{"in":0,"out":2\}\]/);
-  assert.match(systemPrompt('npx @txyyxb/trailerkit'), /# Requests from trailerkit studio[\s\S]*npx @txyyxb\/trailerkit studio requests/);
+  assert.match(systemPrompt('npx @txyyxb/trailerkit'), /# Working with trailerkit studio[\s\S]*npx @txyyxb\/trailerkit studio requests/);
   assert.equal(projectRoot(pageDir), proj);
   assert.equal(projectRoot(proj), proj);
 });
@@ -276,9 +302,28 @@ test('a run: ask → working with progress events → done, the summary as the n
   assert.equal(resolve(rec.cwd), resolve(proj));
   assert.match(rec.stdin, /Request r\d+ \(change\): "make pricing punchier, edit it"/);
   assert.match(rec.stdin, /Scene: pricing/);
-  assert.match(readFileSync(rec.system, 'utf8'), /# Requests from trailerkit studio/);
+  assert.match(readFileSync(rec.system, 'utf8'), /# Working with trailerkit studio/);
   assert.match(readFileSync(page, 'utf8'), /fake agent was here/, 'its edit landed');
   assert.ok(!alive(rec.pid));
+});
+
+test('a run on the timeline: the agent gets the MCP config, proposes for its request, and names the proposal', async () => {
+  // what the studio learned about the page (the keynote example: one 32 s clip)
+  writeFileSync(join(pageDir, '.trailerkit', 'studio', 'native.json'), JSON.stringify({ duration: 32, scenes: [], page: 'index.html' }));
+  const r = await api('/api/ask', 'POST', { text: 'propose a faster open' });
+  assert.equal(r.status, 200);
+  const done = await settled(r.json.id);
+  assert.equal(done.state, 'done', done.note);
+  const pid = /Proposed (p\d+) "Faster open"/.exec(done.note)?.[1];
+  assert.ok(pid, done.note);
+  assert.match(done.note, /32\.0 s → 16\.0 s/);
+  assert.deepEqual(done.proposals, [pid], 'the request lists it');
+  const prop = (await api('/api/proposals')).json.find((p) => p.id === pid);
+  assert.deepEqual([prop.request, prop.state, prop.author], [r.json.id, 'open', 'Test agent']);
+  assert.ok(done.runner.log.some((e) => e.kind === 'tool' && e.text === 'trailerkit studio edit'), JSON.stringify(done.runner.log.map((e) => e.text)));
+  const rec = JSON.parse(readFileSync(record, 'utf8'));
+  assert.deepEqual(JSON.parse(readFileSync(rec.mcp, 'utf8')), mcpConfig(), 'the MCP config it was given');
+  assert.match(rec.stdin, new RegExp(`studio_edit \\{[^}]*"request": "${r.json.id}"`));
 });
 
 test('a failed run keeps the error tail, and Retry runs it again', async () => {

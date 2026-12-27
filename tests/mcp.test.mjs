@@ -47,11 +47,31 @@ test('identifies itself and lists its tools, resources and prompt', async () => 
   assert.equal(client.getServerVersion().version, PKG.version);
   assert.match(client.getInstructions() ?? '', /launch videos/);
   const { tools } = await client.listTools();
-  assert.deepEqual(tools.map((t) => t.name).sort(), ['analyze_music', 'check_storyboard', 'doctor', 'generate_voice', 'guide', 'init', 'list_beats', 'list_packs', 'preview_beat', 'render', 'render_status', 'snap', 'studio_requests', 'studio_resolve']);
+  assert.deepEqual(tools.map((t) => t.name).sort(), ['analyze_music', 'check_storyboard', 'doctor', 'generate_voice', 'guide', 'init', 'list_beats', 'list_packs', 'preview_beat', 'render', 'render_status', 'snap', 'studio_edit', 'studio_look', 'studio_proposals', 'studio_requests', 'studio_resolve', 'studio_state']);
   const { resources } = await client.listResources();
   assert.ok(resources.some((r) => r.uri === 'trailerkit://docs/SKILL.md'));
   const { prompts } = await client.listPrompts();
   assert.deepEqual(prompts.map((p) => p.name), ['launch_video']);
+});
+
+test('the studio tools, on a page the studio has not shown yet, say to open it there first', async () => {
+  const d = join(tmp, 'never-opened');
+  const { mkdirSync } = await import('node:fs');
+  mkdirSync(d, { recursive: true });
+  writeFileSync(join(d, 'index.html'), TINY);
+  const st = await client.callTool({ name: 'studio_state', arguments: { dir: d } });
+  assert.ok(!st.isError, textOf(st));
+  assert.match(textOf(st), /open it in trailerkit studio once[\s\S]*Open requests: none\nOpen proposals: none/);
+  const ed = await client.callTool({ name: 'studio_edit', arguments: { dir: d, title: 'x', ops: [{ op: 'delete', clip: 1 }] } });
+  assert.ok(ed.isError && /open it in trailerkit studio once/.test(textOf(ed)), textOf(ed));
+  assert.match(textOf(await client.callTool({ name: 'studio_proposals', arguments: { dir: d } })), /No proposals/);
+  const look = await client.callTool({ name: 'studio_look', arguments: { dir: d } });
+  assert.ok(look.isError && /Pass at \(video seconds\)/.test(textOf(look)), textOf(look));
+  const { tools } = await client.listTools();
+  const edit = tools.find((t) => t.name === 'studio_edit');
+  assert.match(edit.description, /PROPOSAL[\s\S]*variants[\s\S]*\{"op":"trim","clip":3/, 'an ops cheat sheet, so it can be used cold');
+  assert.match(client.getInstructions(), /studio_state[\s\S]*studio_edit[\s\S]*studio_look/);
+  assert.match(textOf(await client.callTool({ name: 'guide', arguments: { topic: 'studio' } })), /## Propose on the timeline[\s\S]*\| `trim` \|/);
 });
 
 test('init installs the skill and runtime, and is idempotent', async () => {
