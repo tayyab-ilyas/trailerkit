@@ -70,6 +70,7 @@ Previews in the browser play the same choice (`?music=none`, `?src=song.mp3&star
 - **text**: new words for the page's text elements, put in before `build()`, so split and typed text uses them.
 - **style**: replaces the page's style.
 - **mute**: `stems.sfx()` / `stems.music()` return `null`, and the preview leaves them (and the voice) out.
+- **footage** (media clips: a video file in the page's folder, e.g. a screen recording): shown over the whole stage, on black, while the clip plays; `seek(T)` waits for the file's frame, and the page holds still underneath. The renderer mixes the file's own sound for those ranges (`mute.media` drops it).
 
 The page's own code is unchanged by an edit: `reel.DURATION` and every time the page schedules stay in page time. Without an edit nothing changes.
 

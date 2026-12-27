@@ -15,10 +15,11 @@ import { baseScenes, effectiveClips, project as projectView } from './model.js';
 import { handleKey, shortcutSheet } from './keys.js';
 import { STEM_KINDS, stemSig, stemKey, b64ToBytes } from './stems.js';
 import { icon, logo } from './icons.js';
+import { mountFootage, mediaStrip, mediaView, MEDIA_COLOR } from './footage.js';
 import { h, $, toast, announce, installTooltips, closePopover, modal, ensureUiStyle, toastsShown } from './ui.js';
 
 const S = state;
-let preview, mixer, tl, insp, top;
+let preview, mixer, tl, insp, top, footage;
 let scenes = [], view = null, scoreBuilding = false, motionBlur = 0, thumbHash = null, thumbMap = new Map(), thumbSeq = 0, thumbAspect = 16 / 9;
 let loadToken = 0, lookKey = null, wasPlaying = false, lastBlip = 0, pageSeq = 0;
 
@@ -234,14 +235,18 @@ function duplicate() {
   const sel = [...S.sel]; if (sel.length !== 1) { announce('Select one clip to duplicate'); return; }
   commit(withClips(duplicateClip(clips(), sel[0])), { label: 'Duplicated', select: [sel[0] + 1] });
 }
+// a clip with new timing (a media clip keeps its file, and takes a new fit)
+const retimed = (x, c) => (x.media ? { media: x.media, scene: null, in: c.in, out: c.out, speed: c.speed, fit: c.fit || x.fit || 'contain' } : { scene: x.scene, in: c.in, out: c.out, speed: c.speed });
+// the frame under a trim: the page's, or for footage the file's
+const frameAt = (c, p) => { if (c?.media && footage?.showFile(c, p)) chip(`File frame ${p.toFixed(2)} s`); else { preview.showNative(p); chip(`Page frame ${p.toFixed(2)} s`); } };
 function liveClip(k, c) {
-  const cl = clips().map((x, i) => (i === k ? { scene: x.scene, in: c.in, out: c.out, speed: c.speed } : x));
+  const cl = clips().map((x, i) => (i === k ? retimed(x, c) : x));
   const prev = clips()[k];
   S.edit = withClips(cl); refreshView(); emit('edit');
-  if (Math.abs(prev.in - c.in) > 1e-9) { preview.showNative(c.in); chip(`Page frame ${c.in.toFixed(2)} s`); }
-  else if (Math.abs(prev.out - c.out) > 1e-9) { preview.showNative(Math.max(c.in, c.out - 1 / FPS)); chip(`Page frame ${c.out.toFixed(2)} s`); }
+  if (Math.abs(prev.in - c.in) > 1e-9) frameAt(prev, c.in);
+  else if (Math.abs(prev.out - c.out) > 1e-9) frameAt(prev, Math.max(c.in, c.out - 1 / FPS));
 }
-function commitClip(k, c) { chip(null); const cl = clips().map((x, i) => (i === k ? { scene: x.scene, in: c.in, out: c.out, speed: c.speed } : x)); if (!commit(withClips(cl), { label: 'Clip changed', select: [k] })) showEdit(S.saved.edit); showFrame(); }
+function commitClip(k, c) { chip(null); const cl = clips().map((x, i) => (i === k ? retimed(x, c) : x)); if (!commit(withClips(cl), { label: 'Clip changed', select: [k] })) showEdit(S.saved.edit); showFrame(); }
 function setText(key, v) { const text = { ...(S.edit.text || {}) }; if (v == null) delete text[key]; else text[key] = v; commit({ ...S.edit, text }, { label: 'Text changed' }); }
 function setMute(kind, v) { commit({ ...S.edit, mute: { ...S.edit.mute, [kind]: !!v } }, { label: `${kind === 'sfx' ? 'Effects' : kind[0].toUpperCase() + kind.slice(1)} ${v ? 'muted' : 'on'}` }); mixer.applyMix(); }
 function setSelection(sel, { quiet } = {}) { S.sel = sel; emit('selection'); if (sel.size === 1 && !quiet) { const c = view?.lay[[...sel][0]]; if (c) announce(`Selected ${c.scene || 'clip'}, ${c.len.toFixed(2)} seconds`); } }
@@ -272,7 +277,7 @@ async function loadPage(reason = 'reload') {
     // the page's fingerprint as the server served it (unless the page has changed again since)
     let ph = null; try { ph = cur.win.__trailerkitPageHash || null; } catch { /* gone */ }
     if (ph && seq === pageSeq) S.pageHash = ph;
-    S.loaded = { tracks: tr, clips: (tr.clips || []).map(({ scene, in: i, out, speed }) => ({ scene, in: i, out, speed })), studio: cur.studio, W: tr.W, H: tr.H, basic: !!cur.studio.basic };
+    S.loaded = { tracks: tr, clips: (tr.clips || []).map(({ scene, in: i, out, speed, media, fit }) => (media ? { media, scene: null, in: i, out, speed, fit } : { scene, in: i, out, speed })), studio: cur.studio, W: tr.W, H: tr.H, basic: !!cur.studio.basic };
     const nat = cur.studio.native;
     const changed = !S.native || Math.abs(S.native.duration - nat.duration) > 1e-6 || JSON.stringify(S.native.scenes) !== JSON.stringify(nat.scenes);
     S.native = { duration: nat.duration, scenes: nat.scenes || [] };
@@ -620,7 +625,7 @@ async function boot() {
     scoreBuilding: () => scoreBuilding, frameAspect: () => thumbAspect,
     select: setSelection, seek: (T, o) => { setTime(T); if (o?.scrub && performance.now() - lastBlip > 70) { lastBlip = performance.now(); mixer.blip(S.time); } },
     scrubStart: () => { wasPlaying = S.playing; if (S.playing) pause(); }, scrubEnd: () => { if (wasPlaying) play(1); wasPlaying = false; },
-    previewNative: (p) => { preview.showNative(p); chip(`Page frame ${p.toFixed(2)} s`); }, trimStart: () => { if (S.playing) pause(); }, trimEnd: () => { chip(null); showFrame(); },
+    previewNative: (p, c) => frameAt(c, p), mediaColor: () => MEDIA_COLOR, mediaStrip, trimStart: () => { if (S.playing) pause(); }, trimEnd: () => { chip(null); showFrame(); },
     commit: (cl, o) => commit(withClips(cl), o), loopChanged: () => emit('loop'), announce,
     toggleMute: (k) => setMute(k, !S.edit?.mute?.[k]), toggleSolo: (k) => { S.solo.has(k) ? S.solo.delete(k) : S.solo.add(k); mixer.applyMix(); emit('mixer'); },
   };
@@ -628,12 +633,13 @@ async function boot() {
   tl.canvasBox.id = 'tl-focus';
   insp = new Inspector($('#inspector'), {
     clips, layout: () => view?.lay || [], native: nativeD, duration, roleOf, beatOf: (id) => sceneOf(id)?.beat || null, scenes: () => scenes,
-    liveClip, commitClip, split, duplicate, remove, select: setSelection, setText, setMute, ask: askAgent,
+    liveClip, commitClip, split, duplicate, remove, select: setSelection, setText, setMute, ask: askAgent, mediaView,
     bake: confirmBake, dismiss: dismissRequest,
     resetEdit: () => { if (isEmptyEdit(S.edit)) { announce('Nothing to reset'); return; } if (commit(emptyEdit(), { label: 'Edit reset', select: [] })) toast('The edit is reset to the page as it is', { action: () => history('undo'), actionLabel: 'Undo' }); },
     selectScene: (id) => { const k = view?.lay.findIndex((c) => c.scene === id) ?? -1; if (k >= 0) { setSelection(new Set([k])); setTime(view.lay[k].start); tl.reveal(view.lay[k].start); } },
   });
   mountAgent(insp);
+  footage = mountFootage({ preview, mixer, timeline: tl, clips, native: nativeD, commit: (cl, o) => commit(withClips(cl), o), seek: (T) => { setTime(T); tl.reveal(T); } });
   top = new TopBar($('#top-c'), $('#top-r'), {
     setFormat: (f) => { if (f === S.format) return; S.format = f; emit('project'); scheduleReload('format'); announce(`Format ${f}`); persist(); },
     setStyle: (s) => commit({ ...S.edit, style: s }, { label: s ? `Style ${s}` : 'The page’s own style' }),

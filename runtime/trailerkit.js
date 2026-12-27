@@ -808,10 +808,13 @@
     // it runs, on black, fitted by its `fit`; the page holds still underneath (warp gives the page time
     // it holds). A render's seek(T) resolves only once the file has seeked and its frame is presented;
     // the preview and the studio play it instead, with its own sound (unless the edit mutes "media").
-    // Pages whose edit has no media clips never get the layer.
+    // Pages whose edit has no media clips never get the layer. It sits next to the stage, not in it,
+    // with the stage's size and place, so the page's own effects on the stage (fx.js filters) and its
+    // camera never touch the footage.
     function footage() {
-      const layer = el('div', 'tk-footage', stage);
-      layer.style.cssText = 'position:absolute;inset:0;z-index:2147483000;background:#000;display:none;pointer-events:none;overflow:hidden';
+      const layer = el('div', 'tk-footage');
+      stage.after(layer);
+      layer.style.cssText = `position:fixed;left:50%;top:50%;width:${W}px;height:${H}px;transform:translate(-50%,-50%);z-index:2147483000;background:#000;display:none;pointer-events:none;overflow:hidden`;
       const vids = new Map();
       let shown = null, seq = 0;
       const video = (src) => {
@@ -842,6 +845,8 @@
       function reveal(v, fit) {
         if (shown !== v) { for (const x of vids.values()) if (x !== v) { x.style.display = 'none'; if (!x.paused) x.pause(); } v.style.display = 'block'; shown = v; }
         if (v.style.objectFit !== fit) v.style.objectFit = fit;
+        const tf = stage.style.transform || 'translate(-50%,-50%)'; // the stage's fit to the window
+        if (layer.style.transform !== tf) layer.style.transform = tf;
         layer.style.display = 'block';
       }
       // the file's time for t, inside the file (a little past a frame boundary, so float error never picks the frame before)

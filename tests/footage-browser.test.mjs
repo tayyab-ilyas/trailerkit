@@ -25,9 +25,10 @@ const tmp = mkdtempSync(join(tmpdir(), 'trailerkit-footage-'));
 const PAGE_BG = [0x20, 0x30, 0x40];
 
 /** A 4 s page: a solid background, a box that moves 100 px a second, and (unless `score: false`) a score. */
-function writePage(dir, { score = true } = {}) {
+function writePage(dir, { score = true, served = false } = {}) {
   mkdirSync(join(dir, 'media'), { recursive: true });
-  const rt = pathToFileURL(join(ROOT, 'runtime')).href;
+  // opened as a file, the runtime by its file URL; served by the studio, from its /runtime/
+  const rt = served ? '/runtime' : pathToFileURL(join(ROOT, 'runtime')).href;
   const file = join(dir, 'video.html');
   writeFileSync(file, `<!doctype html><html><head><meta charset="utf-8">
 <link rel="stylesheet" href="${rt}/trailerkit.css">
@@ -215,6 +216,57 @@ test('the studio imports footage, lists it, makes its filmstrip and checks clips
     res = await save([{ media: 'media/missing.mp4', in: 0, out: 1 }]);
     assert.equal(res.status, 400); assert.match((await res.json()).error, /not in the page's folder/);
   } finally {
+    await studio.close();
+  }
+});
+
+test('the studio UI: a video dropped on the timeline goes in at the playhead; the timeline and the inspector show it', { skip: skipB, timeout: 180000 }, async () => {
+  const dir = join(tmp, 'ui');
+  const file = writePage(dir, { served: true });
+  const studio = await startStudio({ page: file, port: 0, env: { ...process.env, TRAILERKIT_PACKS: join(tmp, 'no-packs') } });
+  const browser = await puppeteer.launch({ executablePath: findBrowser(), headless: true, args: ['--autoplay-policy=no-user-gesture-required'] });
+  try {
+    const page = await browser.newPage();
+    await page.setViewport({ width: 1440, height: 900 });
+    const errors = []; page.on('pageerror', (e) => errors.push(e.message)); page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+    await page.goto(studio.url, { waitUntil: 'load' });
+    await page.waitForFunction(() => window.__studio?.state.loaded && !document.body.classList.contains('is-loading'), { timeout: 90000 });
+    assert.ok(await page.$('#import-footage'), 'the toolbar has Import footage');
+    // the playhead inside the first scene (1 s): dropping a 3 s clip splits it there
+    const b64 = readFileSync(colourClip(join(tmp, 'drop.mp4'), { colors: ['red', '0x00ff00', 'blue'] })).toString('base64');
+    await page.evaluate(async (b64) => {
+      window.__studio.setTime(1);
+      const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)), f = new File([bytes], 'Screen Recording.mp4', { type: 'video/mp4' });
+      const dt = new DataTransfer(); dt.items.add(f);
+      const host = document.getElementById('timeline') || document.getElementById('tl-host');
+      for (const type of ['dragenter', 'dragover', 'drop']) host.dispatchEvent(new DragEvent(type, { dataTransfer: dt, bubbles: true, cancelable: true }));
+    }, b64);
+    await page.waitForFunction(() => window.__studio.state.saved.edit.clips.some((c) => c.media), { timeout: 30000 });
+    const clips = await page.evaluate(() => window.__studio.state.saved.edit.clips);
+    assert.deepEqual(clips.map((c) => [c.media ?? c.scene, c.in, c.out]), [['one', 0, 1], ['media/Screen-Recording.mp4', 0, 3], ['one', 1, 2], ['two', 2, 4]]);
+    // the reload: the page plays the footage; the timeline draws it in its colour; the inspector shows the file
+    await page.waitForFunction(() => window.__studio.state.loaded?.clips.some((c) => c.media), { timeout: 60000 });
+    const ui = await page.evaluate(async () => {
+      const S = window.__studio;
+      S.setTime(2.5); // 1.5 s into the file: green
+      await new Promise((r) => setTimeout(r, 600));
+      const w = document.querySelector('#frame iframe.live').contentWindow, layer = w.document.querySelector('.tk-footage');
+      const rect = S.timeline.rects.find((r) => r.c.media);
+      return { D: S.view.D, layer: layer?.style.display, t: layer?.querySelector('video').currentTime, kicker: document.querySelector('.insp-kicker')?.textContent, title: document.querySelector('.insp-title')?.textContent, rect: !!rect, sel: [...S.state.sel] };
+    });
+    assert.equal(ui.D, 7); assert.equal(ui.layer, 'block'); assert.ok(Math.abs(ui.t - 1.501) < 1e-3, `file time ${ui.t}`);
+    assert.ok(ui.rect, 'the timeline draws the media clip');
+    assert.deepEqual(ui.sel, [1]); assert.match(ui.kicker, /footage/); assert.equal(ui.title, 'Screen-Recording.mp4');
+    // the inspector's Fill and a trim past the file's end keep the file, clamped to its length
+    await page.click('.chips.fit button[data-fit="cover"]');
+    await page.waitForFunction(() => window.__studio.state.saved.edit.clips[1]?.fit === 'cover', { timeout: 15000 });
+    await page.evaluate(() => { const S = window.__studio; S.timeline.hooks.commit(S.timeline.hooks.clips().map((c, i) => (i === 1 ? { ...c, in: 0.5 } : c)), { label: 'trim' }); });
+    await page.waitForFunction(() => window.__studio.state.saved.edit.clips[1]?.in === 0.5, { timeout: 15000 });
+    const saved = await page.evaluate(() => window.__studio.state.saved.edit.clips[1]);
+    assert.deepEqual(saved, { media: 'media/Screen-Recording.mp4', scene: null, in: 0.5, out: 3, speed: 1, fit: 'cover' });
+    assert.deepEqual(errors.filter((e) => !/favicon/.test(e)), []);
+  } finally {
+    await browser.close();
     await studio.close();
   }
 });
