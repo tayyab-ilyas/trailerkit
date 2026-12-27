@@ -238,8 +238,8 @@ function liveClip(k, c) {
   const cl = clips().map((x, i) => (i === k ? { scene: x.scene, in: c.in, out: c.out, speed: c.speed } : x));
   const prev = clips()[k];
   S.edit = withClips(cl); refreshView(); emit('edit');
-  if (Math.abs(prev.in - c.in) > 1e-9) { preview.showNative(c.in); chip(`Showing page ${c.in.toFixed(2)}s`); }
-  else if (Math.abs(prev.out - c.out) > 1e-9) { preview.showNative(Math.max(c.in, c.out - 1 / FPS)); chip(`Showing page ${c.out.toFixed(2)}s`); }
+  if (Math.abs(prev.in - c.in) > 1e-9) { preview.showNative(c.in); chip(`Page frame ${c.in.toFixed(2)} s`); }
+  else if (Math.abs(prev.out - c.out) > 1e-9) { preview.showNative(Math.max(c.in, c.out - 1 / FPS)); chip(`Page frame ${c.out.toFixed(2)} s`); }
 }
 function commitClip(k, c) { chip(null); const cl = clips().map((x, i) => (i === k ? { scene: x.scene, in: c.in, out: c.out, speed: c.speed } : x)); if (!commit(withClips(cl), { label: 'Clip changed', select: [k] })) showEdit(S.saved.edit); showFrame(); }
 function setText(key, v) { const text = { ...(S.edit.text || {}) }; if (v == null) delete text[key]; else text[key] = v; commit({ ...S.edit, text }, { label: 'Text changed' }); }
@@ -485,7 +485,7 @@ function syncZoom() {
   if (!zoomRange || !tl) return;
   const k = (Math.log(tl.pps) - Math.log(tl.minPps())) / (Math.log(tl.maxPps()) - Math.log(tl.minPps()));
   zoomRange.value = String(Math.round(clamp(k, 0, 1) * 1000)); zoomRange.style.setProperty('--p', `${(clamp(k, 0, 1) * 100).toFixed(1)}%`);
-  const pps = tl.pps; zoomLabel.textContent = pps >= FPS * 6 ? `${Math.round(pps / FPS)} px/f` : Math.abs(pps - tl.fitNow()) < 0.01 ? 'fit' : `${Math.round(pps)} px/s`;
+  const pps = tl.pps; zoomLabel.textContent = Math.abs(pps - tl.fitNow()) < 0.01 ? 'fit' : pps >= FPS * 6 ? `${Math.round(pps / FPS)} px/f` : `${Math.round(pps)} px/s`;
 }
 function buildSplitter() {
   const sp = $('#splitter'), root = document.documentElement;
@@ -620,7 +620,7 @@ async function boot() {
     scoreBuilding: () => scoreBuilding, frameAspect: () => thumbAspect,
     select: setSelection, seek: (T, o) => { setTime(T); if (o?.scrub && performance.now() - lastBlip > 70) { lastBlip = performance.now(); mixer.blip(S.time); } },
     scrubStart: () => { wasPlaying = S.playing; if (S.playing) pause(); }, scrubEnd: () => { if (wasPlaying) play(1); wasPlaying = false; },
-    previewNative: (p) => { preview.showNative(p); chip(`Showing page ${p.toFixed(2)}s`); }, trimStart: () => { if (S.playing) pause(); }, trimEnd: () => { chip(null); showFrame(); },
+    previewNative: (p) => { preview.showNative(p); chip(`Page frame ${p.toFixed(2)} s`); }, trimStart: () => { if (S.playing) pause(); }, trimEnd: () => { chip(null); showFrame(); },
     commit: (cl, o) => commit(withClips(cl), o), loopChanged: () => emit('loop'), announce,
     toggleMute: (k) => setMute(k, !S.edit?.mute?.[k]), toggleSolo: (k) => { S.solo.has(k) ? S.solo.delete(k) : S.solo.add(k); mixer.applyMix(); emit('mixer'); },
   };
