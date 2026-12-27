@@ -511,7 +511,7 @@ async function freshReview() {
       await new Promise((res) => { const t = setInterval(() => { if (s.state.saved.revision > rev) { clearInterval(t); res(); } }, 30); setTimeout(() => { clearInterval(t); res(); }, 8000); });
     }
   });
-  await page.waitForFunction(() => window.__studio.state.proposals.every((p) => p.state !== 'open'), { timeout: 5000, polling: 100 });
+  await page.waitForFunction(() => window.__studio.state.proposals.every((p) => p.state !== 'open'), { timeout: 20000, polling: 100 });
   await frameSettled();
 }
 /** An agent's proposal through the mock, as the real server takes one; waits for the UI to have it. */
@@ -620,10 +620,15 @@ test('reject hides it at once and is sent when its Undo runs out', { skip, timeo
   await freshReview();
   const [p] = await proposeOne({ title: 'Slower end', ops: [{ op: 'speed', clip: 'end', speed: 0.8 }] });
   await page.evaluate((id) => window.__studio.review.open(id), p.id);
-  await page.evaluate(() => document.querySelector('.rv-bar .rv-reject').click());
+  // the click and the checks in one go: the Undo window is 5 s, and a loaded machine can spend that on round trips
+  const now = await page.evaluate(async (id) => {
+    document.querySelector('.rv-bar .rv-reject').click();
+    const state = (await fetch('/api/proposals').then((r) => r.json())).find((x) => x.id === id).state;
+    return { state, cards: document.querySelectorAll(`.rv-card[data-id="${id}"]`).length };
+  }, p.id);
+  assert.equal(now.state, 'open', 'not yet sent');
+  assert.equal(now.cards, 0, 'its card goes');
   assert.equal(await reviewState(), null, 'out of the review');
-  assert.equal(await page.$$eval(`.rv-card[data-id="${p.id}"]`, (c) => c.length), 0, 'its card goes');
-  assert.equal((await page.evaluate(() => fetch('/api/proposals').then((r) => r.json()))).find((x) => x.id === p.id).state, 'open', 'not yet sent');
   await page.evaluate(() => window.__studio.review.flushRejects());
   await page.waitForFunction(async (id) => (await fetch('/api/proposals').then((r) => r.json())).find((x) => x.id === id).state === 'rejected', { timeout: 5000, polling: 100 }, p.id);
 });

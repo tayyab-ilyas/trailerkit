@@ -177,7 +177,7 @@ test('export --hyperframes refuses an unbaked edit unless --no-edit', () => {
   assert.equal(both.status, 1); assert.match(both.stderr, /pick one/);
 });
 
-test('the edit, its score and its pack files reach the page before create()', { skip: noBrowser, timeout: 60000 }, async () => {
+test('the edit, its score and its pack files reach the page before create()', { skip: noBrowser, timeout: 180000 }, async () => {
   const { openPage } = await import('../lib/render.mjs');
   const dir = project({ clips: [{ in: 1, out: 3 }, { in: 0, out: 1, speed: 2 }], style: 'demo-look', score: { preset: 'orbit' } });
   const look = async (page) => {

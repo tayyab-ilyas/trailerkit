@@ -415,14 +415,17 @@ test('a time limit, and closing the studio stops a run', async () => {
     assert.equal(t2.runner.timedOut, true);
     assert.match(t2.note, /time limit/);
   } finally { /* below */ }
-  // a run in progress when the studio closes
-  const c = await call('/api/ask', 'POST', { text: 'slow, closed' });
+  await s2.close();
+  // a run in progress when the studio closes (a studio with no time limit to speak of, so the close is what stops it)
+  const s3 = await startStudio({ page: join(dir2, 'index.html'), port: 0, env, agent: 'fake', agents: { providers: [fakeProvider(FAKE)], timeoutMs: 120000 } });
+  const call3 = (p, m, b) => { const old = base; base = s3.url; const r = api(p, m, b); base = old; return r; };
+  const c = await call3('/api/ask', 'POST', { text: 'slow, closed' });
   void c;
   await sleep(50);
   const s3list = () => JSON.parse(readFileSync(join(dir2, '.trailerkit', 'studio', 'requests.json'), 'utf8'));
   await until(() => s3list().find((r) => r.text === 'slow, closed')?.state === 'working', 10000, 'the run to start');
   const pid = s3list().find((r) => r.text === 'slow, closed').runner.pid;
-  await s2.close();
+  await s3.close();
   const after = s3list().find((r) => r.text === 'slow, closed');
   assert.equal(after.state, 'failed');
   assert.match(after.note, /studio closed/);
