@@ -350,6 +350,41 @@ async function loadPage(reason = 'reload') {
  * synthesises it (seconds, for the music) and the result goes to the cache for next time. A stem made
  * for anything else is dropped at once, so a changed page or edit never plays the old sound.
  */
+/**
+ * A stem from the server: cached, or baked for us in the server's own headless tab (so the editor's
+ * thread never synthesises it), waiting for the bake. null when the server can't (no browser there):
+ * then the page in the preview makes it, as before.
+ */
+const bakeAsks = new Map();
+async function serverStem(kind, key, le) {
+  if (!key) return null;
+  const got = await api.stem(kind, key);
+  if (got) return got;
+  const size = SIZES[S.format] || null, id = JSON.stringify([le, size]);
+  if (!bakeAsks.has(id)) { if (bakeAsks.size > 24) bakeAsks.clear(); bakeAsks.set(id, api.bake({ edit: le, size })); }
+  const job = await bakeAsks.get(id);
+  if (!job?.id || job.state === 'off') { if (!job) bakeAsks.delete(id); return null; }
+  noteBake(job);
+  return api.stem(kind, key, { wait: 150 });
+}
+/** The server's bakes, for the music lane's progress (SSE "stems"). */
+const bakes = new Map();
+function noteBake(d) {
+  if (!d?.id) return;
+  bakes.set(d.id, { ...d, seen: performance.now() - (d.started ? Math.max(0, Date.now() - d.started) : 0) });
+  if (bakes.size > 30) bakes.delete(bakes.keys().next().value);
+  tl?.draw();
+}
+/** How far the bake of the sound being loaded is (0–1), or null when none is under way. */
+function bakeProgress() {
+  let best = null;
+  for (const b of bakes.values()) {
+    if (b.state !== 'building' && b.state !== 'queued') continue;
+    const p = b.state === 'queued' || !b.est ? 0.02 : Math.min(0.95, (performance.now() - b.seen) / 1000 / b.est);
+    if (best == null || p > best) best = p;
+  }
+  return best;
+}
 async function loadAudio(cur, token) {
   restoreMainStems(); // the main page's sound is worked out on the main side
   const voiceUrl = preview.voiceUrl();
@@ -373,9 +408,10 @@ async function loadAudio(cur, token) {
     const fn = cur.api.stems?.[kind];
     let data = null, made = false;
     if (fn && !le.mute[kind]) {
-      if (key) data = await api.stem(kind, key);
+      const got = await serverStem(kind, key, le);
       if (token !== loadToken) return;
-      if (!data) {
+      if (got?.bytes) data = got.bytes;
+      else if (!got?.none) {
         let b64 = null;
         try { b64 = await fn(); } catch (e) { console.warn('stem', kind, e); }
         if (b64) { data = b64ToBytes(b64); made = true; if (key) api.putStem(kind, key, data); }
@@ -440,8 +476,9 @@ async function altStems(alt, want) {
     if (key && main.key[kind] === key) { Object.assign(set, { buf: { ...set.buf, [kind]: main.buf[kind] }, peaks: { ...set.peaks, [kind]: main.peaks[kind] } }); set.key[kind] = key; set.sig[kind] = sig; return; }
     let data = null; const fn = alt.api.stems?.[kind];
     if (fn && !le.mute[kind]) {
-      if (key) data = await api.stem(kind, key);
-      if (!data) { let b64 = null; try { b64 = await fn(); } catch { b64 = null; } if (b64) { data = b64ToBytes(b64); if (key) api.putStem(kind, key, data); } }
+      const got = await serverStem(kind, key, le);
+      if (got?.bytes) data = got.bytes;
+      else if (!got?.none) { let b64 = null; try { b64 = await fn(); } catch { b64 = null; } if (b64) { data = b64ToBytes(b64); if (key) api.putStem(kind, key, data); } }
     }
     const buf = data ? await mixer.decode(data.slice(0)).catch(() => null) : null;
     set.buf[kind] = buf; set.peaks[kind] = buf ? peaksOf(buf) : null; set.key[kind] = key; set.sig[kind] = sig;
@@ -728,7 +765,7 @@ async function boot() {
   mixer = new Mixer();
   const hooks = {
     clips, loadedClips, project: projected, roleOf, beatOf: (id) => sceneOf(id)?.beat || null, peaks: (k) => mixer.peaks[k],
-    scoreBuilding: () => scoreBuilding, frameAspect: () => thumbAspect,
+    scoreBuilding: () => scoreBuilding, bakeProgress, frameAspect: () => thumbAspect,
     select: setSelection, seek: (T, o) => { setTime(T); if (o?.scrub && performance.now() - lastBlip > 70) { lastBlip = performance.now(); mixer.blip(S.time); } },
     scrubStart: () => { wasPlaying = S.playing; if (S.playing) pause(); }, scrubEnd: () => { if (wasPlaying) play(1); wasPlaying = false; },
     previewNative: (p, c) => frameAt(c, p), mediaColor: () => MEDIA_COLOR, mediaStrip, trimStart: () => { if (S.playing) pause(); }, trimEnd: () => { chip(null); showFrame(); },
@@ -835,6 +872,7 @@ async function boot() {
     },
     render: (r) => r?.id && upsertRender(r),
     proposal: (d) => R.event(d),
+    stems: (d) => noteBake(d),
     thumbs: (d) => {
       // only the set this tab asked for (another format, or another tab's, is not ours)
       if (!d || (d.hash && d.hash !== thumbHash)) return;

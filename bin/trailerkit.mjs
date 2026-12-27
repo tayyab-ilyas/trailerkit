@@ -87,6 +87,9 @@ Usage:
       installed packs into the project's trailerkit/packs/.
   trailerkit pack   score <preset> --duration S [--bpm N] [--key K] [--json]
       The score object and storyboard music block a score preset makes for a video S seconds long.
+  trailerkit studio --demo [folder]
+      The studio on a sample video (copied into ./trailerkit-demo, or the folder you name), with a few
+      sample suggestions to review. Nothing of your own needed: try it, then ask your agent for real edits.
   trailerkit studio [page.html|dir] [--port 4600] [--host 127.0.0.1] [--no-open] [--agent claude|manual]
       Opens a local editor for the video: the page next to a timeline to trim, reorder and speed up
       scenes, change texts, the style and the score, render, and send requests to your coding agent.
@@ -182,6 +185,7 @@ try {
       port: { type: 'string' },
       host: { type: 'string' },
       'no-open': { type: 'boolean' },
+      demo: { type: 'boolean' },
       agent: { type: 'string' },
       title: { type: 'string' },
       note: { type: 'string' },
@@ -341,8 +345,18 @@ try {
     const port = values.port == null ? 4600 : Number(values.port);
     if (!(Number.isInteger(port) && port >= 0 && port <= 65535)) throw new Error('--port must be a port number (0-65535)');
     const host = values.host ?? '127.0.0.1';
-    const studio = await startStudio({ page: pagePath ?? '.', port, host, open: !values['no-open'], ...(values.agent ? { agent: values.agent } : {}) });
+    let demo = null;
+    if (values.demo) { const { prepareDemo } = await import('../lib/demo.mjs'); demo = prepareDemo(pagePath ?? 'trailerkit-demo'); }
+    const studio = await startStudio({ page: demo ? demo.page : pagePath ?? '.', port, host, open: !values['no-open'], ...(values.agent ? { agent: values.agent } : {}) });
     console.log(`trailerkit studio: ${studio.url}\npage: ${studio.page}`);
+    if (demo) {
+      console.log(`\nThis is the demo: a sample video in ${demo.dir}${demo.fresh ? '' : ' (reused)'}.\n  - Press Review on a suggestion, B flips Before and After, 1-3 switch the variants.\n  - Ask the agent box: "make the opening faster, give me two versions" (needs Claude Code signed in).\n  - Your own video: run \`npx @txyyxb/trailerkit init\` in your project and ask your agent for one.`);
+      const { demoReady, seedDemo } = await import('../lib/demo.mjs');
+      (async () => {
+        for (let i = 0; i < 180 && !demoReady(demo.dir); i++) await new Promise((r) => setTimeout(r, 500));
+        try { const made = seedDemo(demo.dir); if (made.length) console.log(`  ${made.length} sample suggestions are on the timeline.`); } catch (e) { console.error(`could not add the sample suggestions: ${e.message}`); }
+      })();
+    }
     if (values.agent && values.agent !== 'manual') console.log(`requests run with: ${values.agent} (its own sign-in; stop a run from the studio)`);
     if (!['127.0.0.1', 'localhost', '::1'].includes(host)) console.log(`warning: --host ${host} lets anyone who can reach this machine on the network open and change this video`);
     console.log('Ctrl+C stops it.');

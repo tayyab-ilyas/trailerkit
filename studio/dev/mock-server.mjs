@@ -318,6 +318,8 @@ const server = createServer(async (req, res) => {
       clients.add(res); req.on('close', () => clients.delete(res)); return;
     }
     if (p === '/api/thumbs' && m === 'GET') return json(res, 200, { hash: pageHash(), every: 0.5, w: 320, duration: native?.duration ?? null, total: null, complete: thumbsDone, urls: [...thumbs].sort((a, b) => a.t - b.t) });
+    // no headless tab here: the UI makes the sound itself, as with a server that has no browser
+    if (p === '/api/stems/bake' && m === 'POST') return json(res, 200, { id: null, state: 'off' });
     if (p === '/api/renders' && m === 'GET') return json(res, 200, renders.map(pub));
     if (p === '/api/render' && m === 'POST') {
       const b = await body(req), d = new Date(), two = (n) => String(n).padStart(2, '0');

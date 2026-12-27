@@ -473,6 +473,19 @@ export class Timeline {
       if (x1 - x0 - dx > 40) { ctx.font = `650 9px ${SANS}`; ctx.letterSpacing = '0.09em'; ctx.fillStyle = lighten(col, 0.3); this.text(ctx, s.mood.toUpperCase(), x0 + 7 + dx, my0 + 9.5, x1 - x0 - 14 - dx); ctx.letterSpacing = '0px'; }
       ctx.restore();
     }
+    // the server is baking the score: how far it is, across the lane
+    if (!mpk && this.hooks.scoreBuilding()) {
+      const p = this.hooks.bakeProgress?.();
+      if (p != null) {
+        ctx.fillStyle = 'rgba(255,255,255,0.07)'; ctx.fillRect(0, ml.y + ml.h - 4, W, 2);
+        ctx.fillStyle = 'rgba(255,122,71,0.85)'; ctx.fillRect(0, ml.y + ml.h - 4, Math.max(4, W * p), 2);
+        ctx.font = `600 10px ${SANS}`; ctx.fillStyle = '#e9e5dd';
+        const label = `Making the score\u2026 ${Math.round(p * 100)}%`, tw = ctx.measureText(label).width;
+        ctx.fillStyle = 'rgba(20,20,20,0.72)'; ctx.beginPath(); ctx.roundRect(10, my0 + mh / 2 - 8, tw + 14, 16, 8); ctx.fill();
+        ctx.fillStyle = '#e9e5dd'; ctx.fillText(label, 17, my0 + mh / 2 + 3.5);
+        this.again = true;
+      }
+    }
     if (!v.sections.length) this.emptyLane(ctx, ml, 'No music');
     if (v.drop != null) {
       const x = Math.round(this.X(v.drop));

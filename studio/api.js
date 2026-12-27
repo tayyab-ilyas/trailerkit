@@ -33,14 +33,22 @@ export const api = {
   cancelRender: (id) => call('DELETE', `/api/render/${encodeURIComponent(id)}`),
   renders: () => call('GET', '/api/renders'),
   thumbs: (every = 0.5, w = 320, size = null) => call('GET', `/api/thumbs?every=${every}&w=${w}${size ? `&size=${encodeURIComponent(size)}` : ''}`, null, { timeout: 30000 }),
-  /** A cached stem (WAV bytes as an ArrayBuffer), or null when the server has none for the key. */
-  async stem(name, key) {
+  /**
+   * A cached stem: { bytes } (WAV, an ArrayBuffer), { none: true } when the page has no such sound, or
+   * null when the server has nothing for the key. `wait` (seconds) waits for a bake of the key under way.
+   */
+  async stem(name, key, { wait = 0 } = {}) {
     try {
-      const res = await fetch(`/api/stems/${name}?key=${key}`, { cache: 'no-store' });
-      if (res.status !== 200) return null; // 204: nothing cached for the key
+      const res = await fetch(`/api/stems/${name}?key=${key}${wait ? `&wait=${wait}` : ''}`, { cache: 'no-store' });
+      if (res.status === 204) return res.headers.get('x-trailerkit-stem') === 'none' ? { none: true } : null;
+      if (res.status !== 200) return null;
       const buf = await res.arrayBuffer();
-      return buf.byteLength ? buf : null;
+      return buf.byteLength ? { bytes: buf } : null;
     } catch { return null; }
+  },
+  /** Ask the server to bake an edit's stems in its own tab (202 { id, state, est }), or null when it can't. */
+  async bake(o) {
+    try { const res = await fetch('/api/stems/bake', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(o) }); return res.ok ? res.json() : null; } catch { return null; }
   },
   /** Keeps a stem the page made (WAV bytes) for the next load. Best effort. */
   async putStem(name, key, bytes) {
