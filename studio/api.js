@@ -44,6 +44,11 @@ export const api = {
   },
   ask: (o) => call('POST', '/api/ask', o),
   requests: () => call('GET', '/api/requests'),
+  // the agent runner (agent.js)
+  agents: (refresh) => call('GET', `/api/agents${refresh ? '?refresh=1' : ''}`, null, { timeout: 30000 }),
+  putSettings: (o) => call('PUT', '/api/settings', o, { timeout: 30000 }),
+  runRequest: (id, agent) => call('POST', `/api/requests/${encodeURIComponent(id)}/run`, agent ? { agent } : {}),
+  cancelRequest: (id) => call('POST', `/api/requests/${encodeURIComponent(id)}/cancel`),
   // not in the contract: the UI copies the path when the server has no /api/reveal
   reveal: (o) => call('POST', '/api/reveal', o, { timeout: 5000 }),
 };

@@ -10,6 +10,7 @@ import { Mixer } from './audio.js';
 import { Timeline } from './timeline.js';
 import { Inspector } from './inspector.js';
 import { TopBar } from './topbar.js';
+import { mountAgent, agentEvent, askedDetail } from './agent.js';
 import { baseScenes, effectiveClips, project as projectView } from './model.js';
 import { handleKey, shortcutSheet } from './keys.js';
 import { STEM_KINDS, stemSig, stemKey, b64ToBytes } from './stems.js';
@@ -408,9 +409,9 @@ function toggleSnap() { S.snapping = !S.snapping; syncSnap(); announce(S.snappin
 async function askAgent(o) {
   try {
     const r = await api.ask(o);
-    S.requests.push({ id: r.id, kind: o.kind || 'change', text: o.text || 'Bake the studio edit into the page, then reset edit.json.', scene: o.scene ?? null, at: o.at ?? null, state: r.state || 'pending', note: null, created: new Date().toISOString() });
+    if (!S.requests.some((x) => x.id === r.id)) S.requests.push({ id: r.id, kind: o.kind || 'change', text: o.text || 'Bake the studio edit into the page, then reset edit.json.', scene: o.scene ?? null, at: o.at ?? null, state: r.state || 'pending', note: null, created: new Date().toISOString(), ...(r.runner ? { runner: r.runner } : {}) });
     emit('requests');
-    toast(o.kind === 'bake' ? 'Asked your agent to bake the edit' : 'Sent to your agent', { kind: 'success', detail: 'It picks requests up with studio_requests; the status updates here.', timeout: 3600 });
+    toast(o.kind === 'bake' ? 'Asked your agent to bake the edit' : 'Sent to your agent', { kind: 'success', detail: askedDetail(r), timeout: 3600 });
     return true;
   } catch (err) { toast(err.message, { kind: 'error' }); return false; }
 }
@@ -454,6 +455,7 @@ async function boot() {
     resetEdit: () => { if (isEmptyEdit(S.edit)) { announce('Nothing to reset'); return; } if (commit(emptyEdit(), { label: 'Edit reset', select: [] })) toast('The edit is reset to the page as it is', { action: () => history('undo'), actionLabel: 'Undo' }); },
     selectScene: (id) => { const k = view?.lay.findIndex((c) => c.scene === id) ?? -1; if (k >= 0) { setSelection(new Set([k])); setTime(view.lay[k].start); tl.reveal(view.lay[k].start); } },
   });
+  mountAgent(insp);
   top = new TopBar($('#top-c'), $('#top-r'), {
     setFormat: (f) => { if (f === S.format) return; S.format = f; emit('project'); scheduleReload(); announce(`Format ${f}`); },
     setStyle: (s) => commit({ ...S.edit, style: s }, { label: s ? `Style ${s}` : 'The page’s own style' }),
@@ -522,7 +524,7 @@ async function boot() {
     request: (d) => {
       if (!d?.id) return;
       const r = S.requests.find((x) => x.id === d.id);
-      if (r) { const was = r.state; Object.assign(r, { state: d.state, note: d.note ?? r.note }); if (was !== 'done' && d.state === 'done') toast('Your agent finished a request', { kind: 'success', detail: d.note || r.text, timeout: 6000 }); if (was !== 'failed' && d.state === 'failed') toast('Your agent could not do a request', { kind: 'error', detail: d.note || r.text, timeout: 8000 }); emit('requests'); }
+      if (r) { const was = r.state; Object.assign(r, { state: d.state, note: d.note ?? r.note }); agentEvent(r, d); if (was !== 'done' && d.state === 'done') toast('Your agent finished a request', { kind: 'success', detail: d.note || r.text, timeout: 6000 }); if (was !== 'failed' && d.state === 'failed') toast('Your agent could not do a request', { kind: 'error', detail: d.note || r.text, timeout: 8000 }); emit('requests'); }
       else api.requests().then((list) => { S.requests = list || []; emit('requests'); }).catch(() => {});
     },
   }, async (online, wasDown) => {

@@ -163,6 +163,7 @@ async function runRenders() {
 }
 
 // ---------------------------------------------------------------- the server
+const agentSettings = { agent: 'manual', autoRun: false, timeoutMin: 20, consented: [] };
 const server = createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x'), p = decodeURIComponent(url.pathname), m = req.method;
   try {
@@ -234,6 +235,10 @@ const server = createServer(async (req, res) => {
       return json(res, 200, pub(r));
     }
     if (p === '/api/requests' && m === 'GET') return json(res, 200, requests);
+    // the agent runner (lib/agentrun.mjs): the mock runs nothing, its requests are answered above
+    if (p === '/api/agents' && m === 'GET') return json(res, 200, { providers: [{ id: 'claude', name: 'Claude Code', installed: false, signedIn: null, version: null, experimental: false, signInHint: 'run `claude` once in a terminal to sign in', installHint: '', warning: null }], settings: agentSettings, root: PAGE_DIR, running: null, queued: [] });
+    if (p === '/api/settings' && m === 'GET') return json(res, 200, agentSettings);
+    if (p === '/api/settings' && m === 'PUT') { const b = await body(req); if (b.agent && b.agent !== 'manual') return fail(res, 400, `${b.agent} is not installed on this computer`); return json(res, 200, agentSettings); }
     if (p === '/api/ask' && m === 'POST') {
       const b = await body(req), kind = b.kind ?? 'change';
       let text = typeof b.text === 'string' ? b.text.trim() : '';
