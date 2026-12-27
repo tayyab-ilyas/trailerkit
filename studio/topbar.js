@@ -141,6 +141,7 @@ export class TopBar {
       const name = (r.file || r.url || r.id || '').split(/[\\/]/).pop();
       const actions = h('div.ractions');
       if (r.state === 'done' && r.url) actions.append(h('button.icon-btn.sm', { type: 'button', 'aria-label': `Play ${name}`, 'data-tip': 'Play', html: icon('play', { size: 14 }), onclick: () => this.play(r) }));
+      if (r.state === 'done' && r.file && this.hooks.exportRender) actions.append(h('button.icon-btn.sm', { type: 'button', 'aria-label': `Export ${name} for posting`, 'aria-expanded': this.exportOpen === r.id ? 'true' : 'false', 'data-tip': 'Export for X, LinkedIn, a GIF…', html: icon('external', { size: 14 }), onclick: () => { this.exportOpen = this.exportOpen === r.id ? null : r.id; this.fillDrawer(); } }));
       if (r.state === 'done' && r.file) actions.append(h('button.icon-btn.sm', { type: 'button', 'aria-label': `Reveal ${name}`, 'data-tip': 'Copy its path', html: icon('folder', { size: 14 }), onclick: () => this.hooks.reveal(r) }));
       if (r.state === 'running' || r.state === 'queued') actions.append(h('button.icon-btn.sm', { type: 'button', 'aria-label': 'Cancel the render', 'data-tip': 'Cancel', html: icon('close', { size: 14 }), onclick: () => this.hooks.cancelRender(r) }));
       if (r.state === 'failed' && !r.cancelled) actions.append(h('button.icon-btn.sm', { type: 'button', 'aria-label': 'Try again', 'data-tip': 'Try again', html: icon('refresh', { size: 14 }), onclick: () => this.hooks.render({ format: r.format, motionBlur: r.motionBlur }) }));
@@ -151,13 +152,29 @@ export class TopBar {
         h('div', { style: { minWidth: 0 } }, h('div.rname' + (r.state === 'done' ? '' : '.plain'), { title: r.file || '' }, r.state === 'done' ? name : r.state === 'queued' ? 'Queued render' : r.state === 'running' ? 'Rendering' : 'Render'),
           h('div.rmeta', h('span.tag', { style: { height: '17px', fontSize: '10.5px' } }, r.format), r.motionBlur ? h('span.tag', { style: { height: '17px', fontSize: '10.5px' } }, 'blur') : null, h('span', meta)),
           r.state === 'running' || r.state === 'queued' ? h('div.bar' + (pct == null ? '.indet' : ''), h('i', { style: { width: `${pct ?? 0}%` } })) : null,
-          r.state === 'failed' && !r.cancelled && r.error ? h('div.rerr', r.error) : null),
+          r.state === 'failed' && !r.cancelled && r.error ? h('div.rerr', r.error) : null,
+          r.state === 'done' ? this.exportsOf(r) : null),
         actions);
     });
     d.replaceChildren(
       h('div.drawer-h', h('h3', 'Renders'), h('button.btn.sm.primary', { type: 'button', onclick: () => this.hooks.render(), html: icon('render', { size: 14 }) + `Render ${state.format}` })),
       h('div.drawer-opts', h('span', { html: icon('film', { size: 14 }) }), h('span.grow', { title: 'The format on screen renders. Switch it with 16:9 · 9:16 · 1:1 at the top.' }, `Renders ${state.format} · ${FORMAT_SIZE[state.format] || ''} · 30 fps · MP4`), h('span', 'Motion blur'), blur),
       list.length ? h('div.rlist', rows) : h('div.drawer-empty', h('div', { html: icon('film', { size: 28 }) }), 'No renders yet. Render writes an MP4 to out/ next to the page.'));
+  }
+  /** A render's exports (export presets, lib/export.mjs): the presets to pick, the progress, the files. */
+  exportsOf(r) {
+    const x = r.exporting, files = r.exports || [], open = this.exportOpen === r.id;
+    if (!open && !x && !files.length) return null;
+    const MB = 1024 * 1024, size = (b) => (b < MB ? `${Math.round(b / 1024)} KB` : `${(b / MB).toFixed(1)} MB`);
+    const PRE = [['gif', 'README GIF', 'under 10 MB'], ['ph-gif', 'Product Hunt GIF', '1270×760, under 3 MB'], ['x', 'X', 'H.264, ≤ 2:20'], ['linkedin', 'LinkedIn', 'H.264, 30 fps'], ['thumbnail', 'Thumbnail', '1280×720 + 1200×630']];
+    const go = (presets) => { this.exportOpen = null; this.hooks.exportRender(r, presets); };
+    return h('div.rexp',
+      open && !x ? h('div.rexp-pick', { role: 'group', 'aria-label': 'Export presets' },
+        ...PRE.map(([id, t, sub]) => h('button.rexp-p', { type: 'button', onclick: () => go([id]) }, h('b', t), h('span', sub))),
+        h('button.rexp-p.all', { type: 'button', onclick: () => go(PRE.map((p) => p[0])) }, h('b', 'All five'), h('span', 'one after another'))) : null,
+      x ? (x.failed ? h('div.rerr', `Export failed: ${x.error}`) : h('div.rexp-run', h('span', `Exporting ${(PRE.find((p) => p[0] === x.preset) || [, x.preset])[1]}… ${Math.round((x.progress || 0) * 100)}%`), h('div.bar', h('i', { style: { width: `${Math.round((x.progress || 0) * 100)}%` } })))) : null,
+      files.length ? h('div.rexp-files', ...files.map((f) => h('a.rexp-f', { href: f.url, target: '_blank', rel: 'noopener', title: f.file, download: f.file.split(/[\\/]/).pop() },
+        h('b', f.title), h('span', `${f.width}×${f.height}${f.seconds ? ` · ${f.seconds.toFixed(1)}s` : ''} · ${size(f.bytes)}${f.trimmed ? ' · shortened' : ''}`)))) : null);
   }
   play(r) {
     closePopover();

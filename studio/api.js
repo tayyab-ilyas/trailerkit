@@ -31,6 +31,7 @@ export const api = {
   redo: () => call('POST', '/api/redo'),
   render: (o) => call('POST', '/api/render', o),
   cancelRender: (id) => call('DELETE', `/api/render/${encodeURIComponent(id)}`),
+  exportRender: (id, presets) => call('POST', `/api/render/${encodeURIComponent(id)}/export`, { presets }),
   renders: () => call('GET', '/api/renders'),
   thumbs: (every = 0.5, w = 320, size = null) => call('GET', `/api/thumbs?every=${every}&w=${w}${size ? `&size=${encodeURIComponent(size)}` : ''}`, null, { timeout: 30000 }),
   /**

@@ -804,6 +804,7 @@ async function boot() {
     setScore: (sc) => commit({ ...S.edit, score: sc }, { label: 'Score changed' }),
     undo: () => history('undo'), redo: () => history('redo'), shortcuts: shortcutSheet,
     render: startRender, cancelRender: (r) => api.cancelRender(r.id).then(upsertRender).catch((e) => toast(e.message, { kind: 'error' })),
+    exportRender: (r, presets) => api.exportRender(r.id, presets).then(upsertRender).catch((e) => toast(`Not exported: ${e.message}`, { kind: 'error' })),
     reveal: async (r) => { try { await navigator.clipboard.writeText(r.file); toast('Copied the path', { kind: 'success', detail: r.file, timeout: 3000 }); } catch { toast(r.file, { detail: 'The file is here' }); } },
     motionBlur: () => motionBlur > 0, setMotionBlur: (v) => { motionBlur = v ? 4 : 0; },
   });
