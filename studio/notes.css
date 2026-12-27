@@ -1,0 +1,40 @@
+/* The Notes panel (notes.js), between the suggestions and the ask box. */
+.nt-panel { flex: 0 1 auto; min-height: 0; max-height: min(34%, 300px); display: flex; flex-direction: column; border-top: 1px solid var(--line); background: var(--bg1); padding: 10px 12px; }
+.nt-panel.collapsed { max-height: none; padding-bottom: 8px; }
+.nt-panel.collapsed .nt-list, .nt-panel.collapsed .nt-add { display: none; }
+.nt-h { display: flex; align-items: center; gap: 8px; margin: 0 2px 8px 0; flex: none; }
+.nt-panel.collapsed .nt-h { margin-bottom: 0; }
+.nt-h .grow { flex: 1; }
+.nt-t { display: inline-flex; align-items: center; gap: 7px; height: 24px; padding: 0 6px 0 2px; border: 0; border-radius: 6px; background: transparent; color: var(--ink); font: 650 12px var(--sans); }
+.nt-t:hover { background: var(--bg3); }
+.nt-chev { display: inline-flex; transition: transform .15s var(--ease); color: var(--ink3); }
+.nt-t[aria-expanded="false"] .nt-chev { transform: rotate(-90deg); }
+.nt-count { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: #ffd166; color: #2a1d00; font: 700 10.5px/1 var(--sans); }
+.nt-address:not(:disabled) { color: var(--accent2); box-shadow: inset 0 0 0 1px var(--accent-line); }
+.nt-list { display: flex; flex-direction: column; gap: 2px; overflow: auto; overscroll-behavior: contain; min-height: 0; scrollbar-width: thin; scrollbar-color: #333 transparent; }
+.nt { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: start; padding: 6px 6px 6px 4px; border-radius: 8px; position: relative; }
+.nt::before { content: ''; position: absolute; left: -6px; top: 9px; width: 3px; height: 14px; border-radius: 2px; background: #ffd166; }
+.nt[data-state="answered"]::before { background: var(--accent2); }
+.nt[data-state="done"]::before { background: #6fd39a; }
+.nt[data-state="done"] .nt-text { color: var(--ink3); text-decoration: line-through; text-decoration-color: var(--ink5); }
+.nt:hover, .nt.focus { background: var(--bg2); }
+.nt.focus { box-shadow: inset 0 0 0 1px var(--line3); }
+.nt-at { border: 0; background: var(--bg3); color: var(--ink2); font: 500 10.5px/1 var(--mono); padding: 4px 6px; border-radius: 5px; margin-top: 1px; }
+.nt-at:hover { color: var(--ink); background: var(--bg4); }
+.nt-text { font-size: 12.5px; line-height: 1.4; color: var(--ink); word-break: break-word; }
+.nt-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 3px; font-size: 11px; color: var(--ink4); }
+.nt-state { color: var(--ink3); }
+.nt[data-state="answered"] .nt-state { color: var(--accent2); }
+.nt[data-state="done"] .nt-state { color: #6fd39a; }
+.nt-link { border: 0; background: transparent; padding: 0; color: var(--ink2); font: inherit; text-decoration: underline; text-decoration-color: var(--line3); text-underline-offset: 2px; max-width: 170px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nt-link:hover { color: var(--ink); text-decoration-color: var(--ink3); }
+.nt-scene { padding: 1px 5px; border-radius: 4px; background: var(--bg3); }
+.nt-acts { display: flex; gap: 2px; opacity: .55; transition: opacity .12s; }
+.nt:hover .nt-acts, .nt.focus .nt-acts, .nt-acts :focus-visible { opacity: 1; }
+.nt-acts [aria-pressed="true"] { color: #6fd39a; }
+.nt-empty { font-size: 12px; line-height: 1.5; color: var(--ink4); padding: 2px 2px 6px; }
+.nt-add { display: flex; align-items: center; gap: 8px; margin-top: 8px; height: 30px; padding: 0 10px; border-radius: var(--r2); background: var(--bg0); box-shadow: inset 0 0 0 1px var(--line2); flex: none; }
+.nt-add:focus-within { box-shadow: inset 0 0 0 1px #ffd16699, 0 0 0 3px #ffd16614; }
+.nt-pin { width: 8px; height: 8px; border-radius: 1.5px 3px 3px 1.5px; background: #ffd166; flex: none; }
+.nt-input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--ink); font: 12.5px var(--sans); }
+.nt-input::placeholder { color: var(--ink4); }

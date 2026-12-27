@@ -10,6 +10,7 @@ import { h } from './ui.js';
 
 const SANS = '-apple-system, BlinkMacSystemFont, "Segoe UI Variable Text", "Segoe UI", Inter, Roboto, sans-serif';
 const MONO = 'ui-monospace, "SF Mono", "Cascadia Mono", "JetBrains Mono", Menlo, Consolas, monospace';
+const NOTEC = { open: '#ffd166', answered: '#ff7a47', done: '#6fd39a' };
 const RULER = 34, RULER_LABEL = 12.5, KNOB = 20, PADL = 16, PADR = 200, SNAP_PX = 8, EDGE_PX = 7;
 const GONE = '#f2555a';
 const ACCENT = '#ff5a1f', SNAPC = '#ffc6ad', DROPC = '#ffbf5a', VOICEC = '#6fd3a8', CAMC = '#9aa7bd', TEXTC = '#e9e4d8', FXC = '#ff7ad9';
@@ -325,6 +326,23 @@ export class Timeline {
       const x = this.X(v.drop);
       if (x > -10 && x < W + 10) { ctx.save(); ctx.shadowColor = DROPC; ctx.shadowBlur = 8; ctx.fillStyle = DROPC; diamond(ctx, x, RULER - 4, 3.4); ctx.restore(); }
     }
+    // the notes pinned on the timeline (notes.js): a flag each, by what the agent made of it
+    for (const n of this.hooks.notes?.() || []) {
+      const x = Math.round(this.X(n.at)); if (x < -10 || x > W + 10) continue;
+      const hov = this.hover?.kind === 'note' && this.hover.item?.id === n.id, col = NOTEC[n.state] || NOTEC.open;
+      ctx.save(); ctx.globalAlpha = n.state === 'done' ? 0.55 : 1;
+      if (hov || n.id === this.hooks.noteFocus?.()) { ctx.shadowColor = col; ctx.shadowBlur = 10; }
+      ctx.fillStyle = col; ctx.fillRect(x, RULER - 15, 1, 14);
+      ctx.beginPath(); ctx.roundRect(x, RULER - 17, 9, 8, [1.5, 3, 3, 1.5]); ctx.fill();
+      ctx.restore();
+    }
+  }
+  /** The note whose flag is under the pointer in the ruler, or null. */
+  noteAt(p) {
+    if (p.y < RULER - 19) return null;
+    let best = null, bd = 8;
+    for (const n of this.hooks.notes?.() || []) { const d = Math.abs(this.X(n.at) + 4 - p.x); if (d < bd) { bd = d; best = n; } }
+    return best;
   }
 
   lanesContent(ctx, v) {
@@ -846,7 +864,9 @@ export class Timeline {
 
   hoverAt(p, e) {
     let cursor = 'default', hover = null;
-    if (p.y < RULER) { cursor = 'col-resize'; const L = state.loop; for (const t of [L.in, L.out]) if (t != null && Math.abs(this.X(t) - p.x) < 5 && p.y < 14) cursor = 'ew-resize'; }
+    const pin = p.y < RULER && this.noteAt(p);
+    if (pin) { cursor = 'pointer'; hover = { kind: 'note', item: pin, at: pin.at, tip: pin.text.length > 70 ? pin.text.slice(0, 68) + '…' : pin.text, tipSub: `Note · ${timecode(pin.at)} · ${({ open: 'open', answered: 'the agent suggested a fix', done: 'done' })[pin.state] || pin.state}` }; }
+    else if (p.y < RULER) { cursor = 'col-resize'; const L = state.loop; for (const t of [L.in, L.out]) if (t != null && Math.abs(this.X(t) - p.x) < 5 && p.y < 14) cursor = 'ew-resize'; }
     else if (this.hooks.locked?.()) {
       // reviewing: a click anywhere seeks; a changed clip says what changed
       const hc = this.hitClip(p.x, p.y), m = hc && this.hooks.reviewMark?.(hc.i);
@@ -870,6 +890,8 @@ export class Timeline {
     try { this.over.setPointerCapture(e.pointerId); } catch {}
     const v = this.view; this.hover = null;
     if (p.y < RULER) {
+      const pin = this.noteAt(p);
+      if (pin) { this.hooks.noteClick?.(pin); return; }
       const L = state.loop;
       for (const [mode, t] of [['loopIn', L.in], ['loopOut', L.out]]) if (t != null && Math.abs(this.X(t) - p.x) < 5 && p.y < 14) { this.drag = { mode }; return; }
       return this.startScrub(e, p, v);

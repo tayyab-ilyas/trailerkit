@@ -12,7 +12,7 @@ export const SHORTCUTS = [
   ['Editing', [
     ['Split at the playhead', ['S']], ['Ripple delete', ['Del']], ['Duplicate the clip', [`${MOD} D`]],
     ['Reorder a clip', ['drag']], ['Trim a clip', ['drag an edge']], ['Retime while trimming', ['Alt drag']],
-    ['Change the speed of the selected clip', ['drag its dial']], ['Snap off while dragging', ['⇧ drag']], ['Snapping on / off', ['N']],
+    ['Change the speed of the selected clip', ['drag its dial']], ['Snap off while dragging', ['⇧ drag']], ['Snapping on / off', ['N']], ['Pin a note at the playhead', ['M']],
     ['Select previous / next clip', ['Alt ←', 'Alt →']], ['Select more clips', ['⇧ click', `${MOD} click`]], ['Box-select from empty Scenes space', ['drag']],
     ['Move the selected clips together', ['drag one']], ['Select all clips', [`${MOD} A`]], ['Deselect, cancel a drag', ['Esc']],
     ['Undo', [`${MOD} Z`]], ['Redo', [isMac ? '⇧ ⌘ Z' : 'Ctrl Y']],
@@ -61,6 +61,7 @@ export function handleKey(e, a) {
     case '-': case '_': return go(() => a.zoom(1 / 1.5));
     case '\\': return go(a.fit);
     case 'n': case 'N': return go(a.toggleSnap);
+    case 'm': case 'M': return go(a.note);
     case 'g': return go(() => a.overlay('safe'));
     case 'G': return go(() => a.overlay('thirds'));
     case '?': return go(a.shortcuts);

@@ -17,6 +17,7 @@ import { handleKey, shortcutSheet } from './keys.js';
 import { STEM_KINDS, stemSig, stemKey, b64ToBytes } from './stems.js';
 import { icon, logo } from './icons.js';
 import { mountFootage, mediaStrip, mediaView, MEDIA_COLOR } from './footage.js';
+import { mountNotes, notes as notesNow, noteFocus, focusNote, notesEvent, addAtPlayhead } from './notes.js';
 import { h, $, toast, announce, installTooltips, closePopover, modal, ensureUiStyle, toastsShown } from './ui.js';
 
 const S = state;
@@ -662,9 +663,9 @@ function toggleSnap() { S.snapping = !S.snapping; syncSnap(); announce(S.snappin
 async function askAgent(o) {
   try {
     const r = await api.ask(o);
-    if (!S.requests.some((x) => x.id === r.id)) S.requests.push({ id: r.id, kind: o.kind || 'change', text: o.text || 'Bake the studio edit into the page, then reset edit.json.', scene: o.scene ?? null, at: o.at ?? null, state: r.state || 'pending', note: null, created: new Date().toISOString(), ...(r.runner ? { runner: r.runner } : {}) });
+    if (!S.requests.some((x) => x.id === r.id)) S.requests.push({ id: r.id, kind: o.kind || 'change', text: r.text || o.text || 'Bake the studio edit into the page, then reset edit.json.', scene: o.scene ?? null, at: o.at ?? null, state: r.state || 'pending', note: null, created: new Date().toISOString(), ...(r.runner ? { runner: r.runner } : {}) });
     emit('requests');
-    toast(o.kind === 'bake' ? 'Asked your agent to bake the edit' : 'Sent to your agent', { kind: 'success', detail: askedDetail(r), timeout: 3600 });
+    toast(o.kind === 'bake' ? 'Asked your agent to bake the edit' : o.kind === 'notes' ? 'Sent your notes to your agent' : 'Sent to your agent', { kind: 'success', detail: askedDetail(r), timeout: 3600 });
     return true;
   } catch (err) { toast(err.message, { kind: 'error' }); return false; }
 }
@@ -771,6 +772,7 @@ async function boot() {
     previewNative: (p, c) => frameAt(c, p), mediaColor: () => MEDIA_COLOR, mediaStrip, trimStart: () => { if (S.playing) pause(); }, trimEnd: () => { chip(null); showFrame(); },
     commit: (cl, o) => commit(withClips(cl), o), loopChanged: () => emit('loop'), announce,
     reviewing: () => !!S.review, locked: () => !!S.review, reviewMark: R.mark, reviewGaps: R.gaps,
+    notes: notesNow, noteFocus, noteClick: (n) => { if (S.playing) pause(); focusNote(n); },
     toggleMute: (k) => setMute(k, !S.edit?.mute?.[k]), toggleSolo: (k) => { S.solo.has(k) ? S.solo.delete(k) : S.solo.add(k); mixer.applyMix(); emit('mixer'); },
   };
   tl = new Timeline($('#tl-host'), hooks);
@@ -794,6 +796,7 @@ async function boot() {
   on('review', onReview);
   let editRev = null;
   on('edit', () => { if (S.review || S.saved.revision !== editRev) { editRev = S.saved.revision; R.editChanged(); } });
+  mountNotes({ insp, ask: askAgent, seek: (T) => { if (S.playing) pause(); setTime(T); }, reveal: (T) => tl.reveal(T), pause: () => { if (S.playing) pause(); }, review: (id) => R.open(id), redraw: () => tl?.draw(), focusTimeline: () => tl.canvasBox.focus({ preventScroll: true }) });
   footage = mountFootage({ preview, mixer, timeline: tl, clips, native: nativeD, commit: (cl, o) => commit(withClips(cl), o), seek: (T) => { setTime(T); tl.reveal(T); } });
   top = new TopBar($('#top-c'), $('#top-r'), {
     setFormat: (f) => { if (f === S.format) return; S.format = f; emit('project'); scheduleReload('format'); announce(`Format ${f}`); persist(); },
@@ -806,6 +809,7 @@ async function boot() {
   });
   const actions = {
     toggle, stop: () => pause(), shuttle, step, home: () => step(-1e9), end: () => step(1e9),
+    note: () => addAtPlayhead(),
     markIn: () => { S.loop.in = S.time; if (S.loop.out != null && S.loop.out <= S.time) S.loop.out = null; emit('loop'); announce(`Loop in at ${timecode(S.time)}`); },
     markOut: () => { S.loop.out = S.time; if (S.loop.in != null && S.loop.in >= S.time) S.loop.in = null; emit('loop'); announce(`Loop out at ${timecode(S.time)}`); },
     toggleLoop, clearLoop: () => { S.loop = { on: false, in: null, out: null }; emit('loop'); },
@@ -873,6 +877,7 @@ async function boot() {
     render: (r) => r?.id && upsertRender(r),
     proposal: (d) => R.event(d),
     stems: (d) => noteBake(d),
+    notes: (d) => notesEvent(d),
     thumbs: (d) => {
       // only the set this tab asked for (another format, or another tab's, is not ours)
       if (!d || (d.hash && d.hash !== thumbHash)) return;

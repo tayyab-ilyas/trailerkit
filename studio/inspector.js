@@ -328,7 +328,7 @@ export class Inspector {
     const canDismiss = (r) => r.state !== 'working' && !(r.runner && r.runner.started && !r.runner.finished);
     this.reqList.replaceChildren(...list.slice(0, 20).map((r) => h('div.req', { dataset: { id: r.id } },
       h('div.req-top', h('span.state.' + (r.state || 'pending'), { 'aria-label': `State: ${r.state}` }, ({ pending: 'Waiting for agent', working: 'Working', done: 'Done', failed: 'Failed' })[r.state] || r.state),
-        r.kind === 'bake' ? h('span.tag', 'bake') : null, r.scene ? h('span', r.scene) : null, h('span.grow'), h('span', ago(r.created)),
+        r.kind === 'bake' ? h('span.tag', 'bake') : r.kind === 'notes' ? h('span.tag', 'notes') : null, r.scene ? h('span', r.scene) : null, h('span.grow'), h('span', ago(r.created)),
         canDismiss(r) && this.hooks.dismiss ? h('button.icon-btn.sm.req-x', { type: 'button', 'aria-label': `Dismiss this request: ${String(r.text || '').slice(0, 60)}`, 'data-tip': 'Dismiss', html: icon('close', { size: 12 }), onclick: () => this.hooks.dismiss(r) }) : null),
       h('div.req-text', r.text),
       r.note ? h('div.req-note', r.note) : null)));
