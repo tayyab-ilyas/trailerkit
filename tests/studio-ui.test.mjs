@@ -51,6 +51,11 @@ test('the editor loads the page with no console errors and draws a clip per scen
   assert.deepEqual(errors, []);
 });
 
+test('on the first load the playhead starts in the middle of the first clip, not on a black first frame', { skip, timeout: 30000 }, async () => {
+  const r = await page.evaluate(() => { const c = window.__studio.view.lay[0]; return { t: window.__studio.state.time, want: Math.round((c.start + c.len / 2) * 30) / 30 }; });
+  assert.ok(Math.abs(r.t - r.want) < 1e-6, `the playhead is at ${r.t}, not ${r.want}`);
+});
+
 test('the playhead seeks the page in the preview', { skip, timeout: 60000 }, async () => {
   const t = await page.evaluate(async () => {
     window.__studio.setTime(7.5);
@@ -326,6 +331,104 @@ test('Bake asks first, listing what it bakes, and is off when there is nothing t
   await settled(rev2);
 });
 
+test('a double-click on a clip (real mouse events) zooms to it', { skip, timeout: 30000 }, async () => {
+  await page.evaluate(() => window.__studio.timeline.fit(false));
+  const k = await clipAt(2);
+  await page.mouse.click(k.x, k.y, { count: 2 });
+  await sleep(450); // the zoom eases in
+  const r = await page.evaluate(() => { const tl = window.__studio.timeline, c = window.__studio.view.lay[2]; return { x0: tl.X(c.start), x1: tl.X(c.start + c.len), w: tl.w }; });
+  assert.ok(r.x0 >= 0 && r.x0 < 80 && r.x1 <= r.w && r.x1 > r.w - 120, `the clip fills the view: ${r.x0.toFixed(0)}–${r.x1.toFixed(0)} of ${r.w}`);
+  await page.evaluate(() => { window.__studio.timeline.fit(false); window.__studio.timeline.hooks.select(new Set()); });
+});
+
+test('the timeline fits again when an edit leaves the video filling less than half of it', { skip, timeout: 60000 }, async () => {
+  const rev = await page.evaluate(async () => {
+    const s = window.__studio, tl = s.timeline, rev = s.state.saved.revision;
+    tl.zoomTo(tl.fitNow() * 1.25, 0, false);
+    await new Promise((r) => setTimeout(r, 450)); // a zoom of the user's is left alone while it happens
+    const l = s.view.lay, D = s.view.D; // one short clip: a fifth of the video
+    s.commit({ ...s.state.edit, clips: [{ scene: l[0].scene, in: l[0].in, out: l[0].in + D / 5, speed: 1 }] });
+    return rev;
+  });
+  const r = await page.evaluate(() => { const tl = window.__studio.timeline; return { fit: Math.abs(tl.pps - tl.fitNow()) < 1e-6, end: tl.X(window.__studio.view.D), w: tl.w }; });
+  assert.ok(r.fit && Math.abs(r.end - (r.w - 40)) < 1, `fitted again: the video ends at ${r.end} of ${r.w}`);
+  await settled(rev);
+  await page.keyboard.down('Control'); await page.keyboard.press('z'); await page.keyboard.up('Control');
+  await page.waitForFunction(() => window.__studio.view.lay.length > 1 && !document.querySelector('#frame iframe.next'), { timeout: 20000 });
+});
+
+test('the filmstrip keeps the previous frames while a new set fills, and never stretches a far one', { skip, timeout: 30000 }, async () => {
+  const r = await page.evaluate(async () => {
+    const tl = window.__studio.timeline, { state, emit } = await import('/studio/state.js');
+    const saved = { thumbs: state.thumbs, ts: { ...tl.ts }, imgs: new Map(tl.imgs) };
+    const set = (key, times) => times.map((t) => ({ t, url: `/thumbs/${key}/${t.toFixed(2)}.jpg` }));
+    const fake = (list, ok) => { for (const x of list) tl.imgs.set(x.url, { img: new Image(), ok, t: 0 }); };
+    const all = [...Array(21)].map((_, i) => i * 0.5), A = set('aaaa', all), B = set('bbbb', [0, 10]), C = set('cccc', [0]);
+    // stand-ins for loaded (or loading) images, added as each set arrives (older sets are let go)
+    const src = (list) => list.map((im) => [...tl.imgs].find(([, v]) => v === im)?.[0]);
+    const out = {};
+    try {
+      fake(A, true); state.thumbs = A; emit('thumbs');
+      out.a5 = src(tl.framesAt(5));
+      fake(B, false); state.thumbs = B; emit('thumbs'); // a new look: two frames of it so far
+      out.keys = [tl.ts.prev?.key, tl.ts.cur.key];
+      out.b5 = src(tl.framesAt(5)); // nothing of the new set near 5 s: the old frame
+      out.b0 = src(tl.framesAt(0)); // the new frame is not loaded yet: the old one
+      tl.imgs.get(B[0].url).ok = true;
+      out.b0loaded = src(tl.framesAt(0)); // loaded (no fade here): the new one alone
+      state.thumbs = []; emit('thumbs'); fake(C, false); state.thumbs = C; emit('thumbs'); // another look while B was filling
+      out.keys2 = [tl.ts.prev?.key, tl.ts.cur.key];
+      out.c5 = src(tl.framesAt(5)); // B has nothing near 5 s and A is gone: a placeholder
+      out.prunedA = A.every((x) => !tl.imgs.has(x.url));
+    } finally {
+      state.thumbs = saved.thumbs; tl.ts = saved.ts; tl.imgs = saved.imgs; tl.draw();
+    }
+    return out;
+  });
+  assert.deepEqual(r.a5, ['/thumbs/aaaa/5.00.jpg']);
+  assert.deepEqual(r.keys, ['aaaa', 'bbbb']);
+  assert.deepEqual(r.b5, ['/thumbs/aaaa/5.00.jpg'], 'the previous set fills the gap');
+  assert.deepEqual(r.b0, ['/thumbs/aaaa/0.00.jpg']);
+  assert.deepEqual(r.b0loaded, ['/thumbs/bbbb/0.00.jpg']);
+  assert.deepEqual(r.keys2, ['bbbb', 'cccc']);
+  assert.deepEqual(r.c5, [], 'no frame from 5 s away: a placeholder tile');
+  assert.ok(r.prunedA, 'the images of older sets are let go');
+});
+
+test('the shortcut sheet focuses its close button, and the render player fits a 1280×720 window', { skip, timeout: 30000 }, async () => {
+  await page.setViewport({ width: 1280, height: 720 });
+  try {
+    await page.focus('#tl-focus'); await page.keyboard.press('?'); await sleep(250);
+    const sheet = await page.evaluate(() => ({ focus: document.activeElement?.getAttribute('aria-label'), rows: [...document.querySelectorAll('.key-row')].map((r) => r.textContent) }));
+    assert.equal(sheet.focus, 'Close');
+    assert.ok(sheet.rows.some((t) => /Select more clips/.test(t) && /⇧ click/.test(t)), 'it lists ⇧-click');
+    for (const want of [/Reorder/, /Trim/, /Retime/, /Snap off/]) assert.ok(sheet.rows.some((t) => want.test(t)), `it lists ${want}`);
+    await page.keyboard.press('Escape'); await sleep(250);
+    const r = await page.evaluate(async () => {
+      const { modal, h } = await import('/studio/ui.js');
+      const v = h('video', { width: '1920', height: '1080' }); // a render: its own size before it loads
+      const m = modal(h('div.player', h('div.modal-h', h('h2', 'studio-20261227-042920.mp4'), h('button.icon-btn', { type: 'button', 'aria-label': 'Close' })), v), { label: 'Play the render' });
+      await new Promise((r) => setTimeout(r, 300));
+      const box = m.box.getBoundingClientRect(), close = m.box.querySelector('[aria-label="Close"]').getBoundingClientRect(), vr = v.getBoundingClientRect();
+      const out = { box: [box.left, box.top, box.right, box.bottom], close: [close.left, close.top, close.right, close.bottom], video: [vr.width, vr.height], scroll: [m.box.scrollWidth - m.box.clientWidth, m.box.scrollHeight - m.box.clientHeight] };
+      m.close(); return out;
+    });
+    assert.ok(r.box[0] >= 0 && r.box[1] >= 0 && r.box[2] <= 1280 && r.box[3] <= 720, `the player is on screen: ${r.box}`);
+    assert.ok(r.close[2] <= r.box[2] && r.close[3] <= r.box[3] && r.close[0] >= r.box[0], 'its Close button is inside it');
+    assert.deepEqual(r.scroll, [0, 0], 'nothing overflows');
+    assert.ok(Math.abs(r.video[0] / r.video[1] - 16 / 9) < 0.02, `the video keeps its shape: ${r.video}`);
+  } finally { await page.setViewport({ width: 1440, height: 900 }); await sleep(300); }
+});
+
+test('a reload in a background tab still swaps the new page in (no animation frames there)', { skip, timeout: 30000 }, async () => {
+  const r = await page.evaluate(async () => {
+    const { painted } = await import('/studio/preview.js');
+    const raf = window.requestAnimationFrame; window.requestAnimationFrame = () => 0; // a tab in the background
+    try { const t0 = performance.now(); await painted(60); return performance.now() - t0; } finally { window.requestAnimationFrame = raf; }
+  });
+  assert.ok(r < 1000, `it went on after ${r} ms`);
+});
+
 test('the stems: cached on the server, never the old sound after an edit, the cache on the next load', { skip, timeout: 240000 }, async () => {
   // the first load synthesised them in the page and kept them on the server
   await page.waitForFunction(() => window.__studio.state.stemSource && window.__studio.mixer.key.music, { timeout: 120000 });
@@ -375,6 +478,20 @@ test('the format, the playhead, the loop and the zoom are kept for the project a
   await page.click('.seg [data-f="16:9"]');
   await page.evaluate(() => { const s = window.__studio; s.state.loop = { on: false, in: null, out: null }; s.setTime(0); s.persistNow(); });
   await page.waitForFunction(() => !document.querySelector('#frame iframe.next') && window.__studio.state.loaded.W > window.__studio.state.loaded.H, { timeout: 60000 });
+});
+
+test("the preview keeps the voice's pitch at another speed, as the render's atempo does", async () => {
+  const { stretch } = await import('../studio/audio.js');
+  const rate = 48000, n = rate * 3, x = new Float32Array(n);
+  for (let i = 0; i < n; i++) x[i] = 0.5 * Math.sin((2 * Math.PI * 220 * i) / rate);
+  for (const speed of [0.5, 1.5, 2]) {
+    const [y] = stretch([x], rate, 0, n, speed);
+    assert.ok(Math.abs(y.length - n / speed) <= 1, `${speed}×: ${y.length} samples`);
+    let zc = 0; const a = Math.floor(y.length * 0.2), b = Math.floor(y.length * 0.8);
+    for (let i = a + 1; i < b; i++) if (y[i - 1] < 0 && y[i] >= 0) zc++;
+    const hz = zc / ((b - a) / rate);
+    assert.ok(Math.abs(hz - 220) < 3, `${speed}×: ${hz.toFixed(1)} Hz, not 220`);
+  }
 });
 
 test('no console errors after editing', { skip }, () => assert.deepEqual(errors, []));

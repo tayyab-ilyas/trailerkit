@@ -91,7 +91,7 @@ export class Preview {
     Object.assign(f.style, { width: this.W + 'px', height: this.H + 'px', transform: `scale(${this.k})` });
     f.width = String(this.W); f.height = String(this.H);
     try { await tk.seek(Math.min(state.time, tracks.duration)); } catch {}
-    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    await painted();
     const old = this.cur;
     f.classList.remove('next'); f.classList.add('live');
     this.cur = { f, win, api: tk, studio, tracks };
@@ -122,6 +122,15 @@ export class Preview {
   }
   /** The voice file's URL, resolved against the page. */
   voiceUrl() { const c = this.cur, v = c?.tracks?.voice; if (!v?.src) return null; try { return new URL(v.src, c.win.location.href).href; } catch { return null; } }
+}
+
+/**
+ * Two frames for the new page to paint before it is shown. A tab in the background runs no animation
+ * frames, so there (or when they do not come) a short timeout stands in and the swap still happens.
+ */
+export function painted(ms = 120) {
+  if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return Promise.resolve();
+  return new Promise((r) => { const t = setTimeout(r, ms); requestAnimationFrame(() => requestAnimationFrame(() => { clearTimeout(t); r(); })); });
 }
 
 /** A reduced api.studio for a runtime that has none yet: the page as it is, no edit applied. */

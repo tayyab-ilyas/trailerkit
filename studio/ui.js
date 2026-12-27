@@ -165,7 +165,7 @@ export function installTooltips() {
     if (el === cur) return; hide(); if (!el || el.getAttribute('aria-expanded') === 'true') return;
     cur = el; timer = setTimeout(() => cur === el && show(el), tip.classList.contains('warm') ? 80 : 450);
   });
-  document.addEventListener('pointerdown', hide, true);
+  { const end = () => { const was = cur; hide(); cur = was; }; for (const [t, o] of [['pointerdown', true], ['click', true], ['scroll', true], ['wheel', { capture: true, passive: true }]]) addEventListener(t, end, o); } // a press, a click or a scroll ends the tip (until the pointer goes to another)
   document.addEventListener('focusin', (e) => { const el = e.target.closest?.('[data-tip]'); if (el && el.matches(':focus-visible')) { cur = el; show(el); } });
   document.addEventListener('focusout', hide);
 }

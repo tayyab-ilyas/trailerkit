@@ -30,6 +30,37 @@ export function peakAt(pk, t0, t1) {
   return Math.min(1, m * pk.norm);
 }
 
+/**
+ * Time-stretch `chans` (Float32Arrays at `rate` Hz) between samples a and b by `speed`, keeping the
+ * pitch, as the renderer's ffmpeg atempo does: WSOLA, ~40 ms Hann windows at 50 % overlap, each next
+ * window taken where it best continues the last one (±6 ms). Returns the new channels.
+ */
+export function stretch(chans, rate, a, b, speed) {
+  const N = Math.max(256, Math.round(rate * 0.04) & ~1), Hs = N >> 1, tol = Math.round(rate * 0.006);
+  const len = Math.max(0, b - a), outLen = Math.max(1, Math.round(len / speed));
+  const out = chans.map(() => new Float32Array(outLen + N)), norm = new Float32Array(outLen + N);
+  const win = new Float32Array(N); for (let i = 0; i < N; i++) win[i] = 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / N);
+  const m = new Float32Array(len + N); for (const c of chans) for (let i = 0; i < len; i++) m[i] += c[a + i] || 0;
+  // how much the window at q (relative to a) looks like the one at n: a coarse dot product
+  const corr = (n, q) => { let c = 0; for (let i = 0; i < Hs; i += 4) c += m[n + i] * m[q + i]; return c; };
+  let prev = 0; // where the last window was read (relative to a): the next one best continues prev + Hs
+  for (let o = 0, k = 0; o < outLen; o += Hs, k++) {
+    const want = Math.round(k * Hs * speed);
+    let src = want;
+    if (k > 0) {
+      // the offset whose start best continues the last window: coarse steps, then the best one refined
+      const nat = Math.min(prev + Hs, len), lo = Math.max(0, want - tol), hi = Math.min(len - Hs, want + tol);
+      let best = -Infinity;
+      for (let q = lo; q <= hi; q += 8) { const c = corr(nat, q); if (c > best) { best = c; src = q; } }
+      for (let q = Math.max(lo, src - 7), e = Math.min(hi, src + 7); q <= e; q++) { const c = corr(nat, q); if (c > best) { best = c; src = q; } }
+    }
+    src = a + Math.max(0, Math.min(src, Math.max(0, len - 1)));
+    for (let ch = 0; ch < chans.length; ch++) { const x = chans[ch], y = out[ch]; for (let i = 0; i < N; i++) { const j = src + i; if (j < b) y[o + i] += (x[j] || 0) * win[i]; } }
+    for (let i = 0; i < N; i++) norm[o + i] += win[i];
+    prev = src - a;
+  }
+  return out.map((y) => { const z = y.subarray(0, outLen); for (let i = 0; i < outLen; i++) if (norm[i] > 1e-3) z[i] /= norm[i]; return z.slice(); });
+}
 
 export class Mixer {
   constructor() {
@@ -80,11 +111,39 @@ export class Mixer {
     const buf = await this.decoder().decodeAudioData(await res.arrayBuffer());
     if (this.voiceUrl !== url) return null;
     this.buf.voice = buf; this.peaks.voice = peaksOf(buf);
-    if (this.playing) this.restart();
+    if (this.playing) this.restart(); else this.warm();
     return this.peaks.voice;
   }
   /** What the clips of the page in the preview are (voice mapping and the duck follow them). */
-  setTimeline({ clips, native, lines }) { this.clips = clips || []; this.native = native || 0; this.lines = lines || []; }
+  setTimeline({ clips, native, lines }) { this.clips = clips || []; this.native = native || 0; this.lines = lines || []; this.warm(); }
+  /** Stretch the voice of the clips at another speed ahead of time, one per task, so play starts at once. */
+  warm() {
+    clearTimeout(this.warmT);
+    const todo = layout(this.clips, this.native).filter((c) => Math.abs(c.speed - 1) > 1e-6);
+    const next = () => { const c = todo.shift(); if (!c || !this.buf.voice) return; this.voiceAt(c); this.warmT = setTimeout(next, 0); };
+    this.warmT = setTimeout(next, 0);
+  }
+  /**
+   * The voice of a clip at a speed other than 1, stretched with its pitch kept (an AudioBuffer of the
+   * clip's range at video length), cached per range and speed; null when there is no voice there.
+   */
+  voiceAt(c) {
+    const v = this.buf.voice; if (!v) return null;
+    const key = `${c.in.toFixed(4)}|${c.out.toFixed(4)}|${c.speed.toFixed(4)}`;
+    this.stretched ??= new Map();
+    if (this.stretchedFor !== v) { this.stretched.clear(); this.stretchedFor = v; }
+    if (this.stretched.has(key)) return this.stretched.get(key);
+    const a = Math.round(c.in * v.sampleRate), b = Math.min(v.length, Math.round(c.out * v.sampleRate));
+    let buf = null;
+    if (b - a > 32) {
+      const chans = stretch([...Array(v.numberOfChannels)].map((_, i) => v.getChannelData(i)), v.sampleRate, a, b, c.speed);
+      buf = (this.ctx || this.decoder()).createBuffer(chans.length, chans[0].length, v.sampleRate);
+      chans.forEach((d, i) => buf.copyToChannel(d, i));
+    }
+    if (this.stretched.size > 48) this.stretched.delete(this.stretched.keys().next().value);
+    this.stretched.set(key, buf);
+    return buf;
+  }
 
   applyMix() {
     if (!this.ctx) return;
@@ -135,12 +194,16 @@ export class Mixer {
       }
       src(music, g, when, T);
     }
-    // the voice: each clip plays its range of the voice file, at its speed
+    // the voice: each clip plays its range of the voice file, at its speed; a clip at another speed
+    // plays it stretched with its pitch kept (as the render's atempo does), not sped up like a tape
     if (this.buf.voice) for (const c of layout(this.clips, this.native)) {
       const end = c.start + c.len; if (end <= T) continue;
       const lead = Math.max(0, c.start - T), off = c.in + Math.max(0, T - c.start) * c.speed;
       if (off >= this.buf.voice.duration) continue;
-      src(this.buf.voice, this.gains.voice, when + lead, off, c.out - off, c.speed);
+      if (Math.abs(c.speed - 1) < 1e-6) { src(this.buf.voice, this.gains.voice, when + lead, off, c.out - off); continue; }
+      const st = this.voiceAt(c); if (!st) continue;
+      const o = Math.max(0, T - c.start); if (o >= st.duration) continue;
+      src(st, this.gains.voice, when + lead, o, st.duration - o);
     }
   }
   speaking(T) { return this.lines.some((l) => T >= l.at && T < l.end); }

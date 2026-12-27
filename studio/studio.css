@@ -12,9 +12,13 @@
   --sh1: 0 1px 0 rgba(255, 255, 255, .03) inset, 0 1px 2px rgba(0, 0, 0, .4);
   --sh-pop: 0 0 0 1px rgba(255, 255, 255, .07), 0 18px 48px -8px rgba(0, 0, 0, .7), 0 4px 14px rgba(0, 0, 0, .45);
   --ease: cubic-bezier(.2, .7, .2, 1); --spring: cubic-bezier(.3, 1.35, .45, 1);
-  --top-h: 48px; --insp-w: 328px; --tl-h: 352px;
+  --top-h: 48px; --insp-w: 328px; --tl-h: 352px; --head-w: 184px;
   color-scheme: dark;
 }
+/* a short screen keeps 40 % of its height for the picture (a height set with the splitter still wins:
+   it is set on the root element) */
+@media (max-height: 760px) { :root { --tl-h: clamp(250px, calc(60vh - 101px), 352px); } }
+@media (min-width: 1400px) { :root { --head-w: 224px; } }
 *, *::before, *::after { box-sizing: border-box; }
 html, body { height: 100%; margin: 0; }
 body { background: var(--bg0); color: var(--ink); font: 400 13px/1.45 var(--sans); -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; overflow: hidden; user-select: none; }
@@ -240,8 +244,11 @@ kbd { display: inline-grid; place-items: center; min-width: 18px; height: 18px; 
 .beat .b-t { font: 500 11px var(--mono); color: var(--ink4); font-variant-numeric: tabular-nums; }
 .beat .b-sub { display: block; font-size: 11.5px; color: var(--ink4); font-weight: 400; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-/* ask the agent */
-.ask { flex: none; border-top: 1px solid var(--line); background: var(--bg1); padding: 12px 12px 12px; }
+/* ask the agent: as tall as what it holds, up to a share of the column (the inspector keeps the
+   rest); the request history scrolls inside it */
+.ask { flex: 0 1 auto; min-height: 0; max-height: min(40%, 380px); display: flex; flex-direction: column; border-top: 1px solid var(--line); background: var(--bg1); padding: 12px 12px 12px; }
+@media (max-height: 760px) { .ask { max-height: 38%; padding: 10px 12px; } .ask-h { margin-bottom: 6px; } }
+.ask > * { flex: none; }
 .ask-h { display: flex; align-items: center; gap: 8px; margin: 0 4px 8px; }
 .ask-h h3 { margin: 0; flex: 1; font-size: 12px; font-weight: 650; display: flex; align-items: center; gap: 7px; }
 .ask-h h3 .ic { color: var(--accent2); }
@@ -258,7 +265,9 @@ kbd { display: inline-grid; place-items: center; min-width: 18px; height: 18px; 
 .send:hover { background: var(--accent2); }
 .send:active { transform: scale(.92); }
 .send[disabled] { background: var(--bg4); color: var(--ink4); pointer-events: none; }
-.reqs { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; max-height: 172px; overflow: auto; scrollbar-width: thin; scrollbar-color: #333 transparent; }
+.ask > .reqs { flex: 0 1 auto; min-height: 0; }
+.reqs { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #333 transparent; }
+.reqs > * { flex: none; }
 .req { padding: 8px 10px; border-radius: var(--r2); background: var(--bg2); box-shadow: inset 0 0 0 1px var(--line); animation: rise .25s var(--ease); }
 .req-top { display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--ink4); }
 .req-top .grow { flex: 1; }
@@ -295,11 +304,11 @@ kbd { display: inline-grid; place-items: center; min-width: 18px; height: 18px; 
 .zoom input[type=range]::-moz-range-thumb { width: 12px; height: 12px; border: 0; border-radius: 50%; background: var(--ink); }
 .zoom-label { min-width: 46px; font: 500 11px var(--mono); color: var(--ink4); text-align: right; font-variant-numeric: tabular-nums; }
 .tl-host { min-height: 0; position: relative; }
-.tl-main { position: absolute; inset: 0; display: grid; grid-template-columns: 184px 1fr; }
+.tl-main { position: absolute; inset: 0; display: grid; grid-template-columns: var(--head-w) 1fr; }
 .tl-heads { display: flex; flex-direction: column; border-right: 1px solid var(--line); background: var(--bg1); z-index: 2; overflow: hidden; }
 .tl-head-corner { flex: none; display: flex; align-items: center; padding: 0 12px; border-bottom: 1px solid var(--line2); background: #171717; }
 .tl-corner-tc { font: 600 11.5px var(--mono); font-variant-numeric: tabular-nums; color: var(--accent2); letter-spacing: .02em; }
-.tl-head { flex: none; display: flex; align-items: center; gap: 9px; padding: 0 8px 0 12px; border-bottom: 1px solid #1e1e1e; min-height: 0; transition: opacity .2s; }
+.tl-head { flex: none; display: flex; align-items: center; gap: 8px; padding: 0 6px 0 12px; border-bottom: 1px solid #1e1e1e; min-height: 0; transition: opacity .2s; }
 .tl-head:nth-child(2) { background: #151515; }
 .tl-head .lane-ic { color: var(--ink3); display: grid; place-items: center; }
 .tl-head .lane-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.2; }
@@ -394,6 +403,8 @@ kbd { display: inline-grid; place-items: center; min-width: 18px; height: 18px; 
 .modal-back { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; background: rgba(0, 0, 0, .55); backdrop-filter: blur(3px); opacity: 0; transition: opacity .16s; }
 .modal-back.in { opacity: 1; }
 .modal { max-width: min(760px, 94vw); max-height: 90vh; overflow: auto; border-radius: 14px; background: #1a1a1a; box-shadow: var(--sh-pop); transform: translateY(6px) scale(.985); transition: transform .22s var(--ease); }
+/* the dialog itself takes focus only to hold it: its controls show the ring, not the whole box */
+.modal:focus, .modal:focus-visible { outline: none; }
 .modal-back.in .modal { transform: none; }
 .modal-h { display: flex; align-items: center; gap: 10px; padding: 14px 14px 12px 18px; border-bottom: 1px solid var(--line); }
 .modal-h h2 { margin: 0; flex: 1; font-size: 14px; font-weight: 650; }
@@ -401,9 +412,14 @@ kbd { display: inline-grid; place-items: center; min-width: 18px; height: 18px; 
 .keys h4 { grid-column: 1 / -1; margin: 12px 0 4px; font-size: 10.5px; font-weight: 650; text-transform: uppercase; letter-spacing: .08em; color: var(--ink4); }
 .key-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 5px 0; border-bottom: 1px solid #202020; font-size: 12.5px; color: var(--ink2); }
 .key-row span:last-child { display: flex; gap: 4px; }
-.player { width: min(960px, 92vw); }
-.player video { display: block; width: 100%; max-height: 70vh; background: #000; }
-.player .modal-h { border: 0; }
+@media (max-height: 760px) { .keys { padding: 4px 18px 12px; } .keys h4 { margin: 8px 0 2px; } .key-row { padding: 3px 0; font-size: 12px; } }
+.modal:has(> .player) { max-width: 94vw; overflow: hidden; }
+/* the player fits the viewport: a 16:9 video as large as it can be under its title bar, any other
+   shape letterboxed inside it */
+.player { --bar: 58px; width: min(960px, 92vw, calc((90vh - var(--bar)) * 16 / 9)); display: flex; flex-direction: column; }
+.player video { display: block; width: 100%; height: auto; max-height: calc(90vh - var(--bar)); object-fit: contain; background: #000; }
+.player .modal-h { border: 0; min-width: 0; }
+.player .modal-h h2 { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* the whole app before the project loads */
 body.is-loading .transport, body.is-loading .tl-toolbar > *, body.is-loading .top-c > *, body.is-loading .top-r > * { visibility: hidden; }

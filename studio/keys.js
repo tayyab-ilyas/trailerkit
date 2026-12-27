@@ -11,13 +11,14 @@ export const SHORTCUTS = [
   ]],
   ['Editing', [
     ['Split at the playhead', ['S']], ['Ripple delete', ['Del']], ['Duplicate the clip', [`${MOD} D`]],
+    ['Reorder a clip', ['drag']], ['Trim a clip', ['drag an edge']], ['Retime while trimming', ['Alt drag']],
+    ['Change the speed of the selected clip', ['drag its dial']], ['Snap off while dragging', ['⇧ drag']], ['Snapping on / off', ['N']],
     ['Select previous / next clip', ['Alt ←', 'Alt →']], ['Select more clips', ['⇧ click', `${MOD} click`]], ['Box-select from empty Scenes space', ['drag']],
     ['Move the selected clips together', ['drag one']], ['Select all clips', [`${MOD} A`]], ['Deselect, cancel a drag', ['Esc']],
     ['Undo', [`${MOD} Z`]], ['Redo', [isMac ? '⇧ ⌘ Z' : 'Ctrl Y']],
-    ['Retime while trimming', ['Alt drag']], ['Snap off while dragging', ['⇧ drag']], ['Snapping on / off', ['N']],
   ]],
   ['View', [
-    ['Zoom in / out', ['+', '−']], ['Zoom to fit', ['\\']], ['Zoom at the pointer', [`${MOD} scroll`]],
+    ['Zoom in / out', ['+', '−']], ['Zoom to fit', ['\\']], ['Zoom to a clip', ['double-click']], ['Zoom at the pointer', [`${MOD} scroll`]],
     ['Safe area / thirds', ['G', '⇧ G']], ['Render', [`${MOD} E`]], ['This sheet', ['?']],
   ]],
 ];
@@ -67,6 +68,6 @@ export function handleKey(e, a) {
 export function shortcutSheet() {
   const keys = (list) => list.map((k) => h('kbd', k));
   const body = h('div.keys', ...SHORTCUTS.flatMap(([group, rows]) => [h('h4', group), ...rows.map(([label, ks]) => h('div.key-row', h('span', label), h('span', keys(ks))))]));
-  const m = modal(h('div', h('div.modal-h', h('h2', 'Keyboard shortcuts'), h('button.icon-btn', { type: 'button', 'aria-label': 'Close', html: icon('close'), onclick: () => m.close() })), body), { label: 'Keyboard shortcuts' });
+  const m = modal(h('div', h('div.modal-h', h('h2', 'Keyboard shortcuts'), h('button.icon-btn', { type: 'button', 'aria-label': 'Close', autofocus: true, html: icon('close'), onclick: () => m.close() })), body), { label: 'Keyboard shortcuts', cls: 'keys-sheet' });
   return m;
 }

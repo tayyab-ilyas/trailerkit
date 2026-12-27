@@ -10,7 +10,7 @@ import { h } from './ui.js';
 
 const SANS = '-apple-system, BlinkMacSystemFont, "Segoe UI Variable Text", "Segoe UI", Inter, Roboto, sans-serif';
 const MONO = 'ui-monospace, "SF Mono", "Cascadia Mono", "JetBrains Mono", Menlo, Consolas, monospace';
-const RULER = 34, PADL = 16, PADR = 200, SNAP_PX = 8, EDGE_PX = 7;
+const RULER = 34, RULER_LABEL = 12.5, KNOB = 20, PADL = 16, PADR = 200, SNAP_PX = 8, EDGE_PX = 7;
 const ACCENT = '#ff5a1f', SNAPC = '#ffc6ad', DROPC = '#ffbf5a', VOICEC = '#6fd3a8', CAMC = '#9aa7bd', TEXTC = '#e9e4d8', FXC = '#ff7ad9';
 
 export const LANES = [
@@ -32,11 +32,13 @@ export class Timeline {
     this.view = null; this.drag = null; this.hover = null; this.snap = null; this.snapFlash = 0;
     this.imgs = new Map(); this.uids = []; this.uidClips = []; this.uidN = 0; this.anim = new Map();
     this.lanes = LANES.map((l) => ({ ...l, y: 0, h: l.base }));
-    this.fitted = false; this.zoomAnim = null; this.pointer = null;
+    this.fitted = false; this.zoomAnim = null; this.pointer = null; this.userZoomAt = -1e9; this.postered = false;
+    // the filmstrip's frames: the set for the look on screen, and the one before it while the new one fills
+    this.ts = { cur: { key: null, list: [], tol: 0.5 }, prev: null };
     this.build();
     on('time', () => this.overlay());
     on('selection loop', () => this.draw());
-    on('thumbs', () => this.draw());
+    on('thumbs', () => { this.syncThumbs(); this.draw(); });
     on('edit mixer', () => this.headerState());
   }
 
@@ -111,14 +113,32 @@ export class Timeline {
 
   // ---------------------------------------------------------------- data
   setView(view) {
-    // a timeline zoomed to fit stays fitted when the edit changes the video's length
     const prevD = this.view?.D, wasFit = this.fitted && this.w && Math.abs(this.pps - this.lastFit) < 1e-6;
+    const changed = prevD != null && Math.abs(prevD - view.D) > 1e-6;
     this.view = view;
     this.syncUids(view.lay);
     if (!this.fitted && this.w) this.fit(false);
-    else if (wasFit && prevD != null && Math.abs(prevD - view.D) > 1e-6 && !this.drag) this.fit(false);
+    else if (changed && this.w && !this.drag && !this.userZooming()) {
+      // a timeline zoomed to fit stays fitted when the edit changes the video's length, and one the
+      // video no longer fills half of (an edit.json of two clips, say) fits it again
+      if (wasFit || view.D * this.pps < (this.w - PADL - 40) * 0.5) this.fit(false);
+    }
     this.clampScroll(); this.draw();
-    if (prevD != null && Math.abs(prevD - view.D) > 1e-6) emit('view', { pps: this.pps }); // the zoom range depends on the length
+    if (changed) emit('view', { pps: this.pps }); // the zoom range depends on the length
+    this.poster(view);
+  }
+  /** A zoom the user is making (a wheel, a pinch, the buttons or the slider, or its animation). */
+  userZooming() { return !!this.zoomAnim || now() - this.userZoomAt < 400; }
+  /**
+   * The first frame of a video is often nearly black: on the first load the playhead starts in the
+   * middle of the selected clip, else of the first one, so the preview shows the video.
+   */
+  poster(view) {
+    if (this.postered || !view.lay.length) return;
+    this.postered = true;
+    if (state.time > 1e-6 || state.playing) return;
+    const k = state.sel.size === 1 ? [...state.sel][0] : 0, c = view.lay[k] || view.lay[0];
+    this.hooks.seek(Math.round((c.start + c.len / 2) * FPS) / FPS);
   }
   syncUids(lay) {
     const old = this.uidClips || [], used = new Set(), out = [];
@@ -139,11 +159,12 @@ export class Timeline {
   maxPps() { return FPS * 48; }
   clampScroll() { this.scrollX = clamp(this.scrollX, 0, Math.max(0, this.contentW() - this.w)); }
   fitPps() { return Math.max(1, (this.w - PADL - 40) / this.D); }
-  fit(animate = true) { if (!this.w || !this.view) return; this.fitted = true; this.lastFit = this.fitNow(); this.zoomTo(this.fitPps(), 0, animate, 0); }
+  fit(animate = true) { if (!this.w || !this.view) return; this.fitted = true; this.lastFit = this.fitNow(); this.zoomTo(this.fitPps(), 0, animate, 0, false); }
   /** The zoom that fits the video as it is now. */
   fitNow() { return clamp(this.fitPps(), this.minPps(), this.maxPps()); }
   zoomBy(f, anchorX = null, animate = true) { this.zoomTo(this.pps * f, anchorX ?? clamp(this.X(state.time), 0, this.w), animate); }
-  zoomTo(pps, anchorX = 0, animate = true, toScroll = null) {
+  zoomTo(pps, anchorX = 0, animate = true, toScroll = null, user = true) {
+    if (user) this.userZoomAt = now();
     pps = clamp(pps, this.minPps(), this.maxPps());
     const Ta = this.T(anchorX), target = { pps, scroll: toScroll ?? Ta * pps + PADL - anchorX };
     if (!animate || reducedMotion()) { this.zoomAnim = null; this.pps = target.pps; this.scrollX = target.scroll; this.clampScroll(); this.draw(); emit('view', { pps: this.pps }); return; }
@@ -251,42 +272,53 @@ export class Timeline {
     }
   }
 
+  // The ruler: one row of labels (the times; the bars, dimmer, where they fit between them), ticks
+  // under it, the loop on its top edge, and below the labels the playhead's knob, which so never
+  // covers one.
   paintRuler(ctx, v) {
     const W = this.w;
     ctx.fillStyle = '#171717'; ctx.fillRect(0, 0, W, RULER);
     ctx.fillStyle = '#272727'; ctx.fillRect(0, RULER - 1, W, 1);
     if (!v) return;
     ctx.textBaseline = 'middle';
-    const B = this.beatLen(v);
-    if (B && B * 4 * this.pps >= 22) {
-      ctx.font = `500 9px ${MONO}`;
-      const every = B * 4 * this.pps >= 40 ? 1 : B * 8 * this.pps >= 40 ? 2 : 4;
-      for (let b = Math.max(0, Math.floor(this.T(0) / (4 * B))); b * 4 * B <= Math.min(v.D, this.T(W)); b++) {
-        if (b % every) continue; const x = Math.round(this.X(b * 4 * B));
-        ctx.fillStyle = '#3a3936'; ctx.fillRect(x, 3, 1, 6); ctx.fillStyle = '#63615c'; ctx.fillText(String(b + 1), x + 4, 6.5);
-      }
-    }
+    const L = state.loop, loopSet = L.in != null && L.out != null && L.out > L.in;
+    if (loopSet) { const a = this.X(L.in), b = this.X(L.out); ctx.fillStyle = L.on ? 'rgba(255,90,31,.09)' : 'rgba(255,255,255,.035)'; ctx.fillRect(a, 0, b - a, RULER - 1); }
     const steps = [1 / FPS, 2 / FPS, 5 / FPS, 10 / FPS, 0.5, 1, 2, 5, 10, 15, 30, 60, 120];
     const major = steps.find((s) => s * this.pps >= 78) || 120;
     const subs = major < 1 ? Math.max(1, Math.round(major * FPS)) : ({ 1: this.pps >= 300 ? 10 : 4, 2: 4, 5: 5, 10: 5, 15: 3, 30: 6, 60: 4, 120: 4 })[major];
     const minor = major / subs;
     const t0 = Math.max(0, this.T(-50)), t1 = Math.min(v.D, this.T(W + 4));
+    const taken = []; // the x ranges of the time labels: a bar number never sits on one
     ctx.font = `500 10px ${MONO}`;
     for (let k = Math.floor(t0 / minor); k * minor <= t1 + 1e-9; k++) {
       const t = k * minor, x = Math.round(this.X(t)), isMajor = Math.abs(t / major - Math.round(t / major)) < 1e-6;
-      ctx.fillStyle = isMajor ? '#4b4945' : '#2e2d2b';
-      ctx.fillRect(x, RULER - (isMajor ? 10 : 5), 1, isMajor ? 9 : 4);
-      if (isMajor) { ctx.fillStyle = '#8e8b85'; ctx.fillText(major < 1 ? timecode(t) : clock(t, 0), x + 4, RULER - 15.5); }
+      if (isMajor) {
+        ctx.fillStyle = '#3d3b38'; ctx.fillRect(x, 4, 1, RULER - 5);
+        const s = major < 1 ? timecode(t) : clock(t, 0), w = ctx.measureText(s).width;
+        ctx.fillStyle = '#9a968f'; ctx.fillText(s, x + 4, RULER_LABEL); taken.push([x, x + 4 + w]);
+      } else { ctx.fillStyle = '#2e2d2b'; ctx.fillRect(x, RULER - 5, 1, 4); }
     }
-    const L = state.loop;
-    if (L.in != null && L.out != null && L.out > L.in) {
+    const B = this.beatLen(v), barPx = B ? B * 4 * this.pps : 0;
+    if (barPx >= 56) {
+      // bars once they are far enough apart: a short tick at the top and the number, quietly; the
+      // first one says what it counts
+      ctx.font = `500 9px ${MONO}`;
+      let first = true;
+      for (let b = Math.max(0, Math.floor(this.T(0) / (4 * B))); b * 4 * B <= Math.min(v.D, this.T(W)); b++) {
+        const x = Math.round(this.X(b * 4 * B)); if (x < -40) continue;
+        ctx.fillStyle = '#4a4741'; ctx.fillRect(x, 0, 1, 5);
+        const s = first ? `bar ${b + 1}` : String(b + 1), w = ctx.measureText(s).width, a = x + 3, z = a + w;
+        if (taken.some(([p, q]) => a < q + 6 && z > p - 4)) continue;
+        ctx.fillStyle = '#5f5c56'; ctx.fillText(s, a, RULER_LABEL + 0.5); first = false;
+      }
+    }
+    if (loopSet) {
       const a = this.X(L.in), b = this.X(L.out);
-      ctx.fillStyle = L.on ? 'rgba(255,90,31,.18)' : 'rgba(255,255,255,.06)'; ctx.fillRect(a, 11, b - a, 8);
-      ctx.fillStyle = L.on ? ACCENT : '#77736c'; ctx.fillRect(a, 11, b - a, 2);
-      for (const x of [a, b]) { ctx.beginPath(); ctx.roundRect(Math.round(x) - 2, 8, 4, 13, 2); ctx.fill(); }
+      ctx.fillStyle = L.on ? ACCENT : '#77736c'; ctx.fillRect(a, 0, b - a, 2);
+      for (const x of [a, b]) { ctx.beginPath(); ctx.roundRect(Math.round(x) - 2, 0, 4, 11, [0, 0, 2, 2]); ctx.fill(); }
     } else {
       ctx.fillStyle = '#a09a90';
-      for (const t of [L.in, L.out]) if (t != null) { const x = Math.round(this.X(t)); ctx.beginPath(); ctx.roundRect(x - 2, 8, 4, 13, 2); ctx.fill(); }
+      for (const t of [L.in, L.out]) if (t != null) { const x = Math.round(this.X(t)); ctx.beginPath(); ctx.roundRect(x - 2, 0, 4, 11, [0, 0, 2, 2]); ctx.fill(); }
     }
     if (v.drop != null) {
       const x = this.X(v.drop);
@@ -330,13 +362,15 @@ export class Timeline {
     // ---------- text: the storyboard's captions per clip; the spoken captions as a strip
     const tl = this.lane('text'), ty = tl.y + 5, th = tl.h - 10 - (v.captions ? 4 : 0);
     let anyCap = false;
-    for (const r of rects) {
+    for (const r of order) {
       const beat = this.hooks.beatOf(r.c.scene), caps = beat?.caption ? [].concat(beat.caption).filter(Boolean) : [];
       if (!caps.length) continue; anyCap = true;
-      const wseg = (r.x1 - r.x0) / caps.length;
+      const wseg = (r.x1 - r.x0) / caps.length, moving = !!isMoving(r);
       caps.forEach((cp, j) => {
         const x0 = r.x0 + j * wseg + 2, x1 = r.x0 + (j + 1) * wseg - 2; if (x1 < 0 || x0 > W || x1 - x0 < 4) return;
-        ctx.fillStyle = rgba(TEXTC, 0.075); ctx.strokeStyle = rgba(TEXTC, 0.18);
+        // the captions of clips being moved ride over the others: opaque, so the words never mix
+        if (moving) { ctx.fillStyle = '#1d1c1a'; ctx.beginPath(); ctx.roundRect(x0, ty, x1 - x0, th, 4); ctx.fill(); }
+        ctx.fillStyle = rgba(TEXTC, moving ? 0.1 : 0.075); ctx.strokeStyle = rgba(TEXTC, moving ? 0.32 : 0.18);
         ctx.beginPath(); ctx.roundRect(x0 + 0.5, ty + 0.5, x1 - x0 - 1, th - 1, 4); ctx.fill(); ctx.stroke();
         if (x1 - x0 > 26) { ctx.font = `500 10.5px ${SANS}`; ctx.fillStyle = '#d3cec3'; this.text(ctx, '“' + cp + '”', x0 + 7, ty + th / 2 + 0.5, x1 - x0 - 12); }
       });
@@ -366,7 +400,7 @@ export class Timeline {
         ctx.fillStyle = inside ? '#ffe3f6' : rgba(FXC, 0.85); ctx.fillText(f.kind, lx, fy + fh / 2 + 0.5); fxEnd = lx + w + 4;
       }
     }
-    let lastX = -99, lastType = null;
+    let lastX = -99, lastType = null, labelEnd = -99;
     const labels = this.pps >= 160;
     for (const s of v.sfx) {
       const x = this.X(s.at); if (x < -60 || x > W + 4) continue;
@@ -378,7 +412,7 @@ export class Timeline {
       if (hov) { ctx.save(); ctx.shadowColor = col; ctx.shadowBlur = 8; }
       ctx.fillStyle = col; diamond(ctx, x, ey, hov ? 5 : 3.6);
       if (hov) ctx.restore();
-      if (labels) { ctx.font = `500 9px ${SANS}`; ctx.fillStyle = rgba(col, 0.75); ctx.fillText(s.type, x + 6, ey + 9); }
+      if (labels && x + 6 > labelEnd) { ctx.font = `500 9px ${SANS}`; ctx.fillStyle = rgba(col, 0.75); ctx.fillText(s.type, x + 6, ey + 9); labelEnd = x + 6 + ctx.measureText(s.type).width + 4; } // names never run into each other
     }
     if (!v.sfx.length && !v.cuts.length && !v.fx?.length) this.emptyLane(ctx, el, 'No effects');
     // ---------- voice
@@ -509,20 +543,53 @@ export class Timeline {
   }
 
   filmstrip(ctx, r, x0, y, wpx, fh, col) {
-    const thumbs = state.thumbs, c = r.c, aspect = this.hooks.frameAspect?.() || 16 / 9, tw = Math.max(20, fh * aspect);
+    const c = r.c, aspect = this.hooks.frameAspect?.() || 16 / 9, tw = Math.max(20, fh * aspect), ts = this.ts;
     ctx.fillStyle = shade(col, 0.88); ctx.fillRect(x0, y, wpx, fh);
-    if (!thumbs.length) { ctx.fillStyle = rgba(col, 0.06); for (let x = x0; x < x0 + wpx; x += tw) ctx.fillRect(Math.round(x) + 1, y + 2, Math.round(tw) - 2, fh - 4); return; }
+    const tile = (x) => { ctx.fillStyle = rgba(col, 0.06); ctx.fillRect(Math.round(x) + 1, y + 2, Math.round(tw) - 2, fh - 4); };
+    if (!ts.cur.list.length && !ts.prev?.list.length) { for (let x = x0; x < x0 + wpx; x += tw) tile(x); return; }
     const t = now(), span = Math.max(1, r.x1 - r.x0);
     const first = Math.max(0, Math.floor(-x0 / tw)), last = Math.ceil((this.w - x0) / tw);
     for (let k = first; k <= last; k++) {
       const x = x0 + k * tw; if (x > x0 + wpx) break;
       const T = c.start + (Math.min(span, (k + 0.5) * tw) / span) * c.len, p = c.in + (T - c.start) * c.speed;
-      const th = nearest(thumbs, Math.min(c.out - 1e-3, Math.max(c.in, p))); if (!th) continue;
-      const im = this.img(th.url); if (!im.ok) continue;
-      const a = clamp((t - im.t) / 300, 0, 1); if (a < 1) this.again = true;
-      ctx.globalAlpha = a * 0.94; ctx.drawImage(im.img, Math.round(x), y, Math.ceil(tw), fh); ctx.globalAlpha = 1;
+      const layers = this.framesAt(Math.min(c.out - 1e-3, Math.max(c.in, p)));
+      if (!layers.length) { tile(x); continue; }
+      for (const im of layers) {
+        const a = clamp((t - im.t) / 300, 0, 1); if (a < 1) this.again = true;
+        ctx.globalAlpha = a * 0.94; ctx.drawImage(im.img, Math.round(x), y, Math.ceil(tw), fh); ctx.globalAlpha = 1;
+      }
       ctx.fillStyle = 'rgba(0,0,0,.4)'; ctx.fillRect(Math.round(x + tw) - 1, y, 1, fh);
     }
+  }
+  /**
+   * The frames to draw for page time p, bottom first: the current set's frame when it has one within
+   * about an interval of p, over the previous set's while it fades in; the previous set's alone while
+   * the new one has none there yet; none (a placeholder tile) rather than a frame from elsewhere.
+   */
+  framesAt(p) {
+    const pick = (set) => {
+      if (!set?.list.length) return null;
+      const th = nearest(set.list, p); if (!th || Math.abs(th.t - p) > set.tol + 1e-6) return null;
+      return this.img(th.url);
+    };
+    const cur = pick(this.ts.cur), old = cur?.ok && !cur.t ? null : pick(this.ts.prev);
+    const out = [];
+    if (old?.ok && (!cur?.ok || now() - cur.t < 300)) out.push(old);
+    if (cur?.ok) out.push(cur);
+    return out;
+  }
+  /** Follow state.thumbs: a new set (another look or shape) keeps the previous one until it fills. */
+  syncThumbs() {
+    const list = state.thumbs || [], key = list.length ? thumbSet(list[0].url) : null, ts = this.ts;
+    const tol = Math.min(0.5, list.reduce((m, x, i) => (i && x.t - list[i - 1].t > 1e-6 ? Math.min(m, x.t - list[i - 1].t) : m), Infinity));
+    const set = { key, list, tol: Number.isFinite(tol) ? tol : 0.5 };
+    if (key != null && key === ts.cur.key) { ts.cur = set; return; }
+    if (key == null && !ts.cur.list.length) return;
+    if (ts.cur.key == null && !ts.cur.list.length) ts.cur = set; // the first frames of the set that was pending
+    else { ts.prev = ts.cur; ts.cur = set; }
+    // keep the images of these two sets only
+    const keep = new Set([ts.cur.key, ts.prev?.key].filter((k) => k != null));
+    for (const [url, im] of this.imgs) if (!keep.has(thumbSet(url))) { im.img.onload = null; this.imgs.delete(url); }
   }
   img(url) {
     let im = this.imgs.get(url);
@@ -552,25 +619,28 @@ export class Timeline {
       ctx.fillStyle = 'rgba(255,255,255,.12)'; ctx.fillRect(x, RULER, 1, H - RULER);
       if (this.pointer.y < RULER) this.pill(ctx, x, 3, timecode(clamp(this.T(x), 0, v.D)), '#2b2b2b', '#dcd8d0');
     }
+    // what a drag says goes in the ruler, so it never covers the clips' names; a snap joins it
+    const dragLabel = d?.label && d.labelX != null;
     if (this.snap) {
       const x = Math.round(this.X(this.snap.T)), k = reducedMotion() ? 0 : clamp(1 - (t - this.snapFlash) / 280, 0, 1);
       if (k > 0) { ctx.save(); ctx.shadowColor = rgba('#ff7a47', 0.9 * k); ctx.shadowBlur = 14 * k; ctx.fillStyle = rgba('#ffb08f', 0.45 * k); ctx.fillRect(x - 1, RULER, 3, H - RULER); ctx.restore(); this.overlayAgain(); }
       ctx.fillStyle = SNAPC; ctx.fillRect(x, RULER - 5, 1, H - RULER + 5);
-      this.pill(ctx, x + 0.5, 3, this.snap.label, '#4b2414', '#ffd8c6');
+      if (!dragLabel) this.pill(ctx, x + 0.5, 3, this.snap.label, '#4b2414', '#ffd8c6');
     }
     if (d?.mode === 'marquee' && d.moved) {
       const sl = this.lane('scenes'), a = this.X(d.T0), b = this.X(d.T1), x = Math.min(a, b), w = Math.abs(b - a);
       ctx.fillStyle = 'rgba(255,90,31,.10)'; ctx.fillRect(x, sl.y + 2, w, sl.h - 4);
       ctx.strokeStyle = 'rgba(255,138,92,.85)'; ctx.lineWidth = 1; ctx.setLineDash([4, 3]); ctx.strokeRect(Math.round(x) + 0.5, sl.y + 2.5, Math.round(w), sl.h - 5); ctx.setLineDash([]);
     }
-    if (d?.label && d.labelX != null) this.pill(ctx, d.labelX, this.lane('scenes').y - 1, d.label, 'rgba(12,12,12,.94)', '#f5f3ee', d.sub);
+    if (dragLabel) this.pill(ctx, d.labelX, 3, d.label, this.snap ? '#4b2414' : 'rgba(12,12,12,.96)', this.snap ? '#ffd8c6' : '#f5f3ee', this.snap ? [d.sub, `snap: ${this.snap.label}`].filter(Boolean).join(' · ') : d.sub);
     const px = Math.round(this.X(state.time));
     if (px >= -8 && px <= W + 8) {
       ctx.fillStyle = ACCENT; ctx.fillRect(px, RULER - 2, 1, H - RULER + 2);
+      // the knob sits under the ruler's labels
       ctx.save(); ctx.shadowColor = 'rgba(255,90,31,.55)'; ctx.shadowBlur = d?.mode === 'scrub' ? 12 : 4;
-      const hx = px + 0.5, hy = RULER - 1;
-      ctx.beginPath(); ctx.moveTo(hx - 6, 13); ctx.quadraticCurveTo(hx - 6, 9, hx - 2, 9); ctx.lineTo(hx + 2, 9); ctx.quadraticCurveTo(hx + 6, 9, hx + 6, 13); ctx.lineTo(hx + 6, hy - 7); ctx.lineTo(hx, hy); ctx.lineTo(hx - 6, hy - 7); ctx.closePath(); ctx.fill(); ctx.restore();
-      ctx.fillStyle = 'rgba(50,14,0,.5)'; ctx.fillRect(px - 2, 14, 1, 8); ctx.fillRect(px + 2, 14, 1, 8);
+      const hx = px + 0.5, hy = RULER - 1, k0 = KNOB;
+      ctx.beginPath(); ctx.moveTo(hx - 5, k0 + 3); ctx.quadraticCurveTo(hx - 5, k0, hx - 2, k0); ctx.lineTo(hx + 2, k0); ctx.quadraticCurveTo(hx + 5, k0, hx + 5, k0 + 3); ctx.lineTo(hx + 5, hy - 5); ctx.lineTo(hx, hy); ctx.lineTo(hx - 5, hy - 5); ctx.closePath(); ctx.fill(); ctx.restore();
+      ctx.fillStyle = 'rgba(50,14,0,.5)'; ctx.fillRect(px - 2, k0 + 3, 1, 5); ctx.fillRect(px + 2, k0 + 3, 1, 5);
       if (d?.mode === 'scrub' && !this.snap) this.pill(ctx, px + 0.5, 3, timecode(state.time), ACCENT, '#1d0b02', null, true);
     }
     if (this.hover?.tip && !d && this.pointer) this.tipBox(ctx, this.pointer.x + 12, this.pointer.y + 16, this.hover.tip, this.hover.tipSub);
@@ -686,6 +756,7 @@ export class Timeline {
     el.addEventListener('dblclick', (e) => { const p = pos(e), hc = this.hitClip(p.x, p.y); if (hc) this.zoomToRange(hc.c.start, hc.c.start + hc.c.len); });
     this.canvasBox.addEventListener('wheel', (e) => {
       e.preventDefault();
+      if (this.hover) { this.hover = null; this.overlay(); } // the content moves under the pointer: no stale tip
       if (e.ctrlKey || e.metaKey) { const r = this.canvasBox.getBoundingClientRect(); this.zoomTo(this.pps * Math.exp(-e.deltaY * (e.deltaMode ? 0.05 : 0.0025)), e.clientX - r.left, false); return; }
       const dx = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
       this.scrollX += dx * (e.deltaMode ? 30 : 1); this.clampScroll(); this.draw();
@@ -707,7 +778,7 @@ export class Timeline {
 
   hoverAt(p, e) {
     let cursor = 'default', hover = null;
-    if (p.y < RULER) { cursor = 'col-resize'; const L = state.loop; for (const t of [L.in, L.out]) if (t != null && Math.abs(this.X(t) - p.x) < 5 && p.y > 6 && p.y < 24) cursor = 'ew-resize'; }
+    if (p.y < RULER) { cursor = 'col-resize'; const L = state.loop; for (const t of [L.in, L.out]) if (t != null && Math.abs(this.X(t) - p.x) < 5 && p.y < 14) cursor = 'ew-resize'; }
     else {
       const hc = this.hitClip(p.x, p.y);
       if (hc) { hover = { kind: 'clip', i: hc.i, part: hc.part }; cursor = hc.part === 'body' ? 'grab' : hc.part === 'speed' || e?.altKey ? 'ew-resize' : 'col-resize'; if (hc.part === 'speed') Object.assign(hover, { tip: `Speed ${+hc.c.speed.toFixed(2)}×`, tipSub: 'drag to retime' }); }
@@ -726,7 +797,7 @@ export class Timeline {
     const v = this.view; this.hover = null;
     if (p.y < RULER) {
       const L = state.loop;
-      for (const [mode, t] of [['loopIn', L.in], ['loopOut', L.out]]) if (t != null && Math.abs(this.X(t) - p.x) < 5 && p.y > 6 && p.y < 24) { this.drag = { mode }; return; }
+      for (const [mode, t] of [['loopIn', L.in], ['loopOut', L.out]]) if (t != null && Math.abs(this.X(t) - p.x) < 5 && p.y < 14) { this.drag = { mode }; return; }
       return this.startScrub(e, p, v);
     }
     const hc = this.hitClip(p.x, p.y);
@@ -896,6 +967,8 @@ export class Timeline {
   }
 }
 
+/** The set a thumbnail URL belongs to: /thumbs/<set>/<frame>, else its folder. */
+export const thumbSet = (url) => { const u = String(url), m = /\/thumbs\/([^/?#]+)\//.exec(u); return m ? m[1] : u.slice(0, u.lastIndexOf('/') + 1); };
 function nearest(list, t) {
   let lo = 0, hi = list.length - 1; if (hi < 0) return null;
   while (lo < hi) { const m = (lo + hi) >> 1; if (list[m].t < t) lo = m + 1; else hi = m; }
