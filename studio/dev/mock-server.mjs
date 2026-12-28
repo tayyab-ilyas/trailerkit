@@ -74,7 +74,7 @@ function propose(b, { author, request = null, base } = {}) {
     else if (v.edit) next = validateEdit(v.edit, { native: native.duration });
     else throw new Error('a proposal needs ops or an edit');
     const d = diffEdits(edit, next, ctx());
-    const pr = { id: `p${++pn}`, group, groupTitle, title: v.title, note: v.note ?? b.note ?? null, author, request: v.request ?? request ?? b.request ?? null, base: base ?? revision, baseHash: null,
+    const pr = { id: `p${++pn}`, group, groupTitle, title: v.title, note: v.note ?? b.note ?? null, author, request: v.request ?? request ?? b.request ?? null, answers: v.answers ?? b.answers ?? null, base: base ?? revision, baseHash: null,
       ops, steps, edit: next, changes: d.changes, before: +d.before.toFixed(3), after: +d.after.toFixed(3), state: 'open', created: new Date(Date.now() - (v.ago || 0) * 1000).toISOString(), decided: null, accepted: null };
     made.push(pr);
   }

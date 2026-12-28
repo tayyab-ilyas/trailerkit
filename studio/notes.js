@@ -4,7 +4,7 @@
 // A note's state comes from the suggestions (lib/notes.mjs noteState): answered while one for it is
 // open, done once one is accepted or the user ticks it off. The timeline draws a flag per note on
 // its ruler (hooks notes(), noteClick(), noteFocus()); the server is /api/notes.
-import { state as S, on, timecode } from './state.js';
+import { state as S, on, emit, timecode } from './state.js';
 import { icon } from './icons.js';
 import { h, toast, announce } from './ui.js';
 
@@ -29,10 +29,10 @@ export const noteFocus = () => N.focus;
 
 async function load() {
   try { N.list = (await req('/api/notes')).notes || []; } catch { N.list = []; }
-  N.loaded = true; draw();
+  N.loaded = true; draw(); emit('notes');
 }
 /** The server's `notes` event: the list as it is now. */
-export function notesEvent(d) { if (Array.isArray(d?.notes)) { N.list = d.notes; draw(); } }
+export function notesEvent(d) { if (Array.isArray(d?.notes)) { N.list = d.notes; draw(); emit('notes'); } }
 
 /** M: a note at the playhead. Opens the panel and puts the cursor in its field. */
 export function addAtPlayhead() {
@@ -61,6 +61,12 @@ async function remove(n) {
   try { await req(`/api/notes/${n.id}`, 'DELETE'); N.list = N.list.filter((x) => x.id !== n.id); draw(); announce('Note deleted'); }
   catch (e) { toast(`Not deleted: ${e.message}`, { kind: 'error' }); }
 }
+/** The request's card in the Ask panel, scrolled to and flashed. */
+function showRequest(id) {
+  const card = document.querySelector(`.req[data-id="${id}"]`); if (!card) return;
+  card.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  card.classList.remove('flash'); void card.offsetWidth; card.classList.add('flash');
+}
 async function address() {
   const open = notes().filter((n) => n.state === 'open');
   if (!open.length) return;
@@ -85,11 +91,16 @@ function draw() {
   el.classList.toggle('collapsed', collapsed);
   headBtn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
   countEl.hidden = !open; countEl.textContent = String(open);
-  addressBtn.disabled = !open;
-  addressBtn.querySelector('span').textContent = open > 1 ? `Address ${open} notes` : 'Address notes';
+  // one notes request at a time: a second click while the agent works would ask for the same notes again
+  const busy = (S.requests || []).some((r) => r.kind === 'notes' && (r.state === 'pending' || r.state === 'working'));
+  addressBtn.disabled = !open || busy;
+  addressBtn.querySelector('span').textContent = busy ? 'Your agent is on it' : open > 1 ? `Address ${open} notes` : 'Address notes';
+  addressBtn.dataset.tip = busy ? 'Your agent is answering your notes: its suggestions land here' : 'Send the open notes to your agent: one suggestion each';
   input.placeholder = `Note at ${timecode(S.time)}…  (M)`;
   listEl.replaceChildren(...(list.length ? list.map((n) => {
     const p = n.proposals.find((x) => x.state === 'open') || n.proposals.find((x) => x.state === 'accepted');
+    // sent to the agent, which finished without a suggestion for it (it changed the page, or said why not): its note says
+    const told = !p && n.state === 'open' ? [...(S.requests || [])].reverse().find((r) => r.kind === 'notes' && r.state === 'done' && (r.notes || []).some((x) => x.id === n.id)) : null;
     return h('div.nt' + (n.id === N.focus ? '.focus' : ''), { role: 'listitem', dataset: { id: n.id, state: n.state } },
       h('button.nt-at', { type: 'button', 'data-tip': 'Go to it', onclick: () => focusNote(n) }, timecode(n.at)),
       h('div.nt-body',
@@ -97,6 +108,7 @@ function draw() {
         h('div.nt-meta',
           h('span.nt-state', STATE[n.state] || n.state),
           p ? h('button.nt-link', { type: 'button', 'data-tip': p.state === 'open' ? 'Review this suggestion' : 'Accepted', onclick: () => p.state === 'open' && H.review(p.id) }, `“${p.title}”`) : null,
+          told ? h('button.nt-link.nt-told', { type: 'button', 'data-tip': 'No suggestion for this one: your agent says what it did in its note', onclick: () => showRequest(told.id) }, 'See your agent\u2019s note') : null,
           n.scene ? h('span.nt-scene', n.scene) : null)),
       h('div.nt-acts',
         h('button.icon-btn.sm', { type: 'button', 'aria-label': n.done ? 'Open it again' : 'Mark it done', 'data-tip': n.done ? 'Open again' : 'Done', 'aria-pressed': n.done ? 'true' : 'false', html: icon('check', { size: 12 }), onclick: () => patch(n, { done: !n.done }) }),
@@ -122,6 +134,7 @@ export function mountNotes(hooks) {
   el = h('section.nt-panel', { 'aria-label': 'Notes on the timeline' }, h('div.nt-h', headBtn, h('span.grow'), addressBtn), listEl, h('div.nt-add', h('span.nt-pin', { 'aria-hidden': 'true' }), input));
   hooks.insp.root.insertBefore(el, hooks.insp.askEl);
   on('proposals', draw);
+  on('requests', draw);
   let last = -1;
   on('time', () => { const t = Math.round(S.time * 10); if (t !== last) { last = t; if (document.activeElement !== input) input.placeholder = `Note at ${timecode(S.time)}…  (M)`; } });
   load();

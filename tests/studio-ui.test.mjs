@@ -633,6 +633,25 @@ test('reject hides it at once and is sent when its Undo runs out', { skip, timeo
   await page.waitForFunction(async (id) => (await fetch('/api/proposals').then((r) => r.json())).find((x) => x.id === id).state === 'rejected', { timeout: 5000, polling: 100 }, p.id);
 });
 
+test('a suggestion that answers a note names that note, on its card and in its review', { skip, timeout: 60000 }, async () => {
+  await freshReview();
+  await page.evaluate(() => window.__studio.setTime(1));
+  await page.focus('#tl-focus'); await page.keyboard.press('m');
+  await page.keyboard.type('The logo lands late'); await page.keyboard.press('Enter'); await page.keyboard.press('Escape');
+  const note = await page.waitForFunction(async () => (await fetch('/api/notes').then((r) => r.json())).notes.find((n) => n.text === 'The logo lands late'), { timeout: 10000, polling: 100 }).then((h) => h.jsonValue());
+  try {
+    const [p] = await proposeOne({ title: 'Logo on the beat', answers: note.id, ops: [{ op: 'speed', clip: 1, speed: 1.25 }] });
+    const cardSays = await page.waitForFunction((id) => document.querySelector(`.rv-card[data-id="${id}"] .rv-req`)?.textContent || null, { timeout: 10000, polling: 100 }, p.id).then((h) => h.jsonValue());
+    assert.match(cardSays, /The logo lands late/, 'the card names the note, not the request');
+    await page.evaluate((id) => window.__studio.review.open(id), p.id);
+    const asked = await page.$eval('.rv-asked', (e) => e.textContent);
+    assert.match(asked, /^Your note at 00:01:00/); assert.match(asked, /The logo lands late/);
+    await page.evaluate(() => window.__studio.review.close({ quiet: true }));
+  } finally {
+    await page.evaluate((id) => fetch(`/api/notes/${id}`, { method: 'DELETE' }), note.id);
+  }
+});
+
 test('accepting one variant marks the others rejected', { skip, timeout: 30000 }, async () => {
   await freshReview();
   const ps = await proposeOne({ variants: [{ title: 'Calmer end', ops: [{ op: 'length', clip: 'end', seconds: 6.5 }] }, { title: 'Faster end', ops: [{ op: 'speed', clip: 'end', speed: 1.5 }] }, { title: 'No outro', ops: [{ op: 'delete', clip: 'end' }] }] });

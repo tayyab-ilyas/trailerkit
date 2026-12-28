@@ -38,3 +38,7 @@
 .nt-pin { width: 8px; height: 8px; border-radius: 1.5px 3px 3px 1.5px; background: #ffd166; flex: none; }
 .nt-input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--ink); font: 12.5px var(--sans); }
 .nt-input::placeholder { color: var(--ink4); }
+
+.nt-told { color: var(--ink3); font-style: normal; }
+.req.flash { animation: req-flash 1.2s ease-out; }
+@keyframes req-flash { 0% { box-shadow: 0 0 0 2px var(--accent); } 100% { box-shadow: 0 0 0 2px transparent; } }
