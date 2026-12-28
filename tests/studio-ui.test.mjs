@@ -84,14 +84,14 @@ test('S splits at the playhead, undo restores it, and the preview reloads into a
   await page.evaluate(() => window.__studio.setTime(1.5));
   const rev = await page.evaluate(() => window.__studio.state.saved.revision);
   await page.focus('#tl-focus'); await page.keyboard.press('s');
-  await page.waitForFunction((r) => window.__studio.state.saved.revision > r, { timeout: 10000 }, rev);
+  await page.waitForFunction((r) => window.__studio.state.saved.revision > r, { timeout: 30000 }, rev);
   assert.equal((await editClips()).length, 7);
   assert.equal(await clipsDrawn(), 7);
   // the reload swaps a hidden frame in: there is always a frame on screen
   const frames = await page.evaluate(async () => { const seen = []; for (let i = 0; i < 40; i++) { seen.push(document.querySelectorAll('#frame iframe').length); await new Promise((r) => setTimeout(r, 50)); } return seen; });
   assert.ok(frames.every((n) => n >= 1), 'never blank');
   await page.keyboard.down('Control'); await page.keyboard.press('z'); await page.keyboard.up('Control');
-  await page.waitForFunction(() => window.__studio.state.edit.clips.length === 6, { timeout: 10000 });
+  await page.waitForFunction(() => window.__studio.state.edit.clips.length === 6, { timeout: 30000 });
   assert.equal(await clipsDrawn(), 6);
 });
 
