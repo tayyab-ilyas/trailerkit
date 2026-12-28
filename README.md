@@ -97,7 +97,10 @@ Open the page directly in a browser to preview it with sound (`?debug=1` adds a 
 
 ```sh
 npx @txyyxb/trailerkit studio          # trailerkit/video.html
+npx @txyyxb/trailerkit studio --demo   # try it on a sample video first
 ```
+
+Pin notes where something should change (M) and let your agent address them all, one suggestion per note. Export a finished render for where it goes: a README or Product Hunt GIF, X, LinkedIn and a thumbnail (`npx @txyyxb/trailerkit export out/video.mp4 --preset all`).
 
 Edits go to `edit.json` next to the page, which the preview and `render` both apply, so the page itself is never rewritten. See [docs/studio.md](docs/studio.md).
 

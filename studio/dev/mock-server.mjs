@@ -45,6 +45,7 @@ const PRO = [
 ];
 const BUILTIN_STYLES = ['classic', 'keynote', 'pitch', 'hype', 'studio'], PRESETS = ['demo-pulse'];
 const storyboard = existsSync(join(PAGE_DIR, 'storyboard.json')) ? JSON.parse(readFileSync(join(PAGE_DIR, 'storyboard.json'), 'utf8')) : null;
+const notes = []; let noteN = 1;
 let native = null;
 let edit = emptyEdit(), revision = 1;
 const past = [], future = [], pastL = [], futureL = []; // the edits, and the label of each step (a proposal's title)
@@ -73,7 +74,7 @@ function propose(b, { author, request = null, base } = {}) {
     else if (v.edit) next = validateEdit(v.edit, { native: native.duration });
     else throw new Error('a proposal needs ops or an edit');
     const d = diffEdits(edit, next, ctx());
-    const pr = { id: `p${++pn}`, group, groupTitle, title: v.title, note: v.note ?? b.note ?? null, author, request: v.request ?? request ?? b.request ?? null, base: base ?? revision, baseHash: null,
+    const pr = { id: `p${++pn}`, group, groupTitle, title: v.title, note: v.note ?? b.note ?? null, author, request: v.request ?? request ?? b.request ?? null, answers: v.answers ?? b.answers ?? null, base: base ?? revision, baseHash: null,
       ops, steps, edit: next, changes: d.changes, before: +d.before.toFixed(3), after: +d.after.toFixed(3), state: 'open', created: new Date(Date.now() - (v.ago || 0) * 1000).toISOString(), decided: null, accepted: null };
     made.push(pr);
   }
@@ -318,6 +319,12 @@ const server = createServer(async (req, res) => {
       clients.add(res); req.on('close', () => clients.delete(res)); return;
     }
     if (p === '/api/thumbs' && m === 'GET') return json(res, 200, { hash: pageHash(), every: 0.5, w: 320, duration: native?.duration ?? null, total: null, complete: thumbsDone, urls: [...thumbs].sort((a, b) => a.t - b.t) });
+    // no headless tab here: the UI makes the sound itself, as with a server that has no browser
+    // notes on the timeline, in memory
+    if (p === '/api/notes' && m === 'GET') return json(res, 200, { notes });
+    if (p === '/api/notes' && m === 'POST') { const b = await body(req); if (!String(b.text || '').trim()) return fail(res, 400, 'a note needs its text'); const n = { id: `n${noteN++}`, at: +b.at || 0, pageAt: null, scene: null, text: String(b.text).trim(), done: false, created: new Date().toISOString(), updated: new Date().toISOString() }; notes.push(n); notes.sort((x, y) => x.at - y.at); return json(res, 200, { note: n }); }
+    { const nm = /^\/api\/notes\/(n\d+)$/.exec(p); if (nm) { const i = notes.findIndex((n) => n.id === nm[1]); if (i < 0) return fail(res, 404, 'no note'); if (m === 'DELETE') { notes.splice(i, 1); return json(res, 200, { id: nm[1], state: 'deleted' }); } const b = await body(req); Object.assign(notes[i], b.text != null ? { text: b.text } : {}, b.done != null ? { done: !!b.done } : {}); return json(res, 200, { note: notes[i] }); } }
+    if (p === '/api/stems/bake' && m === 'POST') return json(res, 200, { id: null, state: 'off' });
     if (p === '/api/renders' && m === 'GET') return json(res, 200, renders.map(pub));
     if (p === '/api/render' && m === 'POST') {
       const b = await body(req), d = new Date(), two = (n) => String(n).padStart(2, '0');

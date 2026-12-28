@@ -59,3 +59,12 @@ test('a missing FFMPEG_PATH is named with its fix', () => {
 test('doctor is in --help', () => {
   assert.match(run(['--help']).stdout, /trailerkit doctor \[project-dir\] \[--json\]/);
 });
+
+test('the browser gets --no-sandbox as root on Linux (Docker, CI) or when asked, and nowhere else', async () => {
+  const { launchArgs } = await import('../lib/browser.mjs');
+  assert.deepEqual(launchArgs({}, 'linux', 0), ['--no-sandbox']);
+  assert.deepEqual(launchArgs({}, 'linux', 1000), []);
+  assert.deepEqual(launchArgs({}, 'darwin', 0), []);
+  assert.deepEqual(launchArgs({}, 'win32', undefined), []);
+  assert.deepEqual(launchArgs({ TRAILERKIT_NO_SANDBOX: '1' }, 'linux', 1000), ['--no-sandbox']);
+});

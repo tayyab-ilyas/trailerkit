@@ -437,3 +437,18 @@ body.is-loading .frame { background: linear-gradient(100deg, #101010 20%, #17171
 .insp-idle b { color: var(--ink2); font-size: 13px; font-weight: 600; margin-top: 6px; }
 .insp-idle .idle-ic { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; background: var(--bg3); color: var(--ink3); box-shadow: inset 0 0 0 1px var(--line2); }
 body.is-loading .tl-corner-tc { visibility: hidden; }
+/* the export presets of a finished render (topbar.js exportsOf) */
+.rexp { margin-top: 8px; display: flex; flex-direction: column; gap: 6px; }
+.rexp-pick { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+.rexp-p { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; padding: 6px 8px; border: 0; border-radius: 7px; background: var(--bg2); box-shadow: inset 0 0 0 1px var(--line2); color: var(--ink); text-align: left; transition: background .12s, box-shadow .12s; }
+.rexp-p:hover { background: var(--bg4); box-shadow: inset 0 0 0 1px var(--line3); }
+.rexp-p b { font-size: 11.5px; font-weight: 600; }
+.rexp-p span { font-size: 10.5px; color: var(--ink4); }
+.rexp-p.all { box-shadow: inset 0 0 0 1px var(--accent-line); }
+.rexp-p.all b { color: var(--accent2); }
+.rexp-run { font-size: 11px; color: var(--ink3); display: flex; flex-direction: column; gap: 4px; font-variant-numeric: tabular-nums; }
+.rexp-files { display: flex; flex-wrap: wrap; gap: 4px; }
+.rexp-f { display: inline-flex; flex-direction: column; padding: 4px 8px; border-radius: 6px; background: rgba(76, 195, 138, .08); box-shadow: inset 0 0 0 1px rgba(76, 195, 138, .25); color: var(--ink); text-decoration: none; }
+.rexp-f:hover { background: rgba(76, 195, 138, .15); }
+.rexp-f b { font-size: 11px; font-weight: 600; }
+.rexp-f span { font-size: 10px; color: var(--ink3); font-variant-numeric: tabular-nums; }

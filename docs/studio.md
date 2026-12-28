@@ -8,7 +8,12 @@ same window.
 ```sh
 npx @txyyxb/trailerkit studio                 # trailerkit/video.html in this project
 npx @txyyxb/trailerkit studio path/to/page.html --port 4600 --no-open
+npx @txyyxb/trailerkit studio --demo           # a sample video, nothing of yours needed
 ```
+
+`--demo` copies a sample video (Formwell, a made-up form builder) into `./trailerkit-demo` (or the
+folder you name) and opens it with a few sample suggestions on its timeline, so you can try the
+review (Before and After, variants, taking some steps of one) before you have a video of your own.
 
 It runs on your machine only (127.0.0.1), needs the same Chrome and Node as `render`, and works
 offline once the page's own files are local.
@@ -38,6 +43,18 @@ offline once the page's own files are local.
 - **Sound.** Mute the music, the effects or the voice for the preview and the render.
 - **Render.** The Render button renders the edited video to `out/` next to the page, with progress,
   and the drawer keeps the finished files.
+- **Export for where it goes.** Each finished render has **Export**: a README GIF (under 10 MB), a
+  Product Hunt gallery GIF (1270×760, under 3 MB), an X post, a LinkedIn post and a thumbnail
+  (1280×720, plus 1200×630 for link previews). The same from the command line:
+  `npx @txyyxb/trailerkit export out/video.mp4 --preset gif,ph-gif,x,linkedin,thumbnail` (or `all`;
+  `render --export gif,x` does it right after a render). A GIF that is too big at 640 px gets a
+  shorter loop (`--seconds` and `--max-mb` set it yourself); the thumbnail is the most detailed frame
+  (`--at` picks one). For LinkedIn's square feed or a story, render that shape (1:1, 9:16) rather
+  than cropping the 16:9 cut.
+- **Notes.** Press M to pin a note where something should change ("the logo comes in late"); it shows
+  as a flag on the ruler and in the Notes panel. **Address notes** sends the open ones to your agent
+  as one request, and it answers each with its own suggestion, shown on that note. A note is done
+  when you accept its suggestion (or tick it off).
 - **Ask the agent.** Type what you want ("make the pricing scene punchier", "show dark mode here");
   it goes to your coding agent with the scene and moment you're on. Its status shows as it works.
 - **Undo everything.** ⌘Z / ⇧⌘Z, across reloads; the history is kept on disk.
@@ -47,6 +64,11 @@ their words, and the score's sections with its drop. Snapping lands edits on bea
 the drop (Shift turns it off). Press ? for every shortcut.
 
 ## How it works
+
+The music and effects are made ahead of time: the server bakes each stem in its own headless
+tab when the studio starts, after each edit and for every open suggestion, so the editor plays
+them at once instead of synthesising them itself. The music lane shows how far a bake is.
+
 
 The studio never rewrites your page. Its changes go to `edit.json` next to the page: the ranges of
 the page's own timeline that play, in what order and at what speed, the new texts, the style, the
@@ -150,10 +172,13 @@ minutes, and when you close the studio.
 | Agent | What the studio runs | Status |
 |---|---|---|
 | Claude Code | `claude -p --output-format stream-json --verbose --permission-mode acceptEdits --permission-prompts none --allowedTools … --mcp-config <this install's trailerkit mcp> --strict-mcp-config` with the request on stdin and the skill's `studio.md` as `--append-system-prompt-file` | tested |
-| Codex | `codex exec --json --sandbox workspace-write --skip-git-repo-check -C <project> -` | experimental |
-| Gemini CLI | `gemini --output-format stream-json --approval-mode auto_edit -p …` (edits only: it can't run `snap` itself) | experimental |
-| opencode | `opencode run --format json …` with a per-run permission config: edits yes, the shell only for trailerkit | experimental |
-| Cursor Agent | `cursor-agent -p --output-format stream-json --force …` (its CLI has no edits-only mode, so it can also run commands) | experimental |
+| Codex | `codex exec --json --sandbox workspace-write --skip-git-repo-check -c mcp_servers.trailerkit.… -C <project> -`, the trailerkit MCP server for the run with its tools pre-approved | experimental |
+| Gemini CLI | `gemini --output-format stream-json --approval-mode auto_edit --allowed-mcp-server-names trailerkit -p …`, the MCP server in a settings file for the run (your machine's system settings, if any, plus it) and the folder trusted for the run; edits only, so it can't run `snap` itself | experimental |
+| opencode | `opencode run --format json …` with a per-run config: the MCP server, edits yes, the shell only for trailerkit | experimental |
+| Cursor Agent | `cursor-agent -p --output-format stream-json --force [--trust] [--approve-mcps] …` (its CLI has no edits-only mode, so it can also run commands; it reads MCP servers only from `.cursor/mcp.json`, so it works through `trailerkit studio …` in the shell) | experimental |
+
+The experimental ones follow each CLI's current documentation but haven't been run against a
+signed-in account yet; if one misbehaves, its full output is in the run's log (below).
 
 For Claude Code the run may read and edit files inside the project and run trailerkit
 (`npx @txyyxb/trailerkit …`, or the `trailerkit` MCP server's tools); anything else would need a
@@ -170,5 +195,5 @@ If you'd rather work requests in your own session, leave it on **Manual**: they 
 |---|---|
 | `edit.json` | The edit. Commit it with the page if you want to keep it. |
 | `media/` | Footage you imported (the videos the edit's media clips play). Commit it with `edit.json`. |
-| `.trailerkit/studio/` | History, thumbnails, cached music and effects, requests, the agent's `proposals.json`, `native.json` (the page's own timeline and texts), `settings.json` (the agent to run) and `runs/` (each run's log). Ignored by git (it writes its own `.gitignore`). |
-| `out/studio-*.mp4` | Renders started from the studio. |
+| `.trailerkit/studio/` | History, thumbnails, cached music and effects, requests, the agent's `proposals.json`, your `notes.json`, `native.json` (the page's own timeline and texts), `settings.json` (the agent to run) and `runs/` (each run's log). Ignored by git (it writes its own `.gitignore`). |
+| `out/studio-*.mp4` | Renders started from the studio, and their exports (`-gif.gif`, `-x.mp4`, `-thumbnail.jpg`, …). |

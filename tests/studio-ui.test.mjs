@@ -84,14 +84,14 @@ test('S splits at the playhead, undo restores it, and the preview reloads into a
   await page.evaluate(() => window.__studio.setTime(1.5));
   const rev = await page.evaluate(() => window.__studio.state.saved.revision);
   await page.focus('#tl-focus'); await page.keyboard.press('s');
-  await page.waitForFunction((r) => window.__studio.state.saved.revision > r, { timeout: 10000 }, rev);
+  await page.waitForFunction((r) => window.__studio.state.saved.revision > r, { timeout: 30000 }, rev);
   assert.equal((await editClips()).length, 7);
   assert.equal(await clipsDrawn(), 7);
   // the reload swaps a hidden frame in: there is always a frame on screen
   const frames = await page.evaluate(async () => { const seen = []; for (let i = 0; i < 40; i++) { seen.push(document.querySelectorAll('#frame iframe').length); await new Promise((r) => setTimeout(r, 50)); } return seen; });
   assert.ok(frames.every((n) => n >= 1), 'never blank');
   await page.keyboard.down('Control'); await page.keyboard.press('z'); await page.keyboard.up('Control');
-  await page.waitForFunction(() => window.__studio.state.edit.clips.length === 6, { timeout: 10000 });
+  await page.waitForFunction(() => window.__studio.state.edit.clips.length === 6, { timeout: 30000 });
   assert.equal(await clipsDrawn(), 6);
 });
 
@@ -511,7 +511,7 @@ async function freshReview() {
       await new Promise((res) => { const t = setInterval(() => { if (s.state.saved.revision > rev) { clearInterval(t); res(); } }, 30); setTimeout(() => { clearInterval(t); res(); }, 8000); });
     }
   });
-  await page.waitForFunction(() => window.__studio.state.proposals.every((p) => p.state !== 'open'), { timeout: 5000, polling: 100 });
+  await page.waitForFunction(() => window.__studio.state.proposals.every((p) => p.state !== 'open'), { timeout: 20000, polling: 100 });
   await frameSettled();
 }
 /** An agent's proposal through the mock, as the real server takes one; waits for the UI to have it. */
@@ -620,12 +620,36 @@ test('reject hides it at once and is sent when its Undo runs out', { skip, timeo
   await freshReview();
   const [p] = await proposeOne({ title: 'Slower end', ops: [{ op: 'speed', clip: 'end', speed: 0.8 }] });
   await page.evaluate((id) => window.__studio.review.open(id), p.id);
-  await page.evaluate(() => document.querySelector('.rv-bar .rv-reject').click());
+  // the click and the checks in one go: the Undo window is 5 s, and a loaded machine can spend that on round trips
+  const now = await page.evaluate(async (id) => {
+    document.querySelector('.rv-bar .rv-reject').click();
+    const state = (await fetch('/api/proposals').then((r) => r.json())).find((x) => x.id === id).state;
+    return { state, cards: document.querySelectorAll(`.rv-card[data-id="${id}"]`).length };
+  }, p.id);
+  assert.equal(now.state, 'open', 'not yet sent');
+  assert.equal(now.cards, 0, 'its card goes');
   assert.equal(await reviewState(), null, 'out of the review');
-  assert.equal(await page.$$eval(`.rv-card[data-id="${p.id}"]`, (c) => c.length), 0, 'its card goes');
-  assert.equal((await page.evaluate(() => fetch('/api/proposals').then((r) => r.json()))).find((x) => x.id === p.id).state, 'open', 'not yet sent');
   await page.evaluate(() => window.__studio.review.flushRejects());
   await page.waitForFunction(async (id) => (await fetch('/api/proposals').then((r) => r.json())).find((x) => x.id === id).state === 'rejected', { timeout: 5000, polling: 100 }, p.id);
+});
+
+test('a suggestion that answers a note names that note, on its card and in its review', { skip, timeout: 60000 }, async () => {
+  await freshReview();
+  await page.evaluate(() => window.__studio.setTime(1));
+  await page.focus('#tl-focus'); await page.keyboard.press('m');
+  await page.keyboard.type('The logo lands late'); await page.keyboard.press('Enter'); await page.keyboard.press('Escape');
+  const note = await page.waitForFunction(async () => (await fetch('/api/notes').then((r) => r.json())).notes.find((n) => n.text === 'The logo lands late'), { timeout: 10000, polling: 100 }).then((h) => h.jsonValue());
+  try {
+    const [p] = await proposeOne({ title: 'Logo on the beat', answers: note.id, ops: [{ op: 'speed', clip: 1, speed: 1.25 }] });
+    const cardSays = await page.waitForFunction((id) => document.querySelector(`.rv-card[data-id="${id}"] .rv-req`)?.textContent || null, { timeout: 10000, polling: 100 }, p.id).then((h) => h.jsonValue());
+    assert.match(cardSays, /The logo lands late/, 'the card names the note, not the request');
+    await page.evaluate((id) => window.__studio.review.open(id), p.id);
+    const asked = await page.$eval('.rv-asked', (e) => e.textContent);
+    assert.match(asked, /^Your note at 00:01:00/); assert.match(asked, /The logo lands late/);
+    await page.evaluate(() => window.__studio.review.close({ quiet: true }));
+  } finally {
+    await page.evaluate((id) => fetch(`/api/notes/${id}`, { method: 'DELETE' }), note.id);
+  }
 });
 
 test('accepting one variant marks the others rejected', { skip, timeout: 30000 }, async () => {

@@ -13,6 +13,8 @@ Anything the edit can express goes on the timeline as a proposal, never straight
 
 `apply: true` (shell `--apply`) writes `edit.json` at once instead; only when the user asked for exactly that.
 
+**Notes.** The user pins notes on the timeline ("the logo comes in late" at 0:02); `studio_state` lists the open ones with their id, time and scene. A "notes" request asks you to address them: answer **each** with its own proposal (or one set of variants when a note is open-ended) and pass `answers` with the note's id (shell `--answers n2`), so the studio shows it on that note. Keep each proposal to what its note asks, so the user can take some and leave others.
+
 | Op | Example | Notes |
 | --- | --- | --- |
 | `trim` | `{"op":"trim","clip":3,"in":4.2,"out":9}` | page seconds; either end |

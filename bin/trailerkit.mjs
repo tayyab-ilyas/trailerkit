@@ -71,6 +71,15 @@ Usage:
       Turns an animation captured from the product (reanimate's spec.md or inspect.json) into
       timeline rows: window.TRAILERKIT_MOTION.<name>, for reel.motion(rows, at) in the page.
       Other names already in the file are kept.
+  trailerkit export <video.mp4> [--preset gif,ph-gif,x,linkedin,thumbnail | all] [--out-dir DIR]
+                    [--at 12.5] [--seconds 10] [--max-mb 5]
+      A render made ready for where it goes, next to it (or in --out-dir): gif (a README GIF under
+      10 MB), ph-gif (a 1270x760 Product Hunt gallery GIF under 3 MB), x (an X post: H.264/AAC
+      inside 1920x1200, 2:20 at most), linkedin (H.264/AAC at 30 fps), thumbnail (1280x720 and a
+      1200x630 link preview). A GIF too big at 640 px gets shorter; --seconds and --max-mb set its
+      length and budget. --at picks the thumbnail's frame (default: the most detailed one).
+      render --export gif,x does the same right after a render. For LinkedIn's square feed or a
+      story, render that shape (--formats 1:1,9:16) rather than cropping the 16:9 cut.
   trailerkit snap   <page.html> <seconds...> [--out-dir out] [--captions|--no-captions] [--vertical | --size WxH | --formats LIST]
   trailerkit snap   <page.html> --storyboard storyboard.json [--out-dir out]
       Stills at the start, middle and end of every beat, plus a contact sheet. Another shape's
@@ -87,6 +96,9 @@ Usage:
       installed packs into the project's trailerkit/packs/.
   trailerkit pack   score <preset> --duration S [--bpm N] [--key K] [--json]
       The score object and storyboard music block a score preset makes for a video S seconds long.
+  trailerkit studio --demo [folder]
+      The studio on a sample video (copied into ./trailerkit-demo, or the folder you name), with a few
+      sample suggestions to review. Nothing of your own needed: try it, then ask your agent for real edits.
   trailerkit studio [page.html|dir] [--port 4600] [--host 127.0.0.1] [--no-open] [--agent claude|manual]
       Opens a local editor for the video: the page next to a timeline to trim, reorder and speed up
       scenes, change texts, the style and the score, render, and send requests to your coding agent.
@@ -100,7 +112,7 @@ Usage:
       The requests sent from the studio to your coding agent, and answering one (skill/studio.md).
       DIR is the project, the page's folder or the page (default: the current folder).
   trailerkit studio state [--dir DIR] [--json]
-  trailerkit studio propose '<ops JSON>' --title "Tighter hook" [--note "why"] [--request r2] [--replaces p1,p2] [--apply] [--dir DIR]
+  trailerkit studio propose '<ops JSON>' --title "Tighter hook" [--note "why"] [--request r2] [--answers n1] [--replaces p1,p2] [--apply] [--dir DIR]
   trailerkit studio proposals [--dir DIR] [--json]
       The studio's timeline as an agent reads it, a proposal made of edit operations (a JSON list
       of ops, or {"variants":[{"title","ops"}, ...]}) that the user accepts or rejects in the
@@ -182,6 +194,13 @@ try {
       port: { type: 'string' },
       host: { type: 'string' },
       'no-open': { type: 'boolean' },
+      demo: { type: 'boolean' },
+      answers: { type: 'string' },
+      preset: { type: 'string' },
+      export: { type: 'string' },
+      at: { type: 'string' },
+      seconds: { type: 'string' },
+      'max-mb': { type: 'string' },
       agent: { type: 'string' },
       title: { type: 'string' },
       note: { type: 'string' },
@@ -204,6 +223,20 @@ if (values.version) {
 }
 
 const [cmd, pagePath, ...rest] = positionals;
+
+/** trailerkit export, and render --export: each preset's file, one line each. */
+async function runExport(video, spec) {
+  const { exportVideo, parsePresets, describeExport } = await import('../lib/export.mjs');
+  const presets = parsePresets(spec);
+  const n = (k) => { if (values[k] == null) return undefined; const x = Number(values[k]); if (!(x > 0)) throw new Error(`--${k} must be a positive number`); return x; };
+  const at = values.at != null ? Number(values.at) : undefined;
+  if (at != null && !(at >= 0)) throw new Error('--at is a time in seconds');
+  const files = await exportVideo(video, presets, { outDir: cmd === 'export' && process.argv.some((x) => x === '--out-dir' || x.startsWith('--out-dir=')) ? values['out-dir'] : undefined, at, seconds: n('seconds'), maxMB: n('max-mb'),
+    onProgress: process.stdout.isTTY ? (p, k) => process.stdout.write(`\r${p} ${Math.round(k * 100)}%   `) : null });
+  if (process.stdout.isTTY) process.stdout.write('\r' + ' '.repeat(30) + '\r');
+  for (const f of files) console.log(describeExport(f));
+  return files;
+}
 const num = (k) => {
   if (values[k] == null) return undefined;
   const v = Number(values[k]);
@@ -308,7 +341,7 @@ try {
       let body;
       try { body = JSON.parse(rest.join(' ')); } catch (e) { throw new Error(`the ops are not JSON: ${e.message}`); }
       const args = Array.isArray(body) ? { ops: body } : body;
-      const r = studioEdit(dir, { ...args, title: values.title ?? args.title, note: values.note ?? args.note, request: values.request ?? args.request, apply: values.apply ?? args.apply, replaces: values.replaces ? values.replaces.split(',').map((x) => x.trim()).filter(Boolean) : args.replaces, author: process.env.TRAILERKIT_AUTHOR || 'agent (CLI)' });
+      const r = studioEdit(dir, { ...args, title: values.title ?? args.title, note: values.note ?? args.note, request: values.request ?? args.request, answers: values.answers ?? args.answers, apply: values.apply ?? args.apply, replaces: values.replaces ? values.replaces.split(',').map((x) => x.trim()).filter(Boolean) : args.replaces, author: process.env.TRAILERKIT_AUTHOR || 'agent (CLI)' });
       console.log(values.json && r.data ? JSON.stringify(r.data, null, 2) : r.text);
     } else {
       const { findPageDir } = await import('../lib/studio.mjs');
@@ -341,8 +374,18 @@ try {
     const port = values.port == null ? 4600 : Number(values.port);
     if (!(Number.isInteger(port) && port >= 0 && port <= 65535)) throw new Error('--port must be a port number (0-65535)');
     const host = values.host ?? '127.0.0.1';
-    const studio = await startStudio({ page: pagePath ?? '.', port, host, open: !values['no-open'], ...(values.agent ? { agent: values.agent } : {}) });
+    let demo = null;
+    if (values.demo) { const { prepareDemo } = await import('../lib/demo.mjs'); demo = prepareDemo(pagePath ?? 'trailerkit-demo'); }
+    const studio = await startStudio({ page: demo ? demo.page : pagePath ?? '.', port, host, open: !values['no-open'], ...(values.agent ? { agent: values.agent } : {}) });
     console.log(`trailerkit studio: ${studio.url}\npage: ${studio.page}`);
+    if (demo) {
+      console.log(`\nThis is the demo: a sample video in ${demo.dir}${demo.fresh ? '' : ' (reused)'}.\n  - Press Review on a suggestion, B flips Before and After, 1-3 switch the variants.\n  - Ask the agent box: "make the opening faster, give me two versions" (needs Claude Code signed in).\n  - Your own video: run \`npx @txyyxb/trailerkit init\` in your project and ask your agent for one.`);
+      const { demoReady, seedDemo } = await import('../lib/demo.mjs');
+      (async () => {
+        for (let i = 0; i < 180 && !demoReady(demo.dir); i++) await new Promise((r) => setTimeout(r, 500));
+        try { const made = seedDemo(demo.dir); if (made.length) console.log(`  ${made.length} sample suggestions are on the timeline.`); } catch (e) { console.error(`could not add the sample suggestions: ${e.message}`); }
+      })();
+    }
     if (values.agent && values.agent !== 'manual') console.log(`requests run with: ${values.agent} (its own sign-in; stop a run from the studio)`);
     if (!['127.0.0.1', 'localhost', '::1'].includes(host)) console.log(`warning: --host ${host} lets anyone who can reach this machine on the network open and change this video`);
     console.log('Ctrl+C stops it.');
@@ -408,7 +451,7 @@ try {
     const mapFromPage = 'voicemap.js';
     console.log(`\nIn the page (next to ${mapFromPage}): <script src="${mapFromPage}"></script>, then const vo = reel.voice(window.TRAILERKIT_VOICEMAP);` +
       `\nCut in vo.pause(k), land moments on vo.word('…').at, and reel.captions() to burn in captions of the spoken words.`);
-  } else if (cmd === 'export') {
+  } else if (cmd === 'export' && (values.hyperframes || !(values.preset || /\.(mp4|mov|m4v|webm|mkv)$/i.test(pagePath ?? '')))) {
     if (!values.hyperframes) throw new Error('export needs --hyperframes <dir>: the folder to write the HyperFrames project to');
     for (const k of ['sync', 'motion-blur', 'shutter', 'frames']) if (values[k] != null) throw new Error(`--${k} doesn't carry over to HyperFrames (see docs/hyperframes.md)`);
     for (const k of ['vertical', 'size', 'formats']) if (values[k] != null) throw new Error(`--${k}: export writes the page at its own size (see docs/hyperframes.md)`);
@@ -467,7 +510,11 @@ try {
       for (const n of res.edit?.notes ?? []) console.log(`edit: ${n}`);
       if (res.music === 'track' && size === sizes.at(-1)) console.log(`\nNote: ${RIGHTS_NOTICE}`);
       if (PROGRESS) console.log(`done ${resolve(res.out)}`);
+      if (values.export) await runExport(res.out, values.export);
     }
+  } else if (cmd === 'export') {
+    if (!pagePath) throw new Error('export needs a video: trailerkit export out/video.mp4 --preset gif,x');
+    await runExport(pagePath, values.preset ?? 'all');
   } else if (cmd === 'snap') {
     let times = rest;
     if (values.storyboard && !values.beat) {

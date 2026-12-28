@@ -14,7 +14,8 @@
 // What accepting would save is worked out here exactly as the server does (studio/ops.js): the
 // proposal's edit when the timeline is still the one it was made on, else its ops re-applied to the
 // current edit, or, with some ops unticked, only those. app.js draws it (shownEdit, mark, gaps).
-import { state as S, on, emit, ago, clamp } from './state.js';
+import { state as S, on, emit, ago, clamp, timecode } from './state.js';
+import { notes as notesNow } from './notes.js';
 import { api } from './api.js';
 import { applyOps, diffEdits, baseClips, clipLabels, resolveClip } from './ops.js';
 import { layout } from './edit.js';
@@ -428,7 +429,7 @@ function drawSuggestions() {
 
 function card(group, fresh) {
   const pick = variantOf.get(group[0].group), p = group.find((x) => x.id === pick) || group[0];
-  const v = cardView(p), ch = v.diff.changes, rq = requestOf(p);
+  const v = cardView(p), ch = v.diff.changes, rq = requestOf(p), nt = p.answers ? notesNow().find((n) => n.id === p.answers) : null;
   const tabs = group.length > 1 ? h('div.rv-tabs', { role: 'tablist', 'aria-label': 'Variants' }, ...group.map((x, i) => h('button.rv-tab', {
     type: 'button', role: 'tab', 'aria-selected': x === p ? 'true' : 'false', title: x.title,
     onclick: (e) => { e.stopPropagation(); variantOf.set(x.group, x.id); drawSuggestions(); },
@@ -439,7 +440,8 @@ function card(group, fresh) {
     tabs,
     h('div.rv-card-top', h('h4', p.title), lenChip(v.diff.before, v.diff.after)),
     h('div.rv-meta', h('span.rv-who', p.author || 'Your agent'), h('span.rv-dot', '·'), h('span', ago(p.created)), group.length > 1 ? [h('span.rv-dot', '·'), h('span', `variant ${letter(group.indexOf(p))} of ${group.length}`)] : null),
-    rq ? h('div.rv-req', { title: rq.text }, h('span', { html: icon('send', { size: 11 }) }), h('span', quote(rq.text, 70))) : null,
+    nt ? h('div.rv-req', { title: nt.text }, h('span', { html: icon('dot', { size: 11 }) }), h('span', `${timecode(nt.at)} · ${quote(nt.text, 60)}`))
+      : rq ? h('div.rv-req', { title: rq.text }, h('span', { html: icon('send', { size: 11 }) }), h('span', quote(rq.text, 70))) : null,
     ch.length ? h('ul.rv-mini', ...shown.map((c) => h('li', glyph(c.kind), h('span', c.summary))), ch.length > shown.length ? h('li.more', `+ ${ch.length - shown.length} more`) : null)
       : h('div.rv-same', 'No changes from the current edit'),
     h('div.rv-acts',
@@ -470,9 +472,11 @@ function drawPanel() {
       return h('button.rv-var', { type: 'button', role: 'tab', 'aria-selected': x === p ? 'true' : 'false', onclick: () => open(x.id) },
         h('b', letter(i)), h('span.rv-var-t', x.title), h('span.rv-var-n', plural(v.diff.changes.length, 'change')), lenChip(v.diff.before, v.diff.after), h('kbd', String(i + 1)));
     }))) : null;
-  const about = (p.note || rq) ? h('div.sec.rv-about',
+  const nt = p.answers ? notesNow().find((n) => n.id === p.answers) : null; // what it answers: your note, else the request
+  const about = (p.note || rq || nt) ? h('div.sec.rv-about',
     p.note ? h('p.rv-note', p.note) : null,
-    rq ? h('div.rv-asked', h('span.rv-asked-k', 'You asked'), h('q', rq.text)) : null) : null;
+    nt ? h('div.rv-asked', h('span.rv-asked-k', `Your note at ${timecode(nt.at)}`), h('q', nt.text))
+      : rq ? h('div.rv-asked', h('span.rv-asked-k', 'You asked'), h('q', rq.text)) : null) : null;
   const notes = [];
   if (r.conflict) notes.push(h('div.rv-conflict', { role: 'alert' }, h('div.rv-conflict-h', { html: icon('warning', { size: 15 }) + '<b>The timeline changed since this was proposed</b>' }),
     h('p', cleanErr(r.conflict.message)),
@@ -564,6 +568,9 @@ function decorateRequests() {
  */
 export function mountReview(hooks) {
   H = hooks;
+  // the page's texts arrive with its tracks: a card drawn before them said a text was "" before
+  on('tracks', () => { if (!S.review) { cardCache.clear(); drawSuggestions(); } });
+  on('notes', () => { if (!S.review) drawSuggestions(); }); // a card names the note it answers
   if (!document.querySelector('link[href="/studio/review.css"]')) document.head.append(h('link', { rel: 'stylesheet', href: '/studio/review.css' }));
   // the suggestions, above the ask box
   countEl = h('span.rv-count', { hidden: true });
