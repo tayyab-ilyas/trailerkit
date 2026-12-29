@@ -6,7 +6,7 @@
 [![website](https://img.shields.io/badge/website-trailerkit.xyz-ff5a1f)](https://trailerkit.xyz/)
 [![tayyab-ilyas/trailerkit MCP server](https://glama.ai/mcp/servers/tayyab-ilyas/trailerkit/badges/score.svg)](https://glama.ai/mcp/servers/tayyab-ilyas/trailerkit)
 
-Drop it into any project and get a launch video.
+**The agentic video editing harness/studio that runs with a single command.** Your coding agent makes the first cut of a launch video from your repo, then proposes edits on a timeline you review.
 
 [![trailerkit's hero video, made with trailerkit: the video makes itself, from the prompt and the repo to its own score, voice and render](https://raw.githubusercontent.com/tayyab-ilyas/trailerkit/main/docs/media/trailerkit-hype.gif)](https://trailerkit.xyz/media/hero-hype-720.mp4)
 
@@ -15,6 +15,19 @@ Drop it into any project and get a launch video.
 A trailerkit video is one HTML page: your product's UI rebuilt with its real styles and motion, animated on a timeline, with a soundtrack synthesized in code (nothing to license) and, if you want one, a voiceover the video is cut to. The renderer seeks that page frame by frame in a headless browser and encodes an MP4, so the output is identical on every machine and never drops frames.
 
 > Status: early (0.x). The renderer, the building blocks and the agent skill work, and the skill has made real videos for three projects (above). Published on npm as [`@txyyxb/trailerkit`](https://www.npmjs.com/package/@txyyxb/trailerkit).
+
+## From zero to a finished video
+
+The whole path, in the order you'll take it:
+
+1. **Try it in one command.** `npx @txyyxb/trailerkit studio --demo` copies a sample video into `./trailerkit-demo` and opens the studio on it, with a few suggestions waiting on the timeline. Nothing of your own needed.
+2. **Set it up in your project.** `npx @txyyxb/trailerkit init` installs the skill for your coding agent and the runtime, and `npx @txyyxb/trailerkit doctor` checks Node, the browser and ffmpeg. For Claude Desktop, Cursor, VS Code, Codex and other MCP clients, add the server instead: `npx -y @txyyxb/trailerkit mcp` ([below](#from-any-mcp-client), [docs/mcp.md](docs/mcp.md)).
+3. **Get the first cut.** Ask your agent: *"make a launch video for this project"*. It reads the code, writes `trailerkit/storyboard.json` and waits for your yes, rebuilds your UI as one HTML page with its real styles, checks its own frames on a contact sheet, and renders `trailerkit/out/video.mp4` with a generated score. When it shows you the storyboard, ask for a [style](#pick-a-style), a [voiceover](#voiceover) with captions, or a vertical cut.
+4. **Edit it with your agent.** `npx @txyyxb/trailerkit studio` opens the video on a timeline. Ask in plain words (*"the opening is slow"*), and the agent comes back with two or three versions as suggestions. Press B to flip Before and After, accept a whole version or only some of its steps, and undo it like any edit. Pin a note with M where something should change, and **Address notes** has the agent answer each one with its own suggestion.
+5. **Edit it by hand.** On the same timeline: trim, reorder, split and speed up scenes, rewrite the words on screen, swap the style or the score, drop in your own footage, and preview 9:16 or 1:1. It all goes to `edit.json` next to the page, which `render` applies too; the page itself is never rewritten.
+6. **Render and export.** Press Render in the studio, or run `npx @txyyxb/trailerkit render trailerkit/video.html --formats 16:9,9:16`. Then `npx @txyyxb/trailerkit export trailerkit/out/video.mp4 --preset all` makes a README GIF, a Product Hunt GIF, an X post, a LinkedIn post and thumbnails from it.
+
+**Bring your own agent.** Pick it under **Run with** in the studio's ask box: Claude Code, or Codex, Gemini CLI, opencode and Cursor Agent (experimental), each with the sign-in it already has and no API key. Or leave it on Manual and any MCP client works the requests and proposes edits through `studio_edit`. Details: [docs/studio.md](docs/studio.md).
 
 ## Make a video for your project
 
