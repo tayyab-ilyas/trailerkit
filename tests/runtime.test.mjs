@@ -219,6 +219,25 @@ test('outside HyperFrames the timeline is registered too, and render mode is unc
   } finally { await browser.close(); }
 });
 
+test('frame 0 shows what the timeline sets at 0, before and after seeking away', { skip: !hasBrowser && 'no Chrome/Edge/Chromium/Brave', timeout: 60000 }, async () => {
+  const browser = await puppeteer.launch({ executablePath: findBrowser(), headless: true });
+  try {
+    const page = await browser.newPage();
+    const runtime = pathToFileURL(join(ROOT, 'runtime', 'trailerkit.js')).href;
+    const file = join(mkdtempSync(join(tmpdir(), 'tk-zero-')), 'page.html');
+    // #a is hidden in CSS and shown by the timeline at 0, the usual way to put something on the first frame
+    writeFileSync(file, `<!doctype html><html><head><script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+      <script src="${runtime}"></script><style>#a{opacity:0}</style></head><body><div class="tk-stage"><div class="tk-world"><div id="a">a</div></div><div class="tk-hud"></div></div>
+      <script>const reel = Trailerkit.create({ duration: 4, score: false, sfx: false }); reel.start(() => { reel.tl.set('#a', { opacity: 1 }, 0); reel.tl.set('#a', { opacity: 0 }, 2); });</script></body></html>`);
+    await page.goto(pathToFileURL(file).href + '?render=1', { waitUntil: 'load' });
+    await page.waitForFunction(() => window.trailerkit?.ready);
+    const op = (t) => page.evaluate(async (t) => { await window.trailerkit.seek(t); return getComputedStyle(document.querySelector('#a')).opacity; }, t);
+    assert.equal(await op(0), '1', 'the first frame');
+    assert.equal(await op(3), '0');
+    assert.equal(await op(0), '1', 'back at the first frame');
+  } finally { await browser.close(); }
+});
+
 test('motion(): captured rows land on the timeline, scrub back and forth to identical styles, and hovers run back like CSS', { skip: !hasBrowser && 'no Chrome/Edge/Chromium/Brave', timeout: 60000 }, async () => {
   const browser = await puppeteer.launch({ executablePath: findBrowser(), headless: true });
   try {
