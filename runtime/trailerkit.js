@@ -1555,6 +1555,9 @@
         await Promise.all(clips.map((c) => (c.v.readyState >= 2 ? 0 : new Promise((r) => { c.v.addEventListener('loadeddata', r, { once: true }); c.v.addEventListener('error', r, { once: true }); }))));
         for (const c of clips) { if (c.v.error) throw new Error('trailerkit: cannot load video ' + c.v.currentSrc); if (!(c.dur > 0)) c.dur = Math.max(0, (c.v.duration - c.from) / c.rate); }
         if (FOOT) await FOOT.ready();
+        // A fresh timeline is already at 0, so seeking to 0 renders nothing, and sets and calls placed at 0
+        // would be missing from frame 0. Step a hair forward so they take effect; seek(0) then comes back.
+        tl.pause(); tl.time(Math.min(1e-3, NATIVE / 2), false);
         await seek(0); api.ready = true;
         // a HyperFrames composition: the finished timeline goes on the registry under the root's id
         const hosted = HOSTED || (!RENDER && inHyperFrames());
