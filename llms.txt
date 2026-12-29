@@ -1,6 +1,6 @@
 # trailerkit
 
-> trailerkit is an open-source (MIT) agent skill, MCP server, CLI and local timeline editor for launch videos. Your coding agent turns a code repository into an MP4 with its own score, then edits it with you in trailerkit studio: it proposes versions on the timeline, and you review them Before and After and accept only what you want. Current version: 0.15.0. Install: `npx @txyyxb/trailerkit init`.
+> trailerkit is an open-source (MIT) video editor you share with your coding agent. In trailerkit studio, a local timeline editor, the agent proposes edits (versions, answers to your notes) and you review them Before and After and accept only what you want. The agent also makes the first cut: it turns a code repository into a launch video with its own score. It ships as a timeline studio, MCP server, agent skill and CLI. Current version: 0.15.0. Install: `npx @txyyxb/trailerkit init`.
 
 ## What it does
 
