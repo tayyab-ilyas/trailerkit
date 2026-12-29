@@ -14,6 +14,18 @@
 - The Ask box runs the signed-in Claude Code; Codex, Gemini CLI, opencode and Cursor are experimental (0.15).
 - trailerkit calls no model itself and needs no API key.
 
+## The user journey
+
+On the site: https://trailerkit.xyz/#journey
+
+1. Try it: `npx @txyyxb/trailerkit studio --demo` opens the studio on a sample video with suggestions waiting.
+2. Set it up: `npx @txyyxb/trailerkit init` installs the agent skill and runtime (`doctor` checks the setup), or add the MCP server (`npx -y @txyyxb/trailerkit mcp`) to Claude Desktop, Cursor, VS Code, Codex or another MCP client.
+3. The first cut: ask your agent "make a launch video for this project". It writes storyboard.json for your approval, rebuilds the UI as one HTML page with its real styles, checks its frames and renders an MP4 with a score (optional voice, captions and vertical cut).
+4. Edit with your agent: `npx @txyyxb/trailerkit studio`. Ask in plain words; it proposes versions as suggestions. B flips Before and After; accept a whole version or some steps; undo.
+5. Notes and edits by hand: M pins a note and Address notes gets one suggestion per note; trim, reorder, split, speed, text, style, score, footage, 9:16 and 1:1. Edits live in edit.json.
+6. Render and export: 16:9, 9:16 and 1:1; `trailerkit export video.mp4 --preset all` for a README GIF, Product Hunt GIF, X, LinkedIn and thumbnails.
+7. Bring your own agent: Run with Claude Code, or Codex, Gemini CLI, opencode and Cursor Agent (experimental); or Manual, where any MCP client proposes edits through `studio_edit`.
+
 ## Links
 
 - [Website](https://trailerkit.xyz/)
