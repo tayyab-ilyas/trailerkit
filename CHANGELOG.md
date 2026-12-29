@@ -6,6 +6,30 @@ Each version is released when a PR that bumps `version` in `package.json` is mer
 
 ## [Unreleased]
 
+## [0.15.0] - 2026-12-29
+
+### Added
+- **`trailerkit studio --demo`: try the studio in one command.** It copies a sample video (Formwell, a made-up form builder) into `./trailerkit-demo` (or the folder you name) and opens it with four sample suggestions to review, one of them a group of three variants. The copy carries its own runtime, so it renders anywhere.
+- **Notes your agent answers.** Press **M** to pin a note on the timeline: a flag on the ruler and a line in the new Notes panel. **Address notes** sends the open notes as one request, and the agent answers each with its own suggestion (`studio_edit` takes `answers: "n2"`; shell `--answers`). `studio_state` lists the open notes. A suggestion's card and review quote the note it answers; a note the agent covered without a suggestion links to its reply.
+- **Export presets for wherever the video goes.** `trailerkit export <video.mp4> --preset gif,ph-gif,x,linkedin,thumbnail` (or `all`), `render --export …`, and **Export** on each finished render in the studio:
+  - `gif`: a README GIF under 10 MB;
+  - `ph-gif`: a 1270×760 Product Hunt gallery GIF under 3 MB;
+  - `x`: H.264/AAC inside 1920×1200, 2:20 at most;
+  - `linkedin`: H.264/AAC at 30 fps;
+  - `thumbnail`: 1280×720, and 1200×630 for link previews, from the most detailed frame.
+
+  A GIF too big at its smallest width gets a shorter loop. Files go next to the video unless `--out-dir` is given.
+- **Other agents in the Ask box get trailerkit's MCP tools.** Codex (`-c mcp_servers.trailerkit.*`, tools pre-approved), Gemini CLI (a per-run system settings file, the folder trusted for the run), opencode (an inline `mcp` entry) and Cursor (`--trust` and `--approve-mcps` where its CLI has them; MCP through the shell). These follow each CLI's docs and stay labelled experimental.
+
+### Changed
+- **The studio makes the sound in the background.** The server bakes the music and effects stems in a headless tab when the studio starts, after each edit, and for every open suggestion; the editor plays them from the cache, and the music lane shows "Making the score… N%". On a cold Windows install the music now plays about 10 s after start.
+
+### Fixed
+- **Renders as root on Linux** (Docker, most CI): Chromium won't start there with its sandbox, so every launch now adds `--no-sandbox` as root on Linux, or with `TRAILERKIT_NO_SANDBOX=1`.
+- **A long video's generated score no longer times out.** Building the score for a 3-minute video takes minutes, past puppeteer's default 3-minute call limit (`Runtime.callFunctionOn timed out`); the renderer and the studio's browser now allow 30 minutes.
+- **Pages with many `<video>` clips load reliably.** They were opened with `networkidle0`, which a page streaming many clips may never reach (`Navigation timeout of 30000 ms`). Pages now load on the load event, wait up to 10 s for the network to settle, then for `window.trailerkit.ready`, which already waits for every clip and font.
+- **Closing the studio leaves nothing running.** Waits clear their timers and end on close, `close()` shuts the headless browser first, and no browser starts after close (a closed studio could keep its process alive for minutes).
+
 ## [0.14.0] - 2026-12-28
 
 ### Added
@@ -282,7 +306,8 @@ First release to use (0.1.0 was published by mistake with a wrong `npx` command)
 ### Fixed
 - `init` takes the `npx` command it writes into the skill from `package.json`, so agents always run this package. 0.1.0 wrote `npx trailerkit`, a name this project doesn't own; don't use 0.1.0.
 
-[Unreleased]: https://github.com/tayyab-ilyas/trailerkit/compare/v0.14.0...HEAD
+[Unreleased]: https://github.com/tayyab-ilyas/trailerkit/compare/v0.15.0...HEAD
+[0.15.0]: https://github.com/tayyab-ilyas/trailerkit/compare/v0.14.0...v0.15.0
 [0.14.0]: https://github.com/tayyab-ilyas/trailerkit/compare/v0.13.0...v0.14.0
 [0.13.0]: https://github.com/tayyab-ilyas/trailerkit/compare/v0.12.0...v0.13.0
 [0.12.0]: https://github.com/tayyab-ilyas/trailerkit/compare/v0.11.2...v0.12.0
