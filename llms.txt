@@ -1,6 +1,6 @@
 # trailerkit
 
-> trailerkit is an open-source (MIT) agent skill, MCP server, CLI and local timeline editor for launch videos. Your coding agent turns a code repository into an MP4 with its own score, then edits it with you in trailerkit studio: it proposes versions on the timeline, and you review them Before and After and accept only what you want. Current version: 0.14.0. Install: `npx @txyyxb/trailerkit init`.
+> trailerkit is an open-source (MIT) agent skill, MCP server, CLI and local timeline editor for launch videos. Your coding agent turns a code repository into an MP4 with its own score, then edits it with you in trailerkit studio: it proposes versions on the timeline, and you review them Before and After and accept only what you want. Current version: 0.15.0. Install: `npx @txyyxb/trailerkit init`.
 
 ## What it does
 
@@ -8,6 +8,10 @@
 - Five styles (classic, keynote, pitch, hype, studio), a generated score cut on the beat, or a cut to your own song; optional voiceover (ElevenLabs or a free local voice) and captions.
 - trailerkit studio (`npx @txyyxb/trailerkit studio`): a timeline editor on 127.0.0.1. Trim, reorder, retime, rewrite captions, swap style or score, add your own footage. Edits live in edit.json; the page is never rewritten.
 - Agentic editing (0.14): ask in plain words; the signed-in Claude Code (no API key) or any MCP client proposes two or three versions through the `studio_edit`, `studio_look` and `studio_proposals` tools. Nothing changes until you accept; partial accept keeps only the steps you tick.
+- Notes (0.15): press M to pin a note on the timeline; Address notes has the agent answer each with its own suggestion.
+- `npx @txyyxb/trailerkit studio --demo` (0.15) opens the studio on a sample video with suggestions to review.
+- Export presets (0.15): `trailerkit export video.mp4 --preset gif,ph-gif,x,linkedin,thumbnail`, or Export on a render in the studio.
+- The Ask box runs the signed-in Claude Code; Codex, Gemini CLI, opencode and Cursor are experimental (0.15).
 - trailerkit calls no model itself and needs no API key.
 
 ## Links
