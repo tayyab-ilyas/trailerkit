@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MCP server | trailerkit docs</title>
+<meta name="description" content="Run trailerkit as an MCP server for Claude Desktop, Claude Code, Cursor, VS Code and Windsurf: the tools, the config, and how a client makes a video.">
+<link rel="canonical" href="https://trailerkit.xyz/docs/mcp/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="trailerkit">
+<meta property="og:title" content="MCP server | trailerkit docs">
+<meta property="og:description" content="Run trailerkit as an MCP server for Claude Desktop, Claude Code, Cursor, VS Code and Windsurf: the tools, the config, and how a client makes a video.">
+<meta property="og:url" content="https://trailerkit.xyz/docs/mcp/">
+<meta property="og:image" content="https://trailerkit.xyz/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="MCP server | trailerkit docs">
+<meta name="twitter:description" content="Run trailerkit as an MCP server for Claude Desktop, Claude Code, Cursor, VS Code and Windsurf: the tools, the config, and how a client makes a video.">
+<meta name="twitter:image" content="https://trailerkit.xyz/share.jpg">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#141414">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400..700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/page.css">
+<link rel="stylesheet" href="/docs/docs.css?v=7347ca46">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"trailerkit","item":"https://trailerkit.xyz/"},{"@type":"ListItem","position":2,"name":"Docs","item":"https://trailerkit.xyz/docs/"},{"@type":"ListItem","position":3,"name":"MCP server","item":"https://trailerkit.xyz/docs/mcp/"}]},{"@type":"TechArticle","headline":"MCP server | trailerkit docs","description":"Run trailerkit as an MCP server for Claude Desktop, Claude Code, Cursor, VS Code and Windsurf: the tools, the config, and how a client makes a video.","url":"https://trailerkit.xyz/docs/mcp/","inLanguage":"en","about":{"@type":"SoftwareApplication","name":"trailerkit","applicationCategory":"MultimediaApplication","operatingSystem":"macOS, Linux, Windows"},"publisher":{"@type":"Organization","name":"trailerkit","url":"https://trailerkit.xyz/"}}]}</script>
+<script data-goatcounter="https://tayyab.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+<header class="top">
+  <div class="wrap">
+    <a class="logo" href="/"><img src="/favicon.svg" alt="" width="26" height="26">trailerkit</a>
+    <nav aria-label="Main">
+      <a class="opt" href="/#styles">Styles</a>
+      <a href="/docs/" aria-current="page">Docs</a>
+      <a href="/guides/">Guides</a>
+      <a href="/packs/">Packs</a>
+      <a class="opt" href="https://github.com/tayyab-ilyas/trailerkit">GitHub</a>
+    </nav>
+  </div>
+</header>
+<main id="main">
+  <div class="wrap docs">
+    <nav class="side" aria-label="Docs"><details open><summary>Docs: MCP server</summary><div><h2>Start</h2><ul><li><a href="/docs/">Get started</a></li><li><a href="/docs/setup/">Install and set up</a></li></ul><h2>Use it</h2><ul><li><a href="/docs/studio/">Studio</a></li><li><a href="/docs/agents/">Agents</a></li><li><a href="/docs/mcp/" aria-current="page">MCP server</a></li><li><a href="/docs/voice/">Voiceover and captions</a></li><li><a href="/docs/packs/">Packs</a></li><li><a href="/docs/cli/">CLI reference</a></li></ul><h2>Build pages</h2><ul><li><a href="/docs/page-contract/">Page contract</a></li><li><a href="/docs/components/">Building blocks</a></li><li><a href="/docs/hyperframes/">HyperFrames</a></li><li><a href="/docs/hero/">How the hero was made</a></li></ul></div></details></nav>
+    <article class="art">
+      <p class="crumbs"><a href="/">trailerkit</a> / <a href="/docs/">Docs</a> / MCP server</p>
+      <h1>MCP server</h1>
+      <div class="doc">
+<p><code>trailerkit mcp</code> runs trailerkit as a <a href="https://modelcontextprotocol.io" rel="noopener">Model Context Protocol</a> server over stdio, so any MCP client can make launch videos with it: Claude Desktop, Claude Code, Cursor, VS Code, Windsurf and others. Clients without a skill system get the whole workflow from the server itself.</p>
+<p>It needs Node 22.12+ and Chrome, Edge, Chromium or Brave for <code>snap</code> and <code>render</code> (set <code>BROWSER_PATH</code> if yours isn't found).</p>
+<p>It's listed in the <a href="https://registry.modelcontextprotocol.io/v0/servers?search=trailerkit" rel="noopener">official MCP registry</a> as <code>io.github.tayyab-ilyas/trailerkit</code>, and on <a href="https://glama.ai/mcp/servers/tayyab-ilyas/trailerkit" rel="noopener">Glama</a>, where you can browse its tools before installing it.</p>
+<h2 id="set-it-up">Set it up<a class="anchor" href="#set-it-up" aria-label="Link to this section">#</a></h2>
+<p><strong>Claude Code</strong></p>
+<pre><code class="lang-sh">claude mcp add trailerkit -- npx -y @txyyxb/trailerkit mcp</code></pre>
+<p>(Claude Code also supports the skill directly: <code>npx @txyyxb/trailerkit init</code> in your project.)</p>
+<p><strong>Claude Desktop</strong> (<code>claude_desktop_config.json</code>), <strong>Cursor</strong> (<code>.cursor/mcp.json</code>) and other clients that use <code>mcpServers</code>:</p>
+<pre><code class="lang-json">{
+  "mcpServers": {
+    "trailerkit": { "command": "npx", "args": ["-y", "@txyyxb/trailerkit", "mcp"] }
+  }
+}</code></pre>
+<p>On Windows, some clients need <code>"command": "cmd", "args": ["/c", "npx", "-y", "@txyyxb/trailerkit", "mcp"]</code>.</p>
+<p><strong>VS Code</strong> (<code>.vscode/mcp.json</code>):</p>
+<pre><code class="lang-json">{
+  "servers": {
+    "trailerkit": { "type": "stdio", "command": "npx", "args": ["-y", "@txyyxb/trailerkit", "mcp"] }
+  }
+}</code></pre>
+<p>Add <code>"env": { "BROWSER_PATH": "/path/to/chrome" }</code> to any of these if the browser isn't found automatically. For a voiceover with ElevenLabs, add your key there too: <code>"env": { "ELEVENLABS_API_KEY": "…" }</code>. The server only reads it from its environment.</p>
+<h2 id="use-it">Use it<a class="anchor" href="#use-it" aria-label="Link to this section">#</a></h2>
+<p>Ask your agent to "make a launch video for this project", or start the <strong><code>launch_video</code></strong> prompt. The agent installs the files, reads your code, writes a storyboard and <strong>stops for your approval</strong>, builds the video page, reviews its own frames and renders an MP4.</p>
+<p>Paths are absolute or relative to the server's working directory. Claude Code and Cursor start the server in your project; Claude Desktop does not, so give it absolute paths there (or say "my project at /path/to/app").</p>
+<h2 id="tools">Tools<a class="anchor" href="#tools" aria-label="Link to this section">#</a></h2>
+<div class="table"><table><thead><tr><th>Tool</th><th>What it does</th></tr></thead><tbody><tr><td><code>init</code></td><td>Installs the skill (<code>.claude/skills/trailerkit/</code>) and runtime (<code>trailerkit/runtime/</code>) into a project. Leaves files you changed alone unless <code>force</code> is true.</td></tr><tr><td><code>doctor</code></td><td>Checks Node 22.12+, a browser, ffmpeg and the skill in <code>project_dir</code> (default: the server's working directory), and the optional voice pieces: kokoro-js, and whether <code>ELEVENLABS_API_KEY</code> is set (never its value). One line per check, <code>ok</code> or <code>missing</code>, with the fix. The same as <code>trailerkit doctor</code>.</td></tr><tr><td><code>guide</code></td><td>Returns the instructions. <code>workflow</code> is the full process (with the CLI steps mapped to these tools); <code>style</code>, <code>styles</code> (the five style presets), <code>storyboard</code>, <code>review</code>, <code>music</code> (cutting a video to the user's own song), <code>voice</code> (a voiceover the video is cut to), <code>motion</code> (the product's real motion, captured with reanimate), <code>revise</code> (changing one scene of a finished video in plain words), <code>studio</code> (working requests from <code>trailerkit studio</code>), <code>components</code>, <code>page-contract</code>, <code>template</code> and <code>example</code> are its references.</td></tr><tr><td><code>check_storyboard</code></td><td>Checks a <code>storyboard.json</code>: gaps between beats, unknown roles, moods, style or music genre; the video, beat and caption lengths the style allows; banned words, full stops and repeated captions; <code>moment</code> and <code>proof</code> beats without a camera note; a short end card.</td></tr><tr><td><code>snap</code></td><td>Renders stills of the video page at every storyboard beat and/or given times, and <strong>returns the contact sheet as an image</strong> for the agent to review. Reports page errors. Sends progress. <code>captions</code> shows or hides burned-in captions as <code>render</code> does. <code>size</code> (<code>9:16</code>, <code>1:1</code>, <code>4:5</code> or <code>WxH</code>) snaps the page at another frame size, into <code>snaps-vertical/</code> and <code>sheet-vertical.png</code>. <code>edit</code> (default <code>true</code>) applies the studio's <code>edit.json</code> next to the page; <code>false</code> snaps the page as it is.</td></tr><tr><td><code>analyze_music</code></td><td>Analyses a reference track on this machine (<code>file</code>, and optionally <code>duration</code>, <code>start</code>, <code>style</code>, <code>genre</code>, and <code>bpm</code> to override the detected tempo): tempo, beat grid, key and major or minor, energy, sections and drop. Returns a <code>score</code> object for <code>Trailerkit.create</code>, the storyboard <code>music</code> block and the strong-beat times to cut on. The score follows the song's structure only; none of its audio or melody is used. For a video cut to the user's own track, pass <code>map</code> (e.g. <code>trailerkit/beatmap.js</code>): it writes the song's beat map (beats on the actual hits, bar lines, phrases, drops, every kick, snare and hat, and band levels per frame, in video time) for the page to load with <code>reel.react(window.TRAILERKIT_BEATMAP)</code>, and returns a summary to choreograph on and the rights reminder for the user.</td></tr><tr><td><code>generate_voice</code></td><td>Speaks every beat's <code>vo</code> line in the storyboard (<code>storyboard</code>; <code>provider</code> <code>elevenlabs</code> or <code>kokoro</code>, <code>voice</code>, <code>model</code>, <code>speed</code>) and writes <code>voice.wav</code>, <code>voicemap.js</code> (every line and word with its times, for <code>reel.voice</code> in the page) and <code>voice.srt</code> next to it. Lines are cached, so only changed lines are generated again. Returns the timings, the pauses to cut in, and checks: a line past its beat, one spoken too fast, the drop mid-line. <code>list: true</code> lists the voices.</td></tr><tr><td><code>list_beats</code></td><td>Lists a video's beats (<code>path</code>: <code>storyboard.json</code> or the page): number, id, times, role, caption and spoken line, to find the one scene the user means. Given the page, it also reads its <code>reel.scene</code> blocks and says where they and the storyboard disagree.</td></tr><tr><td><code>preview_beat</code></td><td>Snaps one beat of the page (<code>page</code>, <code>beat</code>: its id, its number, or words from its caption or line; optionally <code>storyboard</code>, <code>times</code>, <code>out_dir</code>): five stills across it (three under a second) and a sheet of just that beat, <strong>returned as an image</strong>. The fast check after changing one scene.</td></tr><tr><td><code>render</code></td><td>Starts rendering the page to MP4 in the background (about 5 s per second of video) and returns a job id. Music: <code>generate</code> (default), <code>none</code>, or a path to the user's own track, with <code>music_start</code> and <code>music_gain</code>. <code>music_ref</code> (a path to a reference track) re-shapes the page's generated score to that song's structure instead, reading the song from <code>music_start</code>; none of its audio is used. It can't be combined with music <code>none</code> or a track. <code>sync</code> (with <code>music</code> set to a file) fits the video to that track: the page's beats onto the song's and its drop onto one of the song's drops. Whenever the user's own track is used, the result reminds the agent to tell the user they need the rights to it. <code>motion_blur</code> (2–16 sub-frames, with <code>shutter</code>) blends sub-frames for camera-like motion blur, at that many times the render time. A page with a voiceover is mixed with it (the music ducks under each line) and gets subtitles next to the MP4; <code>voice</code> (<code>none</code> or another track) and <code>voice_gain</code> override it. <code>captions: true</code> burns captions of the spoken words into the picture on a page with a voice but none of its own (<code>false</code> leaves the page's own out; see <a href="/docs/voice/#captions">voice.md</a>). <code>hyperframes</code> (a folder) exports the page as a <a href="/docs/hyperframes/">HyperFrames</a> project instead of rendering it, with the same sound options; <code>out</code>, <code>fps</code>, <code>motion_blur</code>, <code>shutter</code>, <code>sync</code>, <code>beat</code> and <code>size</code> don't apply to it. <code>beat</code> (with an optional <code>storyboard</code>) renders just that beat, with its slice of the soundtrack, to <code>&lt;out&gt;-&lt;id&gt;.mp4</code>. <code>size</code> (<code>9:16</code> for the vertical cut, <code>1:1</code>, <code>4:5</code> or <code>WxH</code>) renders the same page at that frame, to <code>out/video-vertical.mp4</code> (and so on) unless <code>out</code> is given; render once per shape. One render or export at a time. <code>edit</code> (default <code>true</code>) applies the studio's <code>edit.json</code> next to the page (its clips, texts, style, score and mutes; the voice and subtitles follow the clips); <code>false</code> renders the page as it is, and a <code>hyperframes</code> export needs it while there is an edit.</td></tr><tr><td><code>render_status</code></td><td>Progress of a render job, or the finished MP4 with its duration, frame size, loudness and file size. <code>wait_seconds</code> (up to 55) waits for it to finish, sending progress.</td></tr><tr><td><code>list_packs</code></td><td>Lists the optional premium <a href="/docs/packs/">packs</a> installed on this machine: their styles and score presets. With <code>duration</code>, also returns the <code>score</code> each preset makes for a video that long. Packs are installed with the CLI (<code>trailerkit pack add</code>), not through the server, so a license key never passes through the chat.</td></tr><tr><td><code>studio_requests</code></td><td>Lists the open requests the user sent from <code>trailerkit studio</code>, the local timeline editor (<code>dir</code>: the project, the page's folder or the page; <code>all</code> adds the finished ones), oldest first: the words, the scene and time they were on, what they selected, and for a "bake" the edit to bake into the page. Guide topic <code>studio</code> says how to work them.</td></tr><tr><td><code>studio_resolve</code></td><td>Marks a studio request (<code>dir</code>, <code>id</code>, <code>state</code>: <code>working</code>, <code>done</code> or <code>failed</code>, a one-line <code>note</code>, and <code>proposals</code>: the <code>studio_edit</code> ids that answer it). The studio shows it at once.</td></tr><tr><td><code>studio_state</code></td><td>The studio's timeline as an agent reads it (<code>dir</code>): the clips numbered in order with their video and page times and speeds, the length, style, score and mutes, the page's scenes and texts (by key), and the open requests and proposals; then the same as JSON.</td></tr><tr><td><code>studio_edit</code></td><td>Changes the timeline with the editor's own operations (<code>ops</code>: trim, speed, length, move, split, delete, duplicate, insert, text, style, score, mute), as a <strong>proposal</strong> (<code>title</code>, <code>note</code>, <code>request</code>, and <code>answers</code>: the id of a note pinned on the timeline it answers) the user accepts or rejects in the studio; <code>variants</code> (2–6, each with its own <code>title</code> and <code>ops</code>) offers alternatives, of which the user accepts one. Answers with the changes in words and the length before and after, or the op that failed and the timeline it ran on. <code>apply: true</code> writes <code>edit.json</code> instead. See <a href="/docs/studio/#your-agent-on-the-timeline">studio.md</a>.</td></tr><tr><td><code>studio_look</code></td><td>Frames of the edited video (<code>dir</code>; <code>proposal</code> for a proposal's edit; <code>at</code>: video seconds, default the middle of each clip; <code>width</code>, default 640) on one labelled contact sheet, <strong>returned as an image</strong>.</td></tr><tr><td><code>studio_proposals</code></td><td>The proposals and their states (<code>open</code>, <code>accepted</code>, possibly only some ops, <code>rejected</code>, or <code>superseded</code>), so the agent learns what the user decided.</td></tr><tr><td><code>studio_withdraw</code></td><td>Takes back the agent's own open proposals (<code>ids</code>, <code>reason</code>): the studio stops showing them. To replace drafts in one step, <code>studio_edit</code> takes <code>replaces: [ids]</code>.</td></tr></tbody></table></div>
+<p>Renders are jobs rather than one long call because they take minutes and many clients time out requests after about a minute.</p>
+<h2 id="resources-and-prompt">Resources and prompt<a class="anchor" href="#resources-and-prompt" aria-label="Link to this section">#</a></h2>
+<ul><li>Every instruction document is also a resource: <code>trailerkit://docs/SKILL.md</code>, <code>style.md</code>, <code>styles.md</code>, <code>storyboard.md</code>, <code>review.md</code>, <code>music.md</code>, <code>voice.md</code>, <code>motion.md</code>, <code>revise.md</code>, <code>studio.md</code>, <code>components.md</code>, <code>page-contract.md</code>, <code>template.html</code>, <code>example.html</code>.</li><li><code>launch_video</code> (arguments <code>project_dir</code> and, optionally, <code>style</code>) is a prompt that walks the agent through the whole workflow.</li></ul>
+<h2 id="develop">Develop<a class="anchor" href="#develop" aria-label="Link to this section">#</a></h2>
+<pre><code class="lang-sh">npm test                                   # drives the server over stdio with the MCP client
+npx @modelcontextprotocol/inspector node bin/trailerkit.mjs mcp   # try it by hand</code></pre>
+<p>The server must never write to stdout outside the protocol; diagnostics go to stderr.</p>
+      </div>
+      <nav class="pager" aria-label="Previous and next"><a class="prev" href="/docs/agents/"><small>Previous</small>Agents</a><a class="next" href="/docs/voice/"><small>Next</small>Voiceover and captions</a></nav>
+      <p class="edit">This page is <a href="https://github.com/tayyab-ilyas/trailerkit/blob/main/docs/mcp.md">docs/mcp.md</a> in the repo. Spotted something wrong? <a href="https://github.com/tayyab-ilyas/trailerkit/issues/new">Open an issue</a>.</p>
+    </article>
+    <nav class="toc" aria-label="On this page"><h2>On this page</h2><ul><li><a class="h2" href="#set-it-up">Set it up</a></li><li><a class="h2" href="#use-it">Use it</a></li><li><a class="h2" href="#tools">Tools</a></li><li><a class="h2" href="#resources-and-prompt">Resources and prompt</a></li><li><a class="h2" href="#develop">Develop</a></li></ul></nav>
+  </div>
+</main>
+<footer class="foot">
+  <div class="wrap">
+    <a class="logo" href="/"><img src="/favicon.svg" alt="" width="26" height="26">trailerkit</a>
+    <nav aria-label="Site">
+      <a href="/">Home</a>
+      <a href="/docs/">Docs</a>
+      <a href="/guides/">Guides</a>
+      <a href="/packs/">Premium packs</a>
+      <a href="https://github.com/tayyab-ilyas/trailerkit">GitHub</a>
+      <a href="https://www.npmjs.com/package/@txyyxb/trailerkit">npm</a>
+      <a href="https://github.com/tayyab-ilyas/trailerkit/blob/main/CHANGELOG.md">Changelog</a>
+    </nav>
+    <small>&copy; 2026 trailerkit. The core is MIT licensed; the premium packs are sold separately.</small>
+  </div>
+</footer>
+<script>
+document.querySelectorAll('.doc pre').forEach((pre) => {
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'copy'; b.textContent = 'Copy';
+  b.addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(pre.querySelector('code').textContent); b.textContent = 'Copied'; } catch { b.textContent = 'Select it'; }
+    setTimeout(() => (b.textContent = 'Copy'), 1600);
+  });
+  pre.appendChild(b);
+});
+if (matchMedia('(max-width: 860px)').matches) document.querySelector('.side details').removeAttribute('open');
+</script>
+</body>
+</html>

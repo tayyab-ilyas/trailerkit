@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>How the hero video was made | trailerkit docs</title>
+<meta name="description" content="How trailerkit's own hero video was made as a trailerkit page: its score, voice and scenes.">
+<link rel="canonical" href="https://trailerkit.xyz/docs/hero/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="trailerkit">
+<meta property="og:title" content="How the hero video was made | trailerkit docs">
+<meta property="og:description" content="How trailerkit's own hero video was made as a trailerkit page: its score, voice and scenes.">
+<meta property="og:url" content="https://trailerkit.xyz/docs/hero/">
+<meta property="og:image" content="https://trailerkit.xyz/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="How the hero video was made | trailerkit docs">
+<meta name="twitter:description" content="How trailerkit's own hero video was made as a trailerkit page: its score, voice and scenes.">
+<meta name="twitter:image" content="https://trailerkit.xyz/share.jpg">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#141414">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400..700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/page.css">
+<link rel="stylesheet" href="/docs/docs.css?v=7347ca46">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"trailerkit","item":"https://trailerkit.xyz/"},{"@type":"ListItem","position":2,"name":"Docs","item":"https://trailerkit.xyz/docs/"},{"@type":"ListItem","position":3,"name":"How the hero was made","item":"https://trailerkit.xyz/docs/hero/"}]},{"@type":"TechArticle","headline":"How the hero video was made | trailerkit docs","description":"How trailerkit's own hero video was made as a trailerkit page: its score, voice and scenes.","url":"https://trailerkit.xyz/docs/hero/","inLanguage":"en","about":{"@type":"SoftwareApplication","name":"trailerkit","applicationCategory":"MultimediaApplication","operatingSystem":"macOS, Linux, Windows"},"publisher":{"@type":"Organization","name":"trailerkit","url":"https://trailerkit.xyz/"}}]}</script>
+<script data-goatcounter="https://tayyab.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+<header class="top">
+  <div class="wrap">
+    <a class="logo" href="/"><img src="/favicon.svg" alt="" width="26" height="26">trailerkit</a>
+    <nav aria-label="Main">
+      <a class="opt" href="/#styles">Styles</a>
+      <a href="/docs/" aria-current="page">Docs</a>
+      <a href="/guides/">Guides</a>
+      <a href="/packs/">Packs</a>
+      <a class="opt" href="https://github.com/tayyab-ilyas/trailerkit">GitHub</a>
+    </nav>
+  </div>
+</header>
+<main id="main">
+  <div class="wrap docs">
+    <nav class="side" aria-label="Docs"><details open><summary>Docs: How the hero was made</summary><div><h2>Start</h2><ul><li><a href="/docs/">Get started</a></li><li><a href="/docs/setup/">Install and set up</a></li></ul><h2>Use it</h2><ul><li><a href="/docs/studio/">Studio</a></li><li><a href="/docs/agents/">Agents</a></li><li><a href="/docs/mcp/">MCP server</a></li><li><a href="/docs/voice/">Voiceover and captions</a></li><li><a href="/docs/packs/">Packs</a></li><li><a href="/docs/cli/">CLI reference</a></li></ul><h2>Build pages</h2><ul><li><a href="/docs/page-contract/">Page contract</a></li><li><a href="/docs/components/">Building blocks</a></li><li><a href="/docs/hyperframes/">HyperFrames</a></li><li><a href="/docs/hero/" aria-current="page">How the hero was made</a></li></ul></div></details></nav>
+    <article class="art">
+      <p class="crumbs"><a href="/">trailerkit</a> / <a href="/docs/">Docs</a> / How the hero was made</p>
+      <h1>How the hero video was made</h1>
+      <div class="doc">
+<p>trailerkit's own hero video is a trailerkit page, <a href="https://github.com/tayyab-ilyas/trailerkit/blob/main/examples/hero/index.html" rel="noopener">examples/hero</a>: 44.5 seconds in the <code>hype</code> style, on trailerkit's generated score, with an ElevenLabs voice. Its idea is <em>the video makes itself</em>:</p>
+<ul><li>a strip along the bottom is the video's own timeline (the scenes filling in, the score's waveform, the voice's lines, the playhead);</li><li>the timecode in the corner is the real frame;</li><li>the render scene counts the frame you are watching.</li></ul>
+<p>Every feature the video names is the real thing at work. This page walks through how it was built, as a worked example of the whole pipeline. <a href="https://trailerkit.xyz/media/hero-hype-720.mp4">Watch it</a>.</p>
+<h2 id="the-files">The files<a class="anchor" href="#the-files" aria-label="Link to this section">#</a></h2>
+<div class="table"><table><thead><tr><th>File</th><th>What it is</th><th>Made by</th></tr></thead><tbody><tr><td><code>index.html</code></td><td>The page: every scene, on one GSAP timeline</td><td>hand (an agent, following the skill)</td></tr><tr><td><code>storyboard.json</code></td><td>The beats, their captions and <code>vo</code> lines</td><td>hand</td></tr><tr><td><code>score.js</code></td><td>The score's options: genre, tempo, key, drop and sections</td><td>hand</td></tr><tr><td><code>beatmap.js</code></td><td>The score's beat map: the grid, every hit, each band's level per frame</td><td><code>trailerkit music --map</code>, then the score's exact grid</td></tr><tr><td><code>voice.mp3</code>, <code>voicemap.js</code>, <code>voice.srt</code></td><td>The voiceover, every line and word's time, subtitles</td><td><code>trailerkit voice</code></td></tr><tr><td><code>motion.js</code></td><td>The landing page's real entrance and a hover, as timeline rows</td><td>reanimate, then <code>trailerkit motion</code></td></tr><tr><td><code>assets/</code></td><td>The landing page's recording, the five style samples' clips, stills of the video itself</td><td><code>trailerkit render</code>, <code>ffmpeg</code></td></tr></tbody></table></div>
+<h2 id="1-the-score">1. The score<a class="anchor" href="#1-the-score" aria-label="Link to this section">#</a></h2>
+<p>The score is generated, so there is nothing to license. Its options are in <code>score.js</code>:</p>
+<pre><code class="lang-js">window.HERO_SCORE = { bpm: 155.94, key: 'F', scale: 'minor', genre: 'trap', drop: 2.924, snap: 'bar',
+  sections: [ { at: 0, mood: 'build' }, { at: 2.924, mood: 'drive' }, { at: 38.32, mood: 'build' },
+              { at: 39.87, mood: 'drive' }, { at: 42.95, mood: 'resolve' } ] };</code></pre>
+<p>The page passes it to <code>Trailerkit.create({ style: 'hype', duration, score: window.HERO_SCORE })</code>. A two-bar build drops into the drive at 2.92 s. One bar of build at 38.3 s pulls the energy out for the break, and the drive comes back for the end card.</p>
+<p>The beat map gives the page the score's moments as data: <code>reel.react(map)</code> returns its downbeats, its hits by band, and each band's level per frame. The score was rendered once to WAV and analysed with <code>trailerkit music score.wav --map beatmap.js</code>. A trap score in half-time can read at half its tempo, so the grid was set from the score's own tempo and drop, which are known exactly, and the hits and levels were kept from the analysis. The page derives every time from that grid:</p>
+<pre><code class="lang-js">const rx = reel.react(window.TRAILERKIT_BEATMAP);
+const D = rx.downbeats, B = rx.beats;   // D[1] is the drop, D[24] the break, D[25] the return
+// b(i, k): the k-th beat after bar i, read from the map's beats (a fraction lands between two)</code></pre>
+<h2 id="2-the-voice">2. The voice<a class="anchor" href="#2-the-voice" aria-label="Link to this section">#</a></h2>
+<p>Each speaking beat in <code>storyboard.json</code> has a <code>vo</code> line, at the <code>hype</code> pace (about 3.1 words a second of beat), with no line over the drop or the break:</p>
+<pre><code class="lang-json">{ "at": 4.463, "end": 7.541, "role": "moment", "caption": "It reads your repo",
+  "vo": "It reads your repo, colours and all." }</code></pre>
+<pre><code class="lang-sh">trailerkit voice examples/hero/storyboard.json --voice Charlie --speed 0.95</code></pre>
+<p>The first run flagged two lines as spoken too fast. Splitting a long beat in two and slowing the voice 5% fixed one of them. One short line is still slightly fast, and the report keeps noting it. The 13 lines come to 24.6 s of speech in a 44.5 s video, and each regeneration cost about 500 characters.</p>
+<p>The page loads the map and lands moments on words:</p>
+<pre><code class="lang-js">const vo = reel.voice(window.TRAILERKIT_VOICEMAP);
+const VL = vo.lines.find((l) =&gt; l.text.startsWith('Your repo in'));
+const wt = VL.words.map((w) =&gt; w.at);   // the on-screen sentence lights word i at wt[i]
+tr.cmd(vo.word('opens').at, 'npx @txyyxb/trailerkit export video.html --hyperframes hf');</code></pre>
+<p>The voice scene lights its sentence on screen word by word as Charlie says it. The export command types on the word "opens".</p>
+<h2 id="3-the-real-motion">3. The real motion<a class="anchor" href="#3-the-real-motion" aria-label="Link to this section">#</a></h2>
+<p>The rebuilt landing page in the "With its real motion" scene moves the way the live site does. Its entrance and a button hover were captured with <a href="https://github.com/NiazMorshed2007/reanimate" rel="noopener">reanimate</a>, and <code>trailerkit motion</code> turned each capture into rows in <code>motion.js</code> (<code>hero</code> and <code>ghost-hover</code>):</p>
+<pre><code class="lang-sh">trailerkit motion .reanimate/hero/ref/inspect.json --name hero --out motion.js</code></pre>
+<pre><code class="lang-js">reel.motion(MO.hero, D[5] + 0.05, { root: '#rmS' });   // the site's own entrance, on the downbeat
+reel.motion.hover('#rmS a.btn--ghost', b(8, 1.5), MO['ghost-hover'].rows.map(({ sel, ...r }) =&gt; r),
+  { out: b(8, 3.3), cursor: 0.45 });                   // the cursor arrives, the hover plays, it leaves</code></pre>
+<p>The scene places the recording of the live site next to the rebuild, so you can compare them. The easing curve drawn beside them is the timeline's own.</p>
+<h2 id="4-effects-on-the-beat">4. Effects on the beat<a class="anchor" href="#4-effects-on-the-beat" aria-label="Link to this section">#</a></h2>
+<p>Transitions cut on bar lines at their <code>mid</code>, and hits land on downbeats:</p>
+<pre><code class="lang-js">fx.zoom(null, { mid: D[5], x: 960, y: 540, depth: 3.4 });  // zoom through into the next scene
+fx.whip(null, { mid: D[8], dir: 'up', dur: 0.28 });
+fx.glitch(MC[2], { dur: 0.32, rgb: 26, slices: 40, jitter: 8, seed: 4 });
+fx.invert(MC[4]); fx.shake(MC[4], { dur: 0.45, amount: 22 });</code></pre>
+<p>The style montage plays each of the five style samples as a real video clip (<code>reel.clip</code>), one per half bar, with a different effect on each cut.</p>
+<h2 id="5-review">5. Review<a class="anchor" href="#5-review" aria-label="Link to this section">#</a></h2>
+<pre><code class="lang-sh">trailerkit snap examples/hero/index.html 0.9 3.4 5.2 6.9 8.3 9.9 11.4 13.9 17.4 20.6 23.0 28.4</code></pre>
+<p>The contact sheet was read scene by scene, then the page was fixed and snapped again. The same 12 stills became the "Checks its own work" scene. <code>render</code> also prints the sync report: 85% of the picture's accents land on a beat, a hit or a half-beat.</p>
+<h2 id="6-render">6. Render<a class="anchor" href="#6-render" aria-label="Link to this section">#</a></h2>
+<pre><code class="lang-sh">trailerkit render examples/hero/index.html --out out/hero.mp4 --motion-blur 4</code></pre>
+<p>It takes 1,334 frames, each blended from 4 sub-frames. The soundtrack has three layers: the score, the effects, and the voice, set 4 dB over the score with the score ducked under each line. The whole mix lands at −14 LUFS, and subtitles are written next to the MP4.</p>
+<p>The same page opens in HyperFrames:</p>
+<pre><code class="lang-sh">trailerkit export examples/hero/index.html --hyperframes out/hero-hf
+cd out/hero-hf &amp;&amp; npx hyperframes render --workers 2 --output hero.mp4</code></pre>
+<p>HyperFrames renders the same frames, without motion blur. See <a href="/docs/hyperframes/">hyperframes.md</a>.</p>
+      </div>
+      <nav class="pager" aria-label="Previous and next"><a class="prev" href="/docs/hyperframes/"><small>Previous</small>HyperFrames</a></nav>
+      <p class="edit">This page is <a href="https://github.com/tayyab-ilyas/trailerkit/blob/main/docs/hero.md">docs/hero.md</a> in the repo. Spotted something wrong? <a href="https://github.com/tayyab-ilyas/trailerkit/issues/new">Open an issue</a>.</p>
+    </article>
+    <nav class="toc" aria-label="On this page"><h2>On this page</h2><ul><li><a class="h2" href="#the-files">The files</a></li><li><a class="h2" href="#1-the-score">1. The score</a></li><li><a class="h2" href="#2-the-voice">2. The voice</a></li><li><a class="h2" href="#3-the-real-motion">3. The real motion</a></li><li><a class="h2" href="#4-effects-on-the-beat">4. Effects on the beat</a></li><li><a class="h2" href="#5-review">5. Review</a></li><li><a class="h2" href="#6-render">6. Render</a></li></ul></nav>
+  </div>
+</main>
+<footer class="foot">
+  <div class="wrap">
+    <a class="logo" href="/"><img src="/favicon.svg" alt="" width="26" height="26">trailerkit</a>
+    <nav aria-label="Site">
+      <a href="/">Home</a>
+      <a href="/docs/">Docs</a>
+      <a href="/guides/">Guides</a>
+      <a href="/packs/">Premium packs</a>
+      <a href="https://github.com/tayyab-ilyas/trailerkit">GitHub</a>
+      <a href="https://www.npmjs.com/package/@txyyxb/trailerkit">npm</a>
+      <a href="https://github.com/tayyab-ilyas/trailerkit/blob/main/CHANGELOG.md">Changelog</a>
+    </nav>
+    <small>&copy; 2026 trailerkit. The core is MIT licensed; the premium packs are sold separately.</small>
+  </div>
+</footer>
+<script>
+document.querySelectorAll('.doc pre').forEach((pre) => {
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'copy'; b.textContent = 'Copy';
+  b.addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(pre.querySelector('code').textContent); b.textContent = 'Copied'; } catch { b.textContent = 'Select it'; }
+    setTimeout(() => (b.textContent = 'Copy'), 1600);
+  });
+  pre.appendChild(b);
+});
+if (matchMedia('(max-width: 860px)').matches) document.querySelector('.side details').removeAttribute('open');
+</script>
+</body>
+</html>

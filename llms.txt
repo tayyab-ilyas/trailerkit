@@ -26,13 +26,28 @@ On the site: https://trailerkit.xyz/#journey
 6. Render and export: 16:9, 9:16 and 1:1; `trailerkit export video.mp4 --preset all` for a README GIF, Product Hunt GIF, X, LinkedIn and thumbnails.
 7. Bring your own agent: Run with Claude Code, or Codex, Gemini CLI, opencode and Cursor Agent (experimental); or Manual, where any MCP client proposes edits through `studio_edit`.
 
+## Docs
+
+- [Get started](https://trailerkit.xyz/docs/): review your agent's edits, ask for changes, leave notes, render and export, and make a video of your own project
+- [Install and set up](https://trailerkit.xyz/docs/setup/): the skill or MCP server, checking that rendering works, and the optional pieces
+- [Studio](https://trailerkit.xyz/docs/studio/): everything the timeline editor does and how it stores edits
+- [Agents](https://trailerkit.xyz/docs/agents/): running Claude Code from the studio (Run with), the experimental agents, Manual mode and MCP clients
+- [MCP server](https://trailerkit.xyz/docs/mcp/): the tools and the config for Claude Desktop, Cursor, VS Code and others
+- [Voiceover and captions](https://trailerkit.xyz/docs/voice/): ElevenLabs or a free local voice, timed to the picture
+- [Packs](https://trailerkit.xyz/docs/packs/): premium styles and score presets
+- [CLI reference](https://trailerkit.xyz/docs/cli/): every command and option
+- [Page contract](https://trailerkit.xyz/docs/page-contract/): what a video page must do to render frame by frame
+- [Building blocks](https://trailerkit.xyz/docs/components/): the runtime API: camera, cursor, text and UI motion, transitions, sound
+- [HyperFrames](https://trailerkit.xyz/docs/hyperframes/): exporting to a HyperFrames composition
+- [How the hero was made](https://trailerkit.xyz/docs/hero/): trailerkit's own hero video as a page
+
 ## Links
 
 - [Website](https://trailerkit.xyz/)
 - [GitHub](https://github.com/tayyab-ilyas/trailerkit)
 - [npm: @txyyxb/trailerkit](https://www.npmjs.com/package/@txyyxb/trailerkit)
-- [Studio guide](https://github.com/tayyab-ilyas/trailerkit/blob/main/docs/studio.md)
-- [MCP setup](https://github.com/tayyab-ilyas/trailerkit/blob/main/docs/mcp.md)
+- [Studio guide](https://trailerkit.xyz/docs/studio/)
+- [MCP setup](https://trailerkit.xyz/docs/mcp/)
 - [Changelog](https://github.com/tayyab-ilyas/trailerkit/blob/main/CHANGELOG.md)
 - [Guide: Claude Code and MCP](https://trailerkit.xyz/guides/claude-code-video/)
 - [Guide: Product Hunt launch video](https://trailerkit.xyz/guides/product-hunt-launch-video/)

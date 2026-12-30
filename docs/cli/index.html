@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CLI reference | trailerkit docs</title>
+<meta name="description" content="Every trailerkit command and option: init, doctor, mcp, render, snap, beats, studio, music, voice, export, motion and pack.">
+<link rel="canonical" href="https://trailerkit.xyz/docs/cli/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="trailerkit">
+<meta property="og:title" content="CLI reference | trailerkit docs">
+<meta property="og:description" content="Every trailerkit command and option: init, doctor, mcp, render, snap, beats, studio, music, voice, export, motion and pack.">
+<meta property="og:url" content="https://trailerkit.xyz/docs/cli/">
+<meta property="og:image" content="https://trailerkit.xyz/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="CLI reference | trailerkit docs">
+<meta name="twitter:description" content="Every trailerkit command and option: init, doctor, mcp, render, snap, beats, studio, music, voice, export, motion and pack.">
+<meta name="twitter:image" content="https://trailerkit.xyz/share.jpg">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#141414">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400..700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/page.css">
+<link rel="stylesheet" href="/docs/docs.css?v=7347ca46">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"trailerkit","item":"https://trailerkit.xyz/"},{"@type":"ListItem","position":2,"name":"Docs","item":"https://trailerkit.xyz/docs/"},{"@type":"ListItem","position":3,"name":"CLI reference","item":"https://trailerkit.xyz/docs/cli/"}]},{"@type":"TechArticle","headline":"CLI reference | trailerkit docs","description":"Every trailerkit command and option: init, doctor, mcp, render, snap, beats, studio, music, voice, export, motion and pack.","url":"https://trailerkit.xyz/docs/cli/","inLanguage":"en","about":{"@type":"SoftwareApplication","name":"trailerkit","applicationCategory":"MultimediaApplication","operatingSystem":"macOS, Linux, Windows"},"publisher":{"@type":"Organization","name":"trailerkit","url":"https://trailerkit.xyz/"}}]}</script>
+<script data-goatcounter="https://tayyab.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+<header class="top">
+  <div class="wrap">
+    <a class="logo" href="/"><img src="/favicon.svg" alt="" width="26" height="26">trailerkit</a>
+    <nav aria-label="Main">
+      <a class="opt" href="/#styles">Styles</a>
+      <a href="/docs/" aria-current="page">Docs</a>
+      <a href="/guides/">Guides</a>
+      <a href="/packs/">Packs</a>
+      <a class="opt" href="https://github.com/tayyab-ilyas/trailerkit">GitHub</a>
+    </nav>
+  </div>
+</header>
+<main id="main">
+  <div class="wrap docs">
+    <nav class="side" aria-label="Docs"><details open><summary>Docs: CLI reference</summary><div><h2>Start</h2><ul><li><a href="/docs/">Get started</a></li><li><a href="/docs/setup/">Install and set up</a></li></ul><h2>Use it</h2><ul><li><a href="/docs/studio/">Studio</a></li><li><a href="/docs/agents/">Agents</a></li><li><a href="/docs/mcp/">MCP server</a></li><li><a href="/docs/voice/">Voiceover and captions</a></li><li><a href="/docs/packs/">Packs</a></li><li><a href="/docs/cli/" aria-current="page">CLI reference</a></li></ul><h2>Build pages</h2><ul><li><a href="/docs/page-contract/">Page contract</a></li><li><a href="/docs/components/">Building blocks</a></li><li><a href="/docs/hyperframes/">HyperFrames</a></li><li><a href="/docs/hero/">How the hero was made</a></li></ul></div></details></nav>
+    <article class="art">
+      <p class="crumbs"><a href="/">trailerkit</a> / <a href="/docs/">Docs</a> / CLI reference</p>
+      <h1>CLI reference</h1>
+      <div class="doc">
+<p>Every command runs with <code>npx @txyyxb/trailerkit &lt;command&gt;</code>, or <code>trailerkit &lt;command&gt;</code> once it is installed. This is the output of <code>trailerkit --help</code> for 0.15.0.</p>
+<ul><li><a href="#studio"><code>studio</code></a>: The studio and its agent commands.</li><li><a href="#init"><code>init</code></a>: Installs the skill and the runtime in a project.</li><li><a href="#doctor"><code>doctor</code></a>: Checks what rendering needs.</li><li><a href="#mcp"><code>mcp</code></a>: The MCP server.</li><li><a href="#render"><code>render</code></a>: Renders a page to MP4.</li><li><a href="#snap"><code>snap</code></a>: Stills and contact sheets.</li><li><a href="#beats"><code>beats</code></a>: Lists the beats.</li><li><a href="#export"><code>export</code></a>: Exports for posting, or to HyperFrames.</li><li><a href="#music"><code>music</code></a>: Analyses a song.</li><li><a href="#voice"><code>voice</code></a>: Generates a voiceover.</li><li><a href="#motion"><code>motion</code></a>: Turns a product's real motion into code.</li><li><a href="#pack"><code>pack</code></a>: Premium packs.</li></ul>
+<h2 id="studio">studio<a class="anchor" href="#studio" aria-label="Link to this section">#</a></h2>
+<p>The studio and its agent commands.</p>
+<pre><code>trailerkit studio --demo [folder]
+    The studio on a sample video (copied into ./trailerkit-demo, or the folder you name), with a few
+    sample suggestions to review. Nothing of your own needed: try it, then ask your agent for real edits.
+trailerkit studio [page.html|dir] [--port 4600] [--host 127.0.0.1] [--no-open] [--agent claude|manual]
+    Opens a local editor for the video: the page next to a timeline to trim, reorder and speed up
+    scenes, change texts, the style and the score, render, and send requests to your coding agent.
+    Edits go to edit.json next to the page (the page itself is never rewritten). Default page:
+    trailerkit/video.html, then index.html. Serves 127.0.0.1 only unless --host is given.
+    --agent claude (or codex, gemini, opencode, cursor-agent) runs that agent's own CLI on each
+    request, with the sign-in it already has (no API key); manual (the default) leaves them for
+    your agent to read over MCP. The choice can also be made in the studio.
+trailerkit studio requests [--dir DIR] [--json]
+trailerkit studio resolve &lt;id&gt; working|done|failed ["note"] [--dir DIR]
+    The requests sent from the studio to your coding agent, and answering one (skill/studio.md).
+    DIR is the project, the page's folder or the page (default: the current folder).
+trailerkit studio state [--dir DIR] [--json]
+trailerkit studio propose '&lt;ops JSON&gt;' --title "Tighter hook" [--note "why"] [--request r2] [--answers n1] [--replaces p1,p2] [--apply] [--dir DIR]
+trailerkit studio proposals [--dir DIR] [--json]
+    The studio's timeline as an agent reads it, a proposal made of edit operations (a JSON list
+    of ops, or {"variants":[{"title","ops"}, ...]}) that the user accepts or rejects in the
+    studio, and the proposals with their states. --apply writes edit.json instead of proposing.</code></pre>
+<h2 id="init">init<a class="anchor" href="#init" aria-label="Link to this section">#</a></h2>
+<p>Installs the skill and the runtime in a project.</p>
+<pre><code>trailerkit init   [project-dir] [--force]
+    Installs the agent skill (.claude/skills/trailerkit) and the runtime (trailerkit/runtime).
+    Then ask your coding agent: "make a launch video for this project".</code></pre>
+<h2 id="doctor">doctor<a class="anchor" href="#doctor" aria-label="Link to this section">#</a></h2>
+<p>Checks what rendering needs.</p>
+<pre><code>trailerkit doctor [project-dir] [--json]
+    Checks Node, a browser, ffmpeg and the skill (and the optional voice pieces), with the fix for
+    each one missing. Exits 1 if a required piece is missing.</code></pre>
+<h2 id="mcp">mcp<a class="anchor" href="#mcp" aria-label="Link to this section">#</a></h2>
+<p>The MCP server.</p>
+<pre><code>trailerkit mcp
+    Runs the MCP server over stdio, for Claude Desktop, Claude Code, Cursor, VS Code and other MCP clients.
+    Client config: { "command": "npx", "args": ["-y", "@txyyxb/trailerkit", "mcp"] }</code></pre>
+<h2 id="render">render<a class="anchor" href="#render" aria-label="Link to this section">#</a></h2>
+<p>Renders a page to MP4.</p>
+<pre><code>trailerkit render &lt;page.html&gt; [--out out/video.mp4] [--fps 30] [--frames N]
+                  [--music generate|none|&lt;file&gt;] [--music-ref &lt;song&gt;] [--music-start S] [--music-gain X] [--no-sfx]
+                  [--motion-blur N] [--shutter 0.5] [--voice &lt;voice.wav&gt;|none] [--voice-gain X]
+                  [--captions|--no-captions] [--beat &lt;id&gt; [--storyboard storyboard.json]]
+                  [--vertical | --size WxH | --formats 16:9,9:16] [--edit &lt;edit.json&gt; | --no-edit]
+    --beat pricing renders just that beat, with its slice of the soundtrack, to &lt;out&gt;-pricing.mp4
+    (out/video-pricing.mp4), for a quick look at one scene before the full render.
+    --vertical renders the same page at 1080x1920 for TikTok, Reels and Shorts, to &lt;out&gt;-vertical.mp4.
+    --size 1080x1080 (or 9:16, 1:1, 4:5) picks any frame; --formats 16:9,9:16 renders each in turn.
+    The page lays itself out for the frame (reel.portrait); one that pins its width and height can't.
+    --motion-blur 6 blends 6 sub-frames into each frame, like a camera's motion blur on fast
+    moves (2-16; renders take about N times as long). --shutter is how much of a frame it spans.
+    An edit.json next to the page (the studio's cuts, speeds, texts, style, score and mutes) is
+    applied, the voice and subtitles following the clips; --no-edit ignores it, --edit &lt;file&gt;
+    uses another. snap and beats apply it too. TRAILERKIT_PROGRESS=1 prints "progress &lt;frame&gt;
+    &lt;frames&gt;" and "done &lt;file&gt;" lines for scripts.</code></pre>
+<h2 id="snap">snap<a class="anchor" href="#snap" aria-label="Link to this section">#</a></h2>
+<p>Stills and contact sheets.</p>
+<pre><code>trailerkit snap   &lt;page.html&gt; &lt;seconds...&gt; [--out-dir out] [--captions|--no-captions] [--vertical | --size WxH | --formats LIST]
+trailerkit snap   &lt;page.html&gt; --storyboard storyboard.json [--out-dir out]
+    Stills at the start, middle and end of every beat, plus a contact sheet. Another shape's
+    stills go next to them: snaps-vertical/ and sheet-vertical.png.
+trailerkit snap   &lt;page.html&gt; --beat &lt;id&gt; [--storyboard storyboard.json] [--out-dir out]
+    Five stills across one beat (start, 1/4, middle, 3/4, end; three under a second) and its own
+    sheet, sheet-&lt;id&gt;.png. A beat is named by its id, its number, or words from its caption or line.</code></pre>
+<h2 id="beats">beats<a class="anchor" href="#beats" aria-label="Link to this section">#</a></h2>
+<p>Lists the beats.</p>
+<pre><code>trailerkit beats  &lt;page.html|storyboard.json&gt; [--storyboard storyboard.json] [--json]
+    Lists the beats: number, id, times, role, caption and spoken line. Given the page, it reads
+    its reel.scene blocks too, and says where they and the storyboard disagree.</code></pre>
+<h2 id="export">export<a class="anchor" href="#export" aria-label="Link to this section">#</a></h2>
+<p>Exports for posting, or to HyperFrames.</p>
+<pre><code>trailerkit export &lt;page.html&gt; --hyperframes &lt;dir&gt; [--music generate|none|&lt;file&gt;] [--music-ref &lt;song&gt;]
+                  [--music-start S] [--music-gain X] [--no-sfx] [--voice &lt;voice.wav&gt;|none] [--voice-gain X]
+                  [--captions|--no-captions]
+    Writes the page as a HyperFrames project: index.html, the runtime and the page's files, and
+    the soundtrack mixed to WAV as &lt;audio&gt; clips. Open it with npx hyperframes preview or render
+    it with npx hyperframes render. See docs/hyperframes.md. A page with a studio edit.json
+    exports only with --no-edit (ask your agent to bake the edit into the page first).
+
+trailerkit export &lt;video.mp4&gt; [--preset gif,ph-gif,x,linkedin,thumbnail | all] [--out-dir DIR]
+                  [--at 12.5] [--seconds 10] [--max-mb 5]
+    A render made ready for where it goes, next to it (or in --out-dir): gif (a README GIF under
+    10 MB), ph-gif (a 1270x760 Product Hunt gallery GIF under 3 MB), x (an X post: H.264/AAC
+    inside 1920x1200, 2:20 at most), linkedin (H.264/AAC at 30 fps), thumbnail (1280x720 and a
+    1200x630 link preview). A GIF too big at 640 px gets shorter; --seconds and --max-mb set its
+    length and budget. --at picks the thumbnail's frame (default: the most detailed one).
+    render --export gif,x does the same right after a render. For LinkedIn's square feed or a
+    story, render that shape (--formats 1:1,9:16) rather than cropping the 16:9 cut.</code></pre>
+<h2 id="music">music<a class="anchor" href="#music" aria-label="Link to this section">#</a></h2>
+<p>Analyses a song.</p>
+<pre><code>trailerkit music  &lt;song&gt; [--duration S] [--start S] [--style STYLE] [--genre GENRE] [--bpm N] [--json]
+    Reads a song's tempo, beat grid, key, scale, energy and drops, and prints a score that follows
+    them for a video --duration seconds long, the storyboard music block and the beats to cut on.
+trailerkit music  &lt;song&gt; --duration S [--start S] --map trailerkit/beatmap.js
+    A beat map for a page that moves with your own track: beats on the actual hits, bar lines,
+    4-bar phrases, drops on their impact, every kick, snare and hat with its strength, and each
+    band's level per frame, in video time. Without --start, the first drop lands two bars in.</code></pre>
+<h2 id="voice">voice<a class="anchor" href="#voice" aria-label="Link to this section">#</a></h2>
+<p>Generates a voiceover.</p>
+<pre><code>trailerkit voice  &lt;storyboard.json&gt; [--provider elevenlabs|kokoro] [--voice NAME|ID] [--model ID]
+                  [--speed X] [--dir DIR]
+    Speaks every beat's "vo" line and writes voice.wav, voicemap.js (each line and word with its
+    times, for reel.voice) and voice.srt next to the storyboard. Lines are cached, so only new or
+    changed lines are generated again. ElevenLabs reads ELEVENLABS_API_KEY from the environment;
+    kokoro is local and free (npm install kokoro-js).
+trailerkit voice  --list [--provider elevenlabs|kokoro]
+    The voices you can use.</code></pre>
+<h2 id="motion">motion<a class="anchor" href="#motion" aria-label="Link to this section">#</a></h2>
+<p>Turns a product's real motion into code.</p>
+<pre><code>trailerkit motion &lt;spec.md|inspect.json|rows.json|capture-dir&gt; [--out trailerkit/motion.js] [--name NAME]
+    Turns an animation captured from the product (reanimate's spec.md or inspect.json) into
+    timeline rows: window.TRAILERKIT_MOTION.&lt;name&gt;, for reel.motion(rows, at) in the page.
+    Other names already in the file are kept.</code></pre>
+<h2 id="pack">pack<a class="anchor" href="#pack" aria-label="Link to this section">#</a></h2>
+<p>Premium packs.</p>
+<pre><code>trailerkit pack   add &lt;zip|dir|https-url&gt; [--key KEY] | list | remove &lt;name&gt;
+    Premium style and score packs (optional; docs/packs.md). add checks a paid pack's license
+    key once and installs it to ~/.trailerkit/packs (TRAILERKIT_PACKS); init then copies the
+    installed packs into the project's trailerkit/packs/.
+trailerkit pack   score &lt;preset&gt; --duration S [--bpm N] [--key K] [--json]
+    The score object and storyboard music block a score preset makes for a video S seconds long.</code></pre>
+<h2 id="options-for-render">Options for render<a class="anchor" href="#options-for-render" aria-label="Link to this section">#</a></h2>
+<h3 id="music-1">Music<a class="anchor" href="#music-1" aria-label="Link to this section">#</a></h3>
+<pre><code>Music (default: whatever the page sets, usually generate):
+  --music generate     the page's own score, no license needed
+  --music none         effects only
+  --music song.mp3     your own track; you need the rights to use it. It is level-matched,
+                       faded, and ducked under the effects.
+  --music-start 12.5   start the track 12.5 s in (skip a slow intro)
+  --sync               with your own track: fit the video to it. The page plays a little faster or
+                       slower so its beats land on the song's, and the song starts where the
+                       page's drop lands on one of the song's drops.
+  --music-gain 0.8     music level relative to the default mix
+  --music-ref song.mp3 keep the generated score, re-shaped to the song's tempo, key, scale,
+                       energy and drop; --music-start picks the part of the song. None of the
+                       song's audio is used. --genre and --bpm override what it detects.</code></pre>
+<h3 id="voice-1">Voice<a class="anchor" href="#voice-1" aria-label="Link to this section">#</a></h3>
+<pre><code>Voice (default: whatever the page sets with reel.voice):
+  --voice none         leave the voiceover out
+  --voice voice.wav    a different voice track (in video time)
+  --voice-gain 1.2     voice level relative to the default mix
+  A page with a voice gets subtitles too: video.srt next to video.mp4.</code></pre>
+<h3 id="captions">Captions<a class="anchor" href="#captions" aria-label="Link to this section">#</a></h3>
+<pre><code>Captions (burned into the picture, from the voice map):
+  --captions           add the spoken words on screen, a few at a time with the current word lit
+                       (reel.captions with its defaults), to a page with a voice but no captions
+                       of its own. Use it for social cuts and vertical videos, which play muted.
+  --no-captions        leave the page's own captions out. video.srt is written either way.
+trailerkit --version prints the version.</code></pre>
+<h3 id="env">Env<a class="anchor" href="#env" aria-label="Link to this section">#</a></h3>
+<pre><code>Env: BROWSER_PATH (Chrome/Edge/Chromium binary), FFMPEG_PATH, ELEVENLABS_API_KEY, TRAILERKIT_PACKS (packs folder)</code></pre>
+      </div>
+      <nav class="pager" aria-label="Previous and next"><a class="prev" href="/docs/packs/"><small>Previous</small>Packs</a><a class="next" href="/docs/page-contract/"><small>Next</small>Page contract</a></nav>
+      <p class="edit">Spotted something wrong? <a href="https://github.com/tayyab-ilyas/trailerkit/issues/new">Open an issue</a>.</p>
+    </article>
+    <nav class="toc" aria-label="On this page"><h2>On this page</h2><ul><li><a class="h2" href="#studio">studio</a></li><li><a class="h2" href="#init">init</a></li><li><a class="h2" href="#doctor">doctor</a></li><li><a class="h2" href="#mcp">mcp</a></li><li><a class="h2" href="#render">render</a></li><li><a class="h2" href="#snap">snap</a></li><li><a class="h2" href="#beats">beats</a></li><li><a class="h2" href="#export">export</a></li><li><a class="h2" href="#music">music</a></li><li><a class="h2" href="#voice">voice</a></li><li><a class="h2" href="#motion">motion</a></li><li><a class="h2" href="#pack">pack</a></li><li><a class="h2" href="#options-for-render">Options for render</a></li><li><a class="h3" href="#music-1">Music</a></li><li><a class="h3" href="#voice-1">Voice</a></li><li><a class="h3" href="#captions">Captions</a></li><li><a class="h3" href="#env">Env</a></li></ul></nav>
+  </div>
+</main>
+<footer class="foot">
+  <div class="wrap">
+    <a class="logo" href="/"><img src="/favicon.svg" alt="" width="26" height="26">trailerkit</a>
+    <nav aria-label="Site">
+      <a href="/">Home</a>
+      <a href="/docs/">Docs</a>
+      <a href="/guides/">Guides</a>
+      <a href="/packs/">Premium packs</a>
+      <a href="https://github.com/tayyab-ilyas/trailerkit">GitHub</a>
+      <a href="https://www.npmjs.com/package/@txyyxb/trailerkit">npm</a>
+      <a href="https://github.com/tayyab-ilyas/trailerkit/blob/main/CHANGELOG.md">Changelog</a>
+    </nav>
+    <small>&copy; 2026 trailerkit. The core is MIT licensed; the premium packs are sold separately.</small>
+  </div>
+</footer>
+<script>
+document.querySelectorAll('.doc pre').forEach((pre) => {
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'copy'; b.textContent = 'Copy';
+  b.addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(pre.querySelector('code').textContent); b.textContent = 'Copied'; } catch { b.textContent = 'Select it'; }
+    setTimeout(() => (b.textContent = 'Copy'), 1600);
+  });
+  pre.appendChild(b);
+});
+if (matchMedia('(max-width: 860px)').matches) document.querySelector('.side details').removeAttribute('open');
+</script>
+</body>
+</html>

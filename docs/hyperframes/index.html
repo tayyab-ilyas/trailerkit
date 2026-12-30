@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>HyperFrames | trailerkit docs</title>
+<meta name="description" content="Export a trailerkit video page to a HyperFrames composition.">
+<link rel="canonical" href="https://trailerkit.xyz/docs/hyperframes/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="trailerkit">
+<meta property="og:title" content="HyperFrames | trailerkit docs">
+<meta property="og:description" content="Export a trailerkit video page to a HyperFrames composition.">
+<meta property="og:url" content="https://trailerkit.xyz/docs/hyperframes/">
+<meta property="og:image" content="https://trailerkit.xyz/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="HyperFrames | trailerkit docs">
+<meta name="twitter:description" content="Export a trailerkit video page to a HyperFrames composition.">
+<meta name="twitter:image" content="https://trailerkit.xyz/share.jpg">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#141414">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400..700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/page.css">
+<link rel="stylesheet" href="/docs/docs.css?v=7347ca46">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"trailerkit","item":"https://trailerkit.xyz/"},{"@type":"ListItem","position":2,"name":"Docs","item":"https://trailerkit.xyz/docs/"},{"@type":"ListItem","position":3,"name":"HyperFrames","item":"https://trailerkit.xyz/docs/hyperframes/"}]},{"@type":"TechArticle","headline":"HyperFrames | trailerkit docs","description":"Export a trailerkit video page to a HyperFrames composition.","url":"https://trailerkit.xyz/docs/hyperframes/","inLanguage":"en","about":{"@type":"SoftwareApplication","name":"trailerkit","applicationCategory":"MultimediaApplication","operatingSystem":"macOS, Linux, Windows"},"publisher":{"@type":"Organization","name":"trailerkit","url":"https://trailerkit.xyz/"}}]}</script>
+<script data-goatcounter="https://tayyab.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+<header class="top">
+  <div class="wrap">
+    <a class="logo" href="/"><img src="/favicon.svg" alt="" width="26" height="26">trailerkit</a>
+    <nav aria-label="Main">
+      <a class="opt" href="/#styles">Styles</a>
+      <a href="/docs/" aria-current="page">Docs</a>
+      <a href="/guides/">Guides</a>
+      <a href="/packs/">Packs</a>
+      <a class="opt" href="https://github.com/tayyab-ilyas/trailerkit">GitHub</a>
+    </nav>
+  </div>
+</header>
+<main id="main">
+  <div class="wrap docs">
+    <nav class="side" aria-label="Docs"><details open><summary>Docs: HyperFrames</summary><div><h2>Start</h2><ul><li><a href="/docs/">Get started</a></li><li><a href="/docs/setup/">Install and set up</a></li></ul><h2>Use it</h2><ul><li><a href="/docs/studio/">Studio</a></li><li><a href="/docs/agents/">Agents</a></li><li><a href="/docs/mcp/">MCP server</a></li><li><a href="/docs/voice/">Voiceover and captions</a></li><li><a href="/docs/packs/">Packs</a></li><li><a href="/docs/cli/">CLI reference</a></li></ul><h2>Build pages</h2><ul><li><a href="/docs/page-contract/">Page contract</a></li><li><a href="/docs/components/">Building blocks</a></li><li><a href="/docs/hyperframes/" aria-current="page">HyperFrames</a></li><li><a href="/docs/hero/">How the hero was made</a></li></ul></div></details></nav>
+    <article class="art">
+      <p class="crumbs"><a href="/">trailerkit</a> / <a href="/docs/">Docs</a> / HyperFrames</p>
+      <h1>HyperFrames</h1>
+      <div class="doc">
+<p><a href="https://github.com/heygen-com/hyperframes" rel="noopener">HyperFrames</a> is an open-source framework that renders HTML compositions to video. A trailerkit page is also a HyperFrames composition, and <code>trailerkit export</code> writes it as a HyperFrames project folder that you can preview, edit and render with the <code>hyperframes</code> CLI or HyperFrames Studio.</p>
+<h2 id="export-a-page">Export a page<a class="anchor" href="#export-a-page" aria-label="Link to this section">#</a></h2>
+<pre><code class="lang-sh">trailerkit export examples/starter/index.html --hyperframes out/starter-hf
+cd out/starter-hf
+npx hyperframes preview                    # a live preview server; opens it in HyperFrames Studio
+npx hyperframes render --output video.mp4  # renders it with HyperFrames</code></pre>
+<p>The <code>hyperframes</code> CLI needs Node 22.19 or newer, FFmpeg and FFprobe; <code>npx hyperframes doctor</code> checks them.</p>
+<p><code>export</code> takes the same sound options as <code>render</code>: <code>--music generate|none|&lt;file&gt;</code>, <code>--music-ref</code>, <code>--music-start</code>, <code>--music-gain</code>, <code>--no-sfx</code>, <code>--voice &lt;voice.wav&gt;|none</code> and <code>--voice-gain</code>. MCP clients pass <code>hyperframes: "&lt;dir&gt;"</code> to the <code>render</code> tool (see <a href="/docs/mcp/">mcp.md</a>).</p>
+<p>The folder it writes:</p>
+<div class="table"><table><thead><tr><th>File</th><th>What it is</th></tr></thead><tbody><tr><td><code>index.html</code></td><td>The page. The stage is the composition root, with the <code>&lt;audio&gt;</code> clips inside it.</td></tr><tr><td><code>vendor/</code></td><td>The runtime and any other file the page loads from outside its own folder.</td></tr><tr><td>the page's own files</td><td>Images, fonts, scripts and maps under the page's folder, at the same paths.</td></tr><tr><td><code>audio/soundtrack.wav</code></td><td>The score, effects and voiceover, mixed as <code>render</code> mixes them.</td></tr><tr><td><code>audio/music.*</code>, <code>audio/effects.wav</code></td><td>With your own track: the song as it is, and everything else mixed without it.</td></tr><tr><td><code>audio/voice.srt</code></td><td>The subtitles, when the page has a voiceover.</td></tr><tr><td><code>hyperframes.json</code>, <code>meta.json</code></td><td>The HyperFrames project files.</td></tr></tbody></table></div>
+<p>The export opens the page in a browser to find every file it loads, so files a script asks for are copied too. If a script builds a path that the export moved to <code>vendor/</code>, it prints a note, because the script still asks for the old path.</p>
+<h2 id="how-the-page-fits-the-hyperframes-contract">How the page fits the HyperFrames contract<a class="anchor" href="#how-the-page-fits-the-hyperframes-contract" aria-label="Link to this section">#</a></h2>
+<p>Every page made with <code>Trailerkit.create()</code> does this, exported or not:</p>
+<ul><li>The <code>.tk-stage</code> element gets <code>data-composition-id</code> (<code>trailerkit</code> unless the page sets one), <code>data-start="0"</code>, <code>data-duration</code>, <code>data-width</code> and <code>data-height</code>.</li><li>The paused master timeline is registered as <code>window.__timelines[&lt;composition id&gt;]</code> once the page has built it.</li><li>When the page runs inside HyperFrames, every seek of that timeline also draws the camera, the cursor, captions, <code>reel.onFrame</code> callbacks, the effects, <code>reel.react</code> and <code>reel.voice</code>. A page opened on its own still plays and renders as before.</li></ul>
+<p>The export also inlines the page's local stylesheets as <code>&lt;style&gt;</code> elements in their place. A HyperFrames render joins all <code>&lt;style&gt;</code> elements into one sheet ahead of the <code>&lt;link&gt;</code>ed ones, which would otherwise put the runtime's defaults over the page's own theme.</p>
+<h2 id="sound">Sound<a class="anchor" href="#sound" aria-label="Link to this section">#</a></h2>
+<p>With generated music or none, the score, the effects and the voiceover are mixed and mastered as <code>render</code> does it, to one WAV that plays from the start: <code>&lt;audio data-start="0" data-volume="1"&gt;</code>.</p>
+<p>With your own track (<code>--music song.mp3 --music-start 12</code>), the song is copied into the project and placed with <code>data-media-start</code> at the start you gave, at the level <code>render</code> gives it, with a short fade in and out. The effects and voice are a second clip. HyperFrames sums the clips, so the song is not ducked under the effects and voice the way <code>render</code> ducks it.</p>
+<p>HyperFrames keeps its output under -1 dBTP and lowers the whole mix when the clips peak above it, so a render can come out a little quieter than trailerkit's -14 LUFS.</p>
+<h2 id="what-does-not-carry-over">What does not carry over<a class="anchor" href="#what-does-not-carry-over" aria-label="Link to this section">#</a></h2>
+<ul><li><code>--sync</code>, <code>--motion-blur</code>, <code>--shutter</code> and <code>--frames</code> are render options; <code>export</code> refuses them.</li><li>The sound is baked. If you change the timing in HyperFrames, the effects and music do not move with it; change the page and export again.</li><li>HyperFrames sees one composition with one timeline. The scenes inside a trailerkit page are not separate clips in Studio.</li><li><code>audio/voice.srt</code> is written, but HyperFrames does not attach it to the video.</li><li>HyperFrames draws a <code>&lt;video&gt;</code> only from its timing attributes, and leaves an untimed one blank. So the export bakes each <code>reel.clip()</code> video into <code>tk-clips/&lt;id&gt;.mp4</code>, as long as the whole video: the clip's first frame until it starts, the clip at its speed, then its last frame to the end. It plays that file from <code>data-start="0"</code>, so every frame matches the runtime. The <code>&lt;video&gt;</code> has to be written in the page with an <code>id</code>, and played by one clip; the export says when one can't be timed.</li></ul>
+      </div>
+      <nav class="pager" aria-label="Previous and next"><a class="prev" href="/docs/components/"><small>Previous</small>Building blocks</a><a class="next" href="/docs/hero/"><small>Next</small>How the hero was made</a></nav>
+      <p class="edit">This page is <a href="https://github.com/tayyab-ilyas/trailerkit/blob/main/docs/hyperframes.md">docs/hyperframes.md</a> in the repo. Spotted something wrong? <a href="https://github.com/tayyab-ilyas/trailerkit/issues/new">Open an issue</a>.</p>
+    </article>
+    <nav class="toc" aria-label="On this page"><h2>On this page</h2><ul><li><a class="h2" href="#export-a-page">Export a page</a></li><li><a class="h2" href="#how-the-page-fits-the-hyperframes-contract">How the page fits the HyperFrames contract</a></li><li><a class="h2" href="#sound">Sound</a></li><li><a class="h2" href="#what-does-not-carry-over">What does not carry over</a></li></ul></nav>
+  </div>
+</main>
+<footer class="foot">
+  <div class="wrap">
+    <a class="logo" href="/"><img src="/favicon.svg" alt="" width="26" height="26">trailerkit</a>
+    <nav aria-label="Site">
+      <a href="/">Home</a>
+      <a href="/docs/">Docs</a>
+      <a href="/guides/">Guides</a>
+      <a href="/packs/">Premium packs</a>
+      <a href="https://github.com/tayyab-ilyas/trailerkit">GitHub</a>
+      <a href="https://www.npmjs.com/package/@txyyxb/trailerkit">npm</a>
+      <a href="https://github.com/tayyab-ilyas/trailerkit/blob/main/CHANGELOG.md">Changelog</a>
+    </nav>
+    <small>&copy; 2026 trailerkit. The core is MIT licensed; the premium packs are sold separately.</small>
+  </div>
+</footer>
+<script>
+document.querySelectorAll('.doc pre').forEach((pre) => {
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'copy'; b.textContent = 'Copy';
+  b.addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(pre.querySelector('code').textContent); b.textContent = 'Copied'; } catch { b.textContent = 'Select it'; }
+    setTimeout(() => (b.textContent = 'Copy'), 1600);
+  });
+  pre.appendChild(b);
+});
+if (matchMedia('(max-width: 860px)').matches) document.querySelector('.side details').removeAttribute('open');
+</script>
+</body>
+</html>

@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Packs: premium styles and score presets | trailerkit docs</title>
+<meta name="description" content="trailerkit packs: premium styles and score presets, how to install them with a license key, and how to make your own.">
+<link rel="canonical" href="https://trailerkit.xyz/docs/packs/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="trailerkit">
+<meta property="og:title" content="Packs: premium styles and score presets | trailerkit docs">
+<meta property="og:description" content="trailerkit packs: premium styles and score presets, how to install them with a license key, and how to make your own.">
+<meta property="og:url" content="https://trailerkit.xyz/docs/packs/">
+<meta property="og:image" content="https://trailerkit.xyz/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Packs: premium styles and score presets | trailerkit docs">
+<meta name="twitter:description" content="trailerkit packs: premium styles and score presets, how to install them with a license key, and how to make your own.">
+<meta name="twitter:image" content="https://trailerkit.xyz/share.jpg">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#141414">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400..700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/page.css">
+<link rel="stylesheet" href="/docs/docs.css?v=7347ca46">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"trailerkit","item":"https://trailerkit.xyz/"},{"@type":"ListItem","position":2,"name":"Docs","item":"https://trailerkit.xyz/docs/"},{"@type":"ListItem","position":3,"name":"Packs","item":"https://trailerkit.xyz/docs/packs/"}]},{"@type":"TechArticle","headline":"Packs: premium styles and score presets | trailerkit docs","description":"trailerkit packs: premium styles and score presets, how to install them with a license key, and how to make your own.","url":"https://trailerkit.xyz/docs/packs/","inLanguage":"en","about":{"@type":"SoftwareApplication","name":"trailerkit","applicationCategory":"MultimediaApplication","operatingSystem":"macOS, Linux, Windows"},"publisher":{"@type":"Organization","name":"trailerkit","url":"https://trailerkit.xyz/"}}]}</script>
+<script data-goatcounter="https://tayyab.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+<header class="top">
+  <div class="wrap">
+    <a class="logo" href="/"><img src="/favicon.svg" alt="" width="26" height="26">trailerkit</a>
+    <nav aria-label="Main">
+      <a class="opt" href="/#styles">Styles</a>
+      <a href="/docs/" aria-current="page">Docs</a>
+      <a href="/guides/">Guides</a>
+      <a href="/packs/">Packs</a>
+      <a class="opt" href="https://github.com/tayyab-ilyas/trailerkit">GitHub</a>
+    </nav>
+  </div>
+</header>
+<main id="main">
+  <div class="wrap docs">
+    <nav class="side" aria-label="Docs"><details open><summary>Docs: Packs</summary><div><h2>Start</h2><ul><li><a href="/docs/">Get started</a></li><li><a href="/docs/setup/">Install and set up</a></li></ul><h2>Use it</h2><ul><li><a href="/docs/studio/">Studio</a></li><li><a href="/docs/agents/">Agents</a></li><li><a href="/docs/mcp/">MCP server</a></li><li><a href="/docs/voice/">Voiceover and captions</a></li><li><a href="/docs/packs/" aria-current="page">Packs</a></li><li><a href="/docs/cli/">CLI reference</a></li></ul><h2>Build pages</h2><ul><li><a href="/docs/page-contract/">Page contract</a></li><li><a href="/docs/components/">Building blocks</a></li><li><a href="/docs/hyperframes/">HyperFrames</a></li><li><a href="/docs/hero/">How the hero was made</a></li></ul></div></details></nav>
+    <article class="art">
+      <p class="crumbs"><a href="/">trailerkit</a> / <a href="/docs/">Docs</a> / Packs</p>
+      <h1>Packs: premium styles and score presets</h1>
+      <div class="doc">
+<p>trailerkit is MIT and complete without packs: the five styles, the generated score, the renderer, the skill and the MCP server are all free. A pack is optional extra content that sits on top of it:</p>
+<ul><li>a <strong>style pack</strong> adds styles you use like the built-in ones (<code>"style": "&lt;name&gt;"</code> in the storyboard, <code>Trailerkit.create({ style })</code> in the page), each with its CSS, a small script, notes for the agent and a sample page;</li><li>a <strong>score pack</strong> adds presets for trailerkit's own generated score: genre, tempo, key, the mood arc, the drop and the band's balance. A preset is parameters, not a recording, and the music it makes is generated on your machine like every other trailerkit score.</li></ul>
+<p>Packs are distributed separately from trailerkit, under their own license (usually proprietary). None of their files are in the npm package or this repository.</p>
+<h2 id="after-you-buy-a-pack">After you buy a pack<a class="anchor" href="#after-you-buy-a-pack" aria-label="Link to this section">#</a></h2>
+<p>You get a zip and a license key for each pack, from the link in your purchase email. Styles Pro and Scores Pro each have their own key; Both Packs gives you both, so match each key to its zip.</p>
+<ol><li>Use trailerkit 0.11.1 or later. <code>npx @txyyxb/trailerkit --version</code> prints it.</li><li>Install each pack with its own key, from anywhere:</p>
+<pre><code class="lang-sh">npx @txyyxb/trailerkit pack add ~/Downloads/styles-pro-1.0.0.zip --key &lt;your Styles Pro key&gt;
+npx @txyyxb/trailerkit pack add ~/Downloads/scores-pro-1.0.0.zip --key &lt;your Scores Pro key&gt;</code></pre>
+<p>The key is checked once and activated for this computer (up to 3 computers per key).</li><li>In each project where you want them, run init again: <code>npx @txyyxb/trailerkit init</code>. It copies the packs into <code>trailerkit/packs/</code> and tells your agent about the new styles and score presets.</li><li>Ask your agent for them by name: "make a launch video in the phosphor style", "score it with low-orbit".</li></ol>
+<p>If you installed trailerkit so that <code>trailerkit</code> is on your PATH, the commands below work without <code>npx @txyyxb/</code>. To move a pack to another computer, <code>pack remove</code> it here first to free its activation.</p>
+<h2 id="install-list-remove">Install, list, remove<a class="anchor" href="#install-list-remove" aria-label="Link to this section">#</a></h2>
+<pre><code class="lang-sh">trailerkit pack add styles-pro-1.0.0.zip --key XXXX-XXXX-XXXX-XXXX   # a .zip, a folder or an https URL
+trailerkit pack list
+trailerkit pack remove styles-pro</code></pre>
+<p>Packs install to <code>~/.trailerkit/packs/&lt;name&gt;/</code> (set <code>TRAILERKIT_PACKS</code> to use another folder). Adding a pack that is already installed updates it. Then run <code>trailerkit init</code> in your project (again): it copies every installed pack into <code>trailerkit/packs/</code>, adds the pack styles to the skill's <code>styles.md</code> and the score presets to its <code>music.md</code>, and adds <code>packs/</code> to <code>trailerkit/.gitignore</code>. An existing <code>.gitignore</code> you changed is left alone; add <code>packs/</code> to it yourself, unless your repo is private and the pack's license covers everyone who can read it. Pages load the pack's files from <code>trailerkit/packs/</code>, so a page renders the same on any machine the project is copied to, without the pack installed there.</p>
+<p>With the MCP server, <code>list_packs</code> shows what is installed (and, with <code>duration</code>, the score each preset makes). Installing is CLI only, so a license key never passes through a chat.</p>
+<p>To get a preset's score for a 30-second video:</p>
+<pre><code class="lang-sh">trailerkit pack score &lt;preset&gt; --duration 30          # --bpm moves it within the preset's range; --json</code></pre>
+<p>It prints the <code>score</code> object for <code>Trailerkit.create({ score })</code> and the storyboard <code>music</code> block.</p>
+<h2 id="license-keys-an-honour-system">License keys: an honour system<a class="anchor" href="#license-keys-an-honour-system" aria-label="Link to this section">#</a></h2>
+<p>A paid pack's <code>pack.json</code> says it needs a key. <code>pack add --key</code> checks the key once with the store's license API, activates it for this machine, and keeps the key and activation id in the installed pack's <code>.trailerkit-install.json</code> (never copied into projects). <code>pack list</code> shows only the key's last four characters. <code>pack remove</code> releases the activation, so the key can be used on another machine; if that fails (offline), the pack is still removed and the note says so.</p>
+<p>That is all the checking there is. Rendering never contacts anyone, nothing is encrypted or obfuscated, and a pack's files are plain CSS, JavaScript, Markdown and JSON that anyone with the files could copy. The key check tells an honest buyer that their key is right and lets the seller count activations; it is not copy protection. Buy packs you use, and don't publish their files.</p>
+<p>The provider is pluggable: <code>lib/license-&lt;provider&gt;.mjs</code> exports <code>activate</code>, <code>validate</code> and <code>deactivate</code>. trailerkit ships two:</p>
+<ul><li><strong><code>polar</code></strong> (the default): <a href="https://polar.sh/docs/features/benefits/validate-license-keys" rel="noopener">Polar's license keys</a>, through the customer-portal endpoints (<code>POST /v1/customer-portal/license-keys/activate</code>, <code>/validate</code>, <code>/deactivate</code>). They take no access token: the buyer's key is the credential, so nothing secret ships with trailerkit. A Polar key belongs to a license-key <em>benefit</em>, not a product, so <code>store_id</code> is the organization id and <code>product_ids</code> are benefit ids. Give each pack its own license-key benefit and attach it to the pack's product and to any bundle: a bundle buyer gets one key per pack. If the benefit has no device activation limit, the key is checked without an activation.</li><li><strong><code>lemonsqueezy</code></strong>: <a href="https://docs.lemonsqueezy.com/api/license-api" rel="noopener">Lemon Squeezy's License API</a> (<code>POST /v1/licenses/activate</code>, <code>/validate</code>, <code>/deactivate</code>), kept for keys already sold there. Lemon Squeezy takes no new sellers and stops processing payments on 31 March 2027.</li></ul>
+<p>The key must belong to the store and product the pack names, so a key bought for something else is refused (and its activation released). Settings come from the pack's <code>licensing</code> block, and the environment overrides them:</p>
+<div class="table"><table><thead><tr><th>pack.json <code>licensing</code></th><th>Environment</th><th>Meaning</th></tr></thead><tbody><tr><td><code>provider</code></td><td><code>TRAILERKIT_LICENSE_PROVIDER</code></td><td><code>polar</code> (default), <code>lemonsqueezy</code>, or the name of another provider file</td></tr><tr><td><code>required</code></td><td></td><td><code>true</code>: <code>pack add</code> refuses to install without <code>--key</code></td></tr><tr><td><code>store_id</code></td><td><code>TRAILERKIT_LICENSE_STORE_ID</code></td><td>the store the key must belong to (Polar: the organization id; required)</td></tr><tr><td><code>product_ids</code></td><td><code>TRAILERKIT_LICENSE_PRODUCT_IDS</code> (comma-separated)</td><td>the products the key may be for (Polar: license-key benefit ids)</td></tr><tr><td><code>api</code></td><td><code>TRAILERKIT_LICENSE_API</code></td><td>the provider's API base URL (tests, a proxy, or Polar's sandbox: <code>https://sandbox-api.polar.sh/v1/customer-portal/license-keys</code>)</td></tr></tbody></table></div>
+<p>Without a store or product (Lemon Squeezy only), the key is still activated but not checked against a store; <code>pack add</code> records that.</p>
+<h2 id="the-pack-format">The pack format<a class="anchor" href="#the-pack-format" aria-label="Link to this section">#</a></h2>
+<p>A pack is a folder (or a .zip of one, optionally inside a single top folder) with <code>pack.json</code>:</p>
+<pre><code class="lang-json">{
+  "name": "styles-pro",
+  "version": "1.0.0",
+  "kind": "style",
+  "title": "trailerkit Styles Pro",
+  "license": "proprietary",
+  "min_trailerkit": "0.11.1",
+  "licensing": { "provider": "polar", "required": true, "store_id": "&lt;organization id&gt;", "product_ids": ["&lt;license-key benefit id&gt;"] },
+  "styles": [
+    {
+      "name": "lumen",
+      "title": "Lumen",
+      "summary": "One line: what it feels like and what it suits",
+      "extends": "keynote",
+      "css": "styles/lumen/style.css",
+      "js": "styles/lumen/style.js",
+      "skill": "styles/lumen/skill.md",
+      "sample": "samples/lumen/index.html",
+      "limits": { "length": [20, 35], "beat": [2, 6], "words": 5 }
+    }
+  ],
+  "files": ["LICENSE.txt", "styles/lumen/style.css", "styles/lumen/style.js", "styles/lumen/skill.md", "samples/lumen/index.html"]
+}</code></pre>
+<ul><li><code>name</code>: 2–32 lowercase letters, digits and dashes. It is the install folder and the folder under <code>trailerkit/packs/</code>.</li><li><code>kind</code>: <code>style</code> (with <code>styles</code>) or <code>score</code> (with <code>presets</code>).</li><li><code>license</code>: the pack's license, e.g. <code>"proprietary"</code>, with the terms in a file the pack lists.</li><li><code>min_trailerkit</code>: the oldest trailerkit the pack works with; older versions refuse to install it.</li><li><code>files</code>: every file the pack ships, as relative paths with forward slashes. Only <code>pack.json</code> and these files are installed, and every path a style or preset names must be in the list.</li><li><code>licensing</code> (optional): see above. Never put a key or a secret in <code>pack.json</code>.</li></ul>
+<p><code>trailerkit pack add</code> checks all of this (and that each file exists, that a style's CSS styles <code>.tk-style-&lt;name&gt;</code>, and that its script calls <code>Trailerkit.defineStyle</code>) and installs nothing if anything is wrong.</p>
+<h3 id="a-style">A style<a class="anchor" href="#a-style" aria-label="Link to this section">#</a></h3>
+<p>A style's name can't be a built-in one (<code>classic</code>, <code>keynote</code>, <code>pitch</code>, <code>hype</code>, <code>studio</code>) or a style another installed pack already has.</p>
+<ul><li><strong><code>js</code></strong> registers the style with the runtime. It is loaded after <code>trailerkit.js</code> and before <code>create()</code>:</p>
+<pre><code class="lang-js">Trailerkit.defineStyle('lumen', {
+  extends: 'keynote',             // start from a built-in style's defaults
+  caption: { enter: 'rise', exit: 'fade' }, ease: 'expo.inOut',
+  appear: { y: 40, scale: 0.98, dur: 0.9, ease: 'expo.out' },
+  wipe: 'fade', breathe: 0.004, grain: 0.03, fx: 0.8,
+  bpm: 84, genre: 'cinematic', mood: 'air', // the score it gets by default
+  voRate: 3.8,                     // the fastest a voiced line may be spoken, in words a second
+});</code></pre>
+<p>Anything it doesn't name comes from <code>extends</code>. The script may also define helpers of its own (on a global named after the pack), the way <code>fx.js</code> adds blocks for <code>studio</code>.</li><li><strong><code>css</code></strong> is the look: rules under <code>.tk-style-&lt;name&gt;</code>, the class <code>create()</code> puts on the stage (caption type, frames, backdrop, markers). Keep it to the stage; the product's own UI keeps its own styles.</li><li><strong><code>skill</code></strong> is what the agent reads about the style, appended to the skill's <code>styles.md</code>: what it feels like, which products it suits, story, captions, type, palette, camera, motion, transitions, end card and music, and what not to do. Write it like the sections of <a href="https://github.com/tayyab-ilyas/trailerkit/blob/main/skill/styles.md" rel="noopener">skill/styles.md</a>.</li><li><strong><code>sample</code></strong> is a complete page in the style, for the agent and the buyer to learn from. Write it as it sits once installed, in <code>trailerkit/packs/&lt;pack&gt;/&lt;sample&gt;</code>: the runtime is <code>../../../../runtime/</code> from <code>samples/&lt;style&gt;/index.html</code>, and the style's files are relative to it.</li><li><strong><code>limits</code></strong> (optional) are the storyboard check's video length, moment and proof beat length (seconds) and caption words; anything left out comes from <code>extends</code>.</li></ul>
+<h3 id="a-score-preset">A score preset<a class="anchor" href="#a-score-preset" aria-label="Link to this section">#</a></h3>
+<p>Each entry in <code>presets</code> is <code>{ "name", "title", "file" }</code>, and the file holds the preset:</p>
+<pre><code class="lang-json">{
+  "name": "low-orbit",
+  "title": "Low Orbit",
+  "summary": "dark and wide, a slow swell into low hits",
+  "genre": "cinematic",
+  "bpm": 68, "bpm_range": [62, 76],
+  "key": "D", "scale": "minor",
+  "arc": [{ "bar": 0, "mood": "air" }, { "drop": true, "mood": "drive" }, { "from_end": 5, "mood": "resolve" }],
+  "drop": { "fraction": 0.4 },
+  "mix": { "drums": 1.2, "music": 1, "space": 1.4 }
+}</code></pre>
+<ul><li><code>genre</code> is one of the runtime's bands (<code>pop</code>, <code>cinematic</code>, <code>lofi</code>, <code>trap</code>, <code>garage</code>); <code>bpm</code> 60–180; <code>key</code> a note name; <code>scale</code> <code>major</code> or <code>minor</code>.</li><li><code>arc</code> is the moods (<code>tense</code>, <code>lift</code>, <code>build</code>, <code>drive</code>, <code>air</code>, <code>resolve</code>, <code>none</code>) and where each starts: <code>bar</code> (from the start), <code>fraction</code> (of the video), <code>from_end</code> (seconds before the end) or <code>drop: true</code>. Every time lands on a bar line.</li><li><code>drop</code> is <code>{ "bar": n }</code> or <code>{ "fraction": 0-1 }</code>; a video too short for it gets none.</li><li><code>mix</code> (optional) balances the score: <code>drums</code>, <code>music</code> (the rest of the band) and <code>space</code> (the reverb send), each a multiplier from 0 to 2. Without it the score is exactly the default one; the render brings the whole mix to the same loudness either way.</li></ul>
+<h3 id="a-preset-with-its-own-band">A preset with its own band<a class="anchor" href="#a-preset-with-its-own-band" aria-label="Link to this section">#</a></h3>
+<p>A preset can play a band of the pack's own instead of a built-in one (trailerkit 0.12.0 or later). Name a script in its entry, <code>{ "name", "title", "file", "band": "bands/low-orbit.js" }</code>, and set the preset's <code>genre</code> to the name that script registers:</p>
+<pre><code class="lang-js">Trailerkit.defineBand('low-orbit', {
+  runup: [320, 2600, 0.4],          // optional: the two bars before a drop (highpass Hz, lowpass Hz, level)
+  band(k) {                         // called once per render
+    return {
+      play(mood, t0, t1, len, prev) { /* schedule this section's notes, t0 to t1 seconds */ },
+      impact(t, crashed) { /* the hit on the drop */ },
+      sweep(t0, t1) { /* optional: the sound that leads into the drop */ },
+    };
+  },
+});</code></pre>
+<p><code>k</code> is the score's context: <code>ctx</code> (the OfflineAudioContext), <code>B</code> (a beat in seconds), <code>bar</code>, <code>tonic</code> (a MIDI note), <code>scale</code>, <code>chord(name)</code>, <code>N(midi)</code> (Hz), <code>r</code> (a seeded random), <code>env</code>, <code>noiseSrc</code>, the buses (<code>k.buses.music</code>, <code>beat</code>, <code>keys</code>, <code>strings</code>, <code>lead</code>, <code>vox</code>, <code>sat</code> and <code>verb</code>; <code>k.bus(gain, reverb, dest, role)</code> makes another that follows the preset's <code>mix</code>), and the built-in instruments (<code>kik</code>, <code>snr</code>, <code>hh</code>, <code>clap</code>, <code>n808</code>, <code>piano</code>, <code>strings</code>, <code>ep</code>, <code>organ</code>, <code>glass</code>, <code>vox</code>, <code>sub</code>, <code>bass</code>, <code>boom</code>, <code>crash</code>, <code>riser</code>, <code>roll</code> and more). A band can also build its own nodes on <code>ctx</code>. Use <code>k.r</code>, never <code>Math.random</code>, so every render is the same.</p>
+<p><code>pack score</code> and the agent's skill tell the page to load the script after <code>trailerkit.js</code>; the script's path is also in the storyboard's <code>music.script</code>.</p>
+<h2 id="making-and-selling-a-pack">Making and selling a pack<a class="anchor" href="#making-and-selling-a-pack" aria-label="Link to this section">#</a></h2>
+<ol><li>Build the styles in pages first, like any trailerkit page, then move the look into <code>.tk-style-&lt;name&gt;</code> rules and the defaults into <code>defineStyle</code>. Check each sample with <code>trailerkit snap</code> at several moments and look at every still.</li><li>For presets, check the score each one makes: open a page with the score, write its <code>music</code> stem, and read it back with <code>trailerkit music &lt;stem.wav&gt; --duration &lt;s&gt;</code> (tempo, key, sections and drop) and its loudness.</li><li>Write <code>pack.json</code>, zip the folder, and test <code>trailerkit pack add</code> into an empty <code>TRAILERKIT_PACKS</code>, then <code>init</code> into an empty project and snap the sample from there.</li><li>Selling it: create the product in your store with a license-key benefit (on Polar, one benefit per pack, also attached to any bundle), put the store (Polar: organization) id and the product (Polar: benefit) ids in <code>licensing</code>, and send the buyer the zip and the key. trailerkit has no store of its own and takes no cut.</li></ol>
+      </div>
+      <nav class="pager" aria-label="Previous and next"><a class="prev" href="/docs/voice/"><small>Previous</small>Voiceover and captions</a><a class="next" href="/docs/cli/"><small>Next</small>CLI reference</a></nav>
+      <p class="edit">This page is <a href="https://github.com/tayyab-ilyas/trailerkit/blob/main/docs/packs.md">docs/packs.md</a> in the repo. Spotted something wrong? <a href="https://github.com/tayyab-ilyas/trailerkit/issues/new">Open an issue</a>.</p>
+    </article>
+    <nav class="toc" aria-label="On this page"><h2>On this page</h2><ul><li><a class="h2" href="#after-you-buy-a-pack">After you buy a pack</a></li><li><a class="h2" href="#install-list-remove">Install, list, remove</a></li><li><a class="h2" href="#license-keys-an-honour-system">License keys: an honour system</a></li><li><a class="h2" href="#the-pack-format">The pack format</a></li><li><a class="h3" href="#a-style">A style</a></li><li><a class="h3" href="#a-score-preset">A score preset</a></li><li><a class="h3" href="#a-preset-with-its-own-band">A preset with its own band</a></li><li><a class="h2" href="#making-and-selling-a-pack">Making and selling a pack</a></li></ul></nav>
+  </div>
+</main>
+<footer class="foot">
+  <div class="wrap">
+    <a class="logo" href="/"><img src="/favicon.svg" alt="" width="26" height="26">trailerkit</a>
+    <nav aria-label="Site">
+      <a href="/">Home</a>
+      <a href="/docs/">Docs</a>
+      <a href="/guides/">Guides</a>
+      <a href="/packs/">Premium packs</a>
+      <a href="https://github.com/tayyab-ilyas/trailerkit">GitHub</a>
+      <a href="https://www.npmjs.com/package/@txyyxb/trailerkit">npm</a>
+      <a href="https://github.com/tayyab-ilyas/trailerkit/blob/main/CHANGELOG.md">Changelog</a>
+    </nav>
+    <small>&copy; 2026 trailerkit. The core is MIT licensed; the premium packs are sold separately.</small>
+  </div>
+</footer>
+<script>
+document.querySelectorAll('.doc pre').forEach((pre) => {
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'copy'; b.textContent = 'Copy';
+  b.addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(pre.querySelector('code').textContent); b.textContent = 'Copied'; } catch { b.textContent = 'Select it'; }
+    setTimeout(() => (b.textContent = 'Copy'), 1600);
+  });
+  pre.appendChild(b);
+});
+if (matchMedia('(max-width: 860px)').matches) document.querySelector('.side details').removeAttribute('open');
+</script>
+</body>
+</html>

@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Setup | trailerkit docs</title>
+<meta name="description" content="Install trailerkit as an agent skill or MCP server, check that rendering works, and add the optional pieces: a voiceover, your own song, real product motion.">
+<link rel="canonical" href="https://trailerkit.xyz/docs/setup/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="trailerkit">
+<meta property="og:title" content="Setup | trailerkit docs">
+<meta property="og:description" content="Install trailerkit as an agent skill or MCP server, check that rendering works, and add the optional pieces: a voiceover, your own song, real product motion.">
+<meta property="og:url" content="https://trailerkit.xyz/docs/setup/">
+<meta property="og:image" content="https://trailerkit.xyz/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Setup | trailerkit docs">
+<meta name="twitter:description" content="Install trailerkit as an agent skill or MCP server, check that rendering works, and add the optional pieces: a voiceover, your own song, real product motion.">
+<meta name="twitter:image" content="https://trailerkit.xyz/share.jpg">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#141414">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400..700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/page.css">
+<link rel="stylesheet" href="/docs/docs.css?v=7347ca46">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"trailerkit","item":"https://trailerkit.xyz/"},{"@type":"ListItem","position":2,"name":"Docs","item":"https://trailerkit.xyz/docs/"},{"@type":"ListItem","position":3,"name":"Install and set up","item":"https://trailerkit.xyz/docs/setup/"}]},{"@type":"TechArticle","headline":"Setup | trailerkit docs","description":"Install trailerkit as an agent skill or MCP server, check that rendering works, and add the optional pieces: a voiceover, your own song, real product motion.","url":"https://trailerkit.xyz/docs/setup/","inLanguage":"en","about":{"@type":"SoftwareApplication","name":"trailerkit","applicationCategory":"MultimediaApplication","operatingSystem":"macOS, Linux, Windows"},"publisher":{"@type":"Organization","name":"trailerkit","url":"https://trailerkit.xyz/"}}]}</script>
+<script data-goatcounter="https://tayyab.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+<header class="top">
+  <div class="wrap">
+    <a class="logo" href="/"><img src="/favicon.svg" alt="" width="26" height="26">trailerkit</a>
+    <nav aria-label="Main">
+      <a class="opt" href="/#styles">Styles</a>
+      <a href="/docs/" aria-current="page">Docs</a>
+      <a href="/guides/">Guides</a>
+      <a href="/packs/">Packs</a>
+      <a class="opt" href="https://github.com/tayyab-ilyas/trailerkit">GitHub</a>
+    </nav>
+  </div>
+</header>
+<main id="main">
+  <div class="wrap docs">
+    <nav class="side" aria-label="Docs"><details open><summary>Docs: Install and set up</summary><div><h2>Start</h2><ul><li><a href="/docs/">Get started</a></li><li><a href="/docs/setup/" aria-current="page">Install and set up</a></li></ul><h2>Use it</h2><ul><li><a href="/docs/studio/">Studio</a></li><li><a href="/docs/agents/">Agents</a></li><li><a href="/docs/mcp/">MCP server</a></li><li><a href="/docs/voice/">Voiceover and captions</a></li><li><a href="/docs/packs/">Packs</a></li><li><a href="/docs/cli/">CLI reference</a></li></ul><h2>Build pages</h2><ul><li><a href="/docs/page-contract/">Page contract</a></li><li><a href="/docs/components/">Building blocks</a></li><li><a href="/docs/hyperframes/">HyperFrames</a></li><li><a href="/docs/hero/">How the hero was made</a></li></ul></div></details></nav>
+    <article class="art">
+      <p class="crumbs"><a href="/">trailerkit</a> / <a href="/docs/">Docs</a> / Install and set up</p>
+      <h1>Setup</h1>
+      <div class="doc">
+<p>Everything trailerkit needs to make a video, from the one-line install to the optional pieces: a voiceover, the product's captured motion, your own song and a HyperFrames export.</p>
+<h2 id="what-you-need">What you need<a class="anchor" href="#what-you-need" aria-label="Link to this section">#</a></h2>
+<div class="table"><table><thead><tr><th></th><th>Why</th><th>How</th></tr></thead><tbody><tr><td>Node 22.12 or newer</td><td>The CLI, the renderer and the MCP server</td><td><code>node -v</code></td></tr><tr><td>Chrome, Edge, Chromium or Brave</td><td>Each frame is rendered in a headless browser</td><td>Found automatically; otherwise set <code>BROWSER_PATH</code> to its binary</td></tr><tr><td>FFmpeg</td><td>Encoding and the audio mix</td><td>Bundled (<code>ffmpeg-static</code>); set <code>FFMPEG_PATH</code> to use your own</td></tr><tr><td>An internet connection while rendering</td><td>Pages load GSAP and Google Fonts from a CDN</td><td>Bundling them for offline renders is on the <a href="https://github.com/tayyab-ilyas/trailerkit/blob/main/README.md#roadmap" rel="noopener">roadmap</a></td></tr></tbody></table></div>
+<h2 id="1-install-it-in-your-project">1. Install it in your project<a class="anchor" href="#1-install-it-in-your-project" aria-label="Link to this section">#</a></h2>
+<p>In your project's root:</p>
+<pre><code class="lang-sh">curl -fsSL https://raw.githubusercontent.com/tayyab-ilyas/trailerkit/main/install.sh | sh     # macOS, Linux</code></pre>
+<pre><code class="lang-powershell">irm https://raw.githubusercontent.com/tayyab-ilyas/trailerkit/main/install.ps1 | iex           # Windows</code></pre>
+<p>The script checks that Node is 22.12 or newer and stops with how to get it if not; it never installs Node or asks for sudo or admin rights. Then it runs <code>npx @txyyxb/trailerkit@latest init</code>, prints the <code>claude mcp add</code> line if Claude Code is installed (it doesn't run it), and runs <code>trailerkit doctor</code>. <code>TRAILERKIT_DIR</code> installs into another folder instead of the current one. To read the script before running it, open <a href="https://github.com/tayyab-ilyas/trailerkit/blob/main/install.sh" rel="noopener">install.sh</a> or <a href="https://github.com/tayyab-ilyas/trailerkit/blob/main/install.ps1" rel="noopener">install.ps1</a>.</p>
+<p>Without the script, the same install is:</p>
+<pre><code class="lang-sh">npx @txyyxb/trailerkit init</code></pre>
+<p>Either way, <code>init</code> writes two things:</p>
+<ul><li>the agent skill, in <code>.claude/skills/trailerkit/</code>;</li><li>the runtime, in <code>trailerkit/runtime/</code>. These are the building blocks a video page is made of.</li></ul>
+<p>It also writes <code>trailerkit/.gitignore</code>, which keeps renders and generated voice lines out of git.</p>
+<p>Nothing is added to your <code>package.json</code>. Then ask your coding agent: <em>"make a launch video for this project"</em>. It works in five steps:</p>
+<ol><li>It reads the code and writes <code>trailerkit/storyboard.json</code>.</li><li>It stops for your approval.</li><li>It builds <code>trailerkit/video.html</code> from your real UI and styles.</li><li>It checks its own frames on a contact sheet.</li><li>It renders <code>trailerkit/out/video.mp4</code>.</li></ol>
+<p>After you upgrade trailerkit, run <code>init --force</code> to replace the skill and runtime with the new version's. Without <code>--force</code>, <code>init</code> keeps the files that are already there.</p>
+<p>The skill is written for Claude Code. Other agents can follow <code>.claude/skills/trailerkit/SKILL.md</code> directly, or use the MCP server.</p>
+<h2 id="2-or-connect-it-as-an-mcp-server">2. Or connect it as an MCP server<a class="anchor" href="#2-or-connect-it-as-an-mcp-server" aria-label="Link to this section">#</a></h2>
+<p>Any MCP client can make videos through the same steps as tools:</p>
+<pre><code class="lang-sh">claude mcp add trailerkit -- npx -y @txyyxb/trailerkit mcp      # Claude Code</code></pre>
+<pre><code class="lang-json">{ "mcpServers": { "trailerkit": { "command": "npx", "args": ["-y", "@txyyxb/trailerkit", "mcp"] } } }</code></pre>
+<p>The second snippet is for Claude Desktop, Cursor, and other clients that use an <code>mcpServers</code> block. Config for VS Code, Windows and environment variables, and the list of tools, are in <a href="/docs/mcp/">mcp.md</a>.</p>
+<h2 id="3-check-that-rendering-works">3. Check that rendering works<a class="anchor" href="#3-check-that-rendering-works" aria-label="Link to this section">#</a></h2>
+<pre><code class="lang-sh">npx @txyyxb/trailerkit doctor          # in your project's root; --json for a script</code></pre>
+<p><code>doctor</code> prints one line per piece, <code>ok</code> or <code>missing</code>, with the fix for each one missing: Node, a browser, ffmpeg and the skill in this project, which are needed, and kokoro-js and <code>ELEVENLABS_API_KEY</code>, which are only for a voiceover. It says whether the key is set and never prints it. It exits 1 if something needed is missing. Over MCP it is the <code>doctor</code> tool.</p>
+<p>To try a real render, from a clone of the repository:</p>
+<pre><code class="lang-sh">npm install
+node bin/trailerkit.mjs snap examples/starter/index.html 1 6.5 13   # stills + out/sheet.png, a few seconds
+node bin/trailerkit.mjs render examples/starter/index.html --out out/starter.mp4</code></pre>
+<p>A render takes about 5 s per second of video, and <code>--motion-blur N</code> multiplies that by N. If the browser isn't found, set <code>BROWSER_PATH</code>. Open any page in a browser to preview it with sound; <code>?debug=1</code> adds a scrub bar.</p>
+<h2 id="optional-pieces">Optional pieces<a class="anchor" href="#optional-pieces" aria-label="Link to this section">#</a></h2>
+<p>Each of these adds to a video, and none of them is needed to make one.</p>
+<h3 id="a-voiceover-elevenlabs-or-a-free-local-voice">A voiceover (ElevenLabs, or a free local voice)<a class="anchor" href="#a-voiceover-elevenlabs-or-a-free-local-voice" aria-label="Link to this section">#</a></h3>
+<ol><li>Get an API key at <a href="https://elevenlabs.io" rel="noopener">elevenlabs.io</a>. The free tier works to try it; the paid tiers allow commercial use.</li><li>Put the key in your shell's environment, never in a file the project commits:</p>
+<pre><code class="lang-sh">export ELEVENLABS_API_KEY=...          # PowerShell: $env:ELEVENLABS_API_KEY = "..."
+trailerkit voice --list                # check it: the voices on your account</code></pre>
+<p>For the MCP server, put it in the client's <code>env</code> block. The server only reads it from its environment.</li><li>Generated lines are cached in <code>trailerkit/voice-cache/</code>, so each line is paid for once. <code>init</code> adds it to <code>trailerkit/.gitignore</code>.</li></ol>
+<p>Without an account, <code>--provider kokoro</code> uses a local voice after <code>npm install kokoro-js</code>. It is free, but the install is about 400 MB, it runs slower than real time on a CPU, and its word timings are estimated. Writing lines, choosing a voice and how the mix sits are covered in <a href="/docs/voice/">voice.md</a>.</p>
+<h3 id="the-products-real-motion-reanimate">The product's real motion (reanimate)<a class="anchor" href="#the-products-real-motion-reanimate" aria-label="Link to this section">#</a></h3>
+<p><a href="https://github.com/NiazMorshed2007/reanimate" rel="noopener">reanimate</a> records an animation on your live site and writes it down as a spec. <code>trailerkit motion</code> turns that spec into timeline rows for <code>reel.motion()</code>. reanimate runs with <a href="https://bun.sh" rel="noopener">Bun</a> and has its own agent skill; install it by following its README. When the trailerkit skill sees reanimate is available, it offers to capture the entrance and hover states the storyboard shows. Use it on your own product only. The method is in <a href="https://github.com/tayyab-ilyas/trailerkit/blob/main/skill/motion.md" rel="noopener">skill/motion.md</a>.</p>
+<h3 id="your-own-song">Your own song<a class="anchor" href="#your-own-song" aria-label="Link to this section">#</a></h3>
+<pre><code class="lang-sh">trailerkit music song.mp3 --duration 45 --map trailerkit/beatmap.js</code></pre>
+<p>This writes the song's beat map. The agent then cuts the video to it with <code>reel.react(map)</code>. You need the rights to the song where you post the video; the generated score needs none. See the <a href="https://github.com/tayyab-ilyas/trailerkit/blob/main/README.md#music" rel="noopener">README</a>.</p>
+<h3 id="hyperframes">HyperFrames<a class="anchor" href="#hyperframes" aria-label="Link to this section">#</a></h3>
+<p><code>trailerkit export page.html --hyperframes out/hf</code> writes a <a href="https://github.com/heygen-com/hyperframes" rel="noopener">HyperFrames</a> project. The <code>hyperframes</code> CLI needs Node 22.19 or newer, FFmpeg and FFprobe; <code>npx hyperframes doctor</code> checks them. On a machine with little memory, render with <code>npx hyperframes render --workers 2</code>, because its default opens many browsers at once. See <a href="/docs/hyperframes/">hyperframes.md</a>.</p>
+<h2 id="troubleshooting">Troubleshooting<a class="anchor" href="#troubleshooting" aria-label="Link to this section">#</a></h2>
+<p>Start with <code>npx @txyyxb/trailerkit doctor</code>: it finds most of these and prints the fix.</p>
+<div class="table"><table><thead><tr><th>What happens</th><th>What to do</th></tr></thead><tbody><tr><td>Anything is missing, or you're not sure what is</td><td>Run <code>doctor</code> in your project's root and follow the fix on each <code>missing</code> line.</td></tr><tr><td><code>No Chrome, Edge, Chromium or Brave found</code></td><td>Install one of them, or set <code>BROWSER_PATH</code> to its binary. <code>doctor</code> shows which one it found.</td></tr><tr><td><code>ffmpeg not found</code></td><td>The bundled ffmpeg wasn't downloaded (an install with <code>--ignore-scripts</code>). <code>doctor</code> prints the fix: <code>npm rebuild ffmpeg-static</code>, or set <code>FFMPEG_PATH</code>.</td></tr><tr><td>The install script stops at Node</td><td>It needs Node 22.12 or newer and prints where to get it. Install Node, open a new terminal and run it again.</td></tr><tr><td>Text renders in a fallback font</td><td>The render is offline, or the font is blocked. Check the page loads in a normal browser.</td></tr><tr><td>An MCP client can't start the server on Windows</td><td>Use <code>"command": "cmd", "args": ["/c", "npx", "-y", "@txyyxb/trailerkit", "mcp"]</code>.</td></tr><tr><td><code>ElevenLabs needs an API key</code></td><td>Set it in the shell that runs <code>trailerkit</code>, or in the MCP client's <code>env</code> block, then start the client again. <code>doctor</code> says whether it is set.</td></tr><tr><td>The voice reads a line too fast</td><td><code>trailerkit voice</code> prints it. Cut words from the line, or pass <code>--speed 0.95</code>. Only that line is generated again.</td></tr><tr><td><code>snap</code> or <code>render</code> prints the page's errors</td><td>The page threw while seeking. Fix the first error; the rest usually follow from it.</td></tr><tr><td>A render is slow</td><td>Motion blur multiplies the time by its sub-frames. Leave it off while iterating and turn it on for the final render.</td></tr></tbody></table></div>
+      </div>
+      <nav class="pager" aria-label="Previous and next"><a class="prev" href="/docs/"><small>Previous</small>Get started</a><a class="next" href="/docs/studio/"><small>Next</small>Studio</a></nav>
+      <p class="edit">This page is <a href="https://github.com/tayyab-ilyas/trailerkit/blob/main/docs/setup.md">docs/setup.md</a> in the repo. Spotted something wrong? <a href="https://github.com/tayyab-ilyas/trailerkit/issues/new">Open an issue</a>.</p>
+    </article>
+    <nav class="toc" aria-label="On this page"><h2>On this page</h2><ul><li><a class="h2" href="#what-you-need">What you need</a></li><li><a class="h2" href="#1-install-it-in-your-project">1. Install it in your project</a></li><li><a class="h2" href="#2-or-connect-it-as-an-mcp-server">2. Or connect it as an MCP server</a></li><li><a class="h2" href="#3-check-that-rendering-works">3. Check that rendering works</a></li><li><a class="h2" href="#optional-pieces">Optional pieces</a></li><li><a class="h3" href="#a-voiceover-elevenlabs-or-a-free-local-voice">A voiceover (ElevenLabs, or a free local voice)</a></li><li><a class="h3" href="#the-products-real-motion-reanimate">The product's real motion (reanimate)</a></li><li><a class="h3" href="#your-own-song">Your own song</a></li><li><a class="h3" href="#hyperframes">HyperFrames</a></li><li><a class="h2" href="#troubleshooting">Troubleshooting</a></li></ul></nav>
+  </div>
+</main>
+<footer class="foot">
+  <div class="wrap">
+    <a class="logo" href="/"><img src="/favicon.svg" alt="" width="26" height="26">trailerkit</a>
+    <nav aria-label="Site">
+      <a href="/">Home</a>
+      <a href="/docs/">Docs</a>
+      <a href="/guides/">Guides</a>
+      <a href="/packs/">Premium packs</a>
+      <a href="https://github.com/tayyab-ilyas/trailerkit">GitHub</a>
+      <a href="https://www.npmjs.com/package/@txyyxb/trailerkit">npm</a>
+      <a href="https://github.com/tayyab-ilyas/trailerkit/blob/main/CHANGELOG.md">Changelog</a>
+    </nav>
+    <small>&copy; 2026 trailerkit. The core is MIT licensed; the premium packs are sold separately.</small>
+  </div>
+</footer>
+<script>
+document.querySelectorAll('.doc pre').forEach((pre) => {
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'copy'; b.textContent = 'Copy';
+  b.addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(pre.querySelector('code').textContent); b.textContent = 'Copied'; } catch { b.textContent = 'Select it'; }
+    setTimeout(() => (b.textContent = 'Copy'), 1600);
+  });
+  pre.appendChild(b);
+});
+if (matchMedia('(max-width: 860px)').matches) document.querySelector('.side details').removeAttribute('open');
+</script>
+</body>
+</html>

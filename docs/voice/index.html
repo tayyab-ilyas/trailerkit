@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Voiceover | trailerkit docs</title>
+<meta name="description" content="Add a voiceover to a trailerkit video with ElevenLabs or a free local voice, timed to the picture, with burned-in captions.">
+<link rel="canonical" href="https://trailerkit.xyz/docs/voice/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="trailerkit">
+<meta property="og:title" content="Voiceover | trailerkit docs">
+<meta property="og:description" content="Add a voiceover to a trailerkit video with ElevenLabs or a free local voice, timed to the picture, with burned-in captions.">
+<meta property="og:url" content="https://trailerkit.xyz/docs/voice/">
+<meta property="og:image" content="https://trailerkit.xyz/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Voiceover | trailerkit docs">
+<meta name="twitter:description" content="Add a voiceover to a trailerkit video with ElevenLabs or a free local voice, timed to the picture, with burned-in captions.">
+<meta name="twitter:image" content="https://trailerkit.xyz/share.jpg">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#141414">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400..700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/page.css">
+<link rel="stylesheet" href="/docs/docs.css?v=7347ca46">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"trailerkit","item":"https://trailerkit.xyz/"},{"@type":"ListItem","position":2,"name":"Docs","item":"https://trailerkit.xyz/docs/"},{"@type":"ListItem","position":3,"name":"Voiceover and captions","item":"https://trailerkit.xyz/docs/voice/"}]},{"@type":"TechArticle","headline":"Voiceover | trailerkit docs","description":"Add a voiceover to a trailerkit video with ElevenLabs or a free local voice, timed to the picture, with burned-in captions.","url":"https://trailerkit.xyz/docs/voice/","inLanguage":"en","about":{"@type":"SoftwareApplication","name":"trailerkit","applicationCategory":"MultimediaApplication","operatingSystem":"macOS, Linux, Windows"},"publisher":{"@type":"Organization","name":"trailerkit","url":"https://trailerkit.xyz/"}}]}</script>
+<script data-goatcounter="https://tayyab.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+<header class="top">
+  <div class="wrap">
+    <a class="logo" href="/"><img src="/favicon.svg" alt="" width="26" height="26">trailerkit</a>
+    <nav aria-label="Main">
+      <a class="opt" href="/#styles">Styles</a>
+      <a href="/docs/" aria-current="page">Docs</a>
+      <a href="/guides/">Guides</a>
+      <a href="/packs/">Packs</a>
+      <a class="opt" href="https://github.com/tayyab-ilyas/trailerkit">GitHub</a>
+    </nav>
+  </div>
+</header>
+<main id="main">
+  <div class="wrap docs">
+    <nav class="side" aria-label="Docs"><details open><summary>Docs: Voiceover and captions</summary><div><h2>Start</h2><ul><li><a href="/docs/">Get started</a></li><li><a href="/docs/setup/">Install and set up</a></li></ul><h2>Use it</h2><ul><li><a href="/docs/studio/">Studio</a></li><li><a href="/docs/agents/">Agents</a></li><li><a href="/docs/mcp/">MCP server</a></li><li><a href="/docs/voice/" aria-current="page">Voiceover and captions</a></li><li><a href="/docs/packs/">Packs</a></li><li><a href="/docs/cli/">CLI reference</a></li></ul><h2>Build pages</h2><ul><li><a href="/docs/page-contract/">Page contract</a></li><li><a href="/docs/components/">Building blocks</a></li><li><a href="/docs/hyperframes/">HyperFrames</a></li><li><a href="/docs/hero/">How the hero was made</a></li></ul></div></details></nav>
+    <article class="art">
+      <p class="crumbs"><a href="/">trailerkit</a> / <a href="/docs/">Docs</a> / Voiceover and captions</p>
+      <h1>Voiceover</h1>
+      <div class="doc">
+<p>A trailerkit video can speak. The voice isn't laid over a finished video. It is generated first, and the video is cut to it:</p>
+<ul><li>every line and every word has a time in the voice map, and the page takes its timing from there;</li><li>scene changes fall in the pauses;</li><li>a click lands on the word that names it;</li><li>the music drops under each line and comes back up between them.</li></ul>
+<p>This page is the guide for people. The agent follows <a href="https://github.com/tayyab-ilyas/trailerkit/blob/main/skill/voice.md" rel="noopener">skill/voice.md</a>, and the page API is in <a href="/docs/components/#voiceover">components.md</a>. Setup, including the API key, is in <a href="/docs/setup/#a-voiceover-elevenlabs-or-a-free-local-voice">setup.md</a>.</p>
+<h2 id="1-write-the-lines">1. Write the lines<a class="anchor" href="#1-write-the-lines" aria-label="Link to this section">#</a></h2>
+<p>Give each beat that speaks a <code>vo</code> line in <code>trailerkit/storyboard.json</code>: one sentence, or a list of short sentences said one after another inside the beat.</p>
+<pre><code class="lang-json">{ "at": 4.46, "end": 7.54, "role": "moment", "caption": "It reads your repo",
+  "vo": "It reads your repo, colours and all." },
+{ "at": 9.08, "end": 15.24, "role": "moment", "caption": "Rebuilds your UI / With its real motion",
+  "vo": ["It rebuilds your UI in HTML.", "With the real motion from your site."] }</code></pre>
+<ul><li><strong>Write it to be spoken.</strong> Use short sentences and plain words, and don't read URLs or lists aloud. The caption is the 2–5 word anchor; the line is the sentence around it. Never read the caption word for word.</li><li><strong>Fit the beat.</strong> That means about 2.7 words per second of beat for <code>classic</code>, 2.3 for <code>keynote</code>, 2.9 for <code>pitch</code>, 3.1 for <code>hype</code> and 2.7 for <code>studio</code>, less 0.6 s of breath. <code>snap --storyboard</code> (or the MCP <code>check_storyboard</code>) flags a line that won't fit before anything is generated.</li><li><strong>Keep the drop clear.</strong> On a video with a drop, no line should run over it.</li><li><strong>Leave silences.</strong> The hook can open on picture alone, and the end card says the name once, after the logo lands.</li></ul>
+<h2 id="2-pick-a-voice">2. Pick a voice<a class="anchor" href="#2-pick-a-voice" aria-label="Link to this section">#</a></h2>
+<pre><code class="lang-sh">trailerkit voice --list</code></pre>
+<p>This lists the voices on your account. Name the voice in the storyboard (<code>"voice": { "provider": "elevenlabs", "voice": "Charlie" }</code>) or pass it as <code>--voice</code>. Starting points among ElevenLabs' stock voices:</p>
+<div class="table"><table><thead><tr><th>Style</th><th>Voices</th></tr></thead><tbody><tr><td><code>classic</code></td><td>Eric, Sarah</td></tr><tr><td><code>keynote</code></td><td>George, Daniel, Lily</td></tr><tr><td><code>pitch</code></td><td>Chris, Matilda</td></tr><tr><td><code>hype</code></td><td>Charlie, Liam</td></tr><tr><td><code>studio</code></td><td>Brian, Laura</td></tr></tbody></table></div>
+<p>Hear two or three before you settle. Each voice generates its lines separately: switching voices regenerates every line, but switching back reuses the cache.</p>
+<h2 id="3-generate-it">3. Generate it<a class="anchor" href="#3-generate-it" aria-label="Link to this section">#</a></h2>
+<pre><code class="lang-sh">trailerkit voice trailerkit/storyboard.json --voice Charlie</code></pre>
+<p>It speaks every line and writes three files next to the storyboard (<code>--dir</code> to put them elsewhere):</p>
+<div class="table"><table><thead><tr><th>File</th><th>What it is</th></tr></thead><tbody><tr><td><code>voice.wav</code></td><td>The whole voiceover, already placed in video time.</td></tr><tr><td><code>voicemap.js</code></td><td>The start and end of every line and every word, for <code>reel.voice()</code> in the page.</td></tr><tr><td><code>voice.srt</code></td><td>Subtitles.</td></tr></tbody></table></div>
+<p>It also prints each line's time, the pauses to cut in, and checks:</p>
+<ul><li>a line that runs past its beat;</li><li>a line spoken faster than the style allows, measured in words per second from its first sound to its last (hype allows 4.8);</li><li>a drop landing mid-line.</li></ul>
+<p>For a line that is too fast, cut words or pass <code>--speed 0.95</code>, which scales the style's speaking speed (hype already speaks a little fast).</p>
+<p>Lines are cached in <code>voice-cache/</code> by their text, voice and settings. Change one line and run it again: only that line (and its neighbours, if its timing shifts) is generated again, and the page re-times itself from the new map.</p>
+<p><strong>Cost.</strong> ElevenLabs charges by the character. A 45-second video with a dozen lines is about 500 characters for each full generation, which is small against any plan's monthly allowance.</p>
+<h2 id="4-cut-the-page-to-it">4. Cut the page to it<a class="anchor" href="#4-cut-the-page-to-it" aria-label="Link to this section">#</a></h2>
+<pre><code class="lang-html">&lt;script src="voicemap.js"&gt;&lt;/script&gt;
+&lt;script&gt;
+const reel = Trailerkit.create({ style: 'hype', duration: 44.5 });
+const vo = reel.voice(window.TRAILERKIT_VOICEMAP);
+reel.start(() =&gt; {
+  reel.tl.set('#scene2', { autoAlpha: 1 }, vo.pause(0).mid);   // change scenes in the silence
+  reel.camera.punch(vo.word('export').at, '#export');           // the punch lands on the word
+  reel.captions();                                               // captions burned in, word by word
+});
+&lt;/script&gt;</code></pre>
+<p><code>snap</code> and <code>render</code> print the page's voice report: a hard cut inside a word, a line running into the next, the drop under a line. Fix every note.</p>
+<h2 id="5-render">5. Render<a class="anchor" href="#5-render" aria-label="Link to this section">#</a></h2>
+<pre><code class="lang-sh">trailerkit render trailerkit/video.html --out trailerkit/out/video.mp4</code></pre>
+<p>The voice is in the page, so the render mixes it in and writes <code>video.srt</code> next to the MP4. The mix is set like a produced voiceover:</p>
+<ul><li><strong>The speech</strong> is measured on its own, with the silences between lines left out, compressed lightly, and set 4 dB over the music it sits on. That is −13 LUFS over your own track, and over a generated score, the score's own level plus 4 dB. With no music it sits at −13 LUFS.</li><li><strong>The music</strong> ducks about 8 dB while a line is spoken and comes back up in the pauses, so the voice is about 12 dB clear of the music in the speech range.</li><li><strong>The whole mix</strong> is brought to −14 LUFS, the level YouTube, X and LinkedIn play at, with one fixed gain, so the drop keeps its punch.</li></ul>
+<p><code>--voice-gain 1.2</code> lifts the voice, <code>--voice none</code> renders without it, and <code>--voice other.wav</code> swaps in another take in video time. <code>export --hyperframes</code> mixes the voice the same way.</p>
+<h2 id="captions">Captions<a class="anchor" href="#captions" aria-label="Link to this section">#</a></h2>
+<p>Most social feeds start a video muted, so a video that speaks should also show what it says. <code>reel.captions()</code> burns the voice into the picture: a few words at a time, the word being said lit in the brand's accent, on a dark plate that reads on any scene.</p>
+<pre><code class="lang-js">reel.captions();                                  // phone-sized (64 px at 1080p), bottom, title-safe
+reel.captions({ position: 'top', maxWords: 4 });  // up top, shorter chunks
+reel.captions({ highlight: false, size: 'lg' });  // plain and larger</code></pre>
+<ul><li><strong>Chunks follow the voice.</strong> A chunk breaks at a sentence end or a pause first, then at a comma or before a phrase ("for", "with", "and"), never after "the". It shows just before its first word and clears in the pauses between lines.</li><li><strong>Two rows at most</strong>, and at least 56 px at 1080p, so it reads on a phone.</li><li><strong>Vertical videos</strong> (height over width) get bigger type (80 px at 1080×1920), at most five words, and sit in the lower third, clear of the feed's own buttons. <code>position: 'top'</code> puts them in the upper third.</li><li><strong>The style carries over</strong>: the page's display face, and in <code>hype</code> and <code>studio</code> heavy type with the spoken word on an accent plate.</li></ul>
+<p>You don't need to change the page to caption a render:</p>
+<pre><code class="lang-sh">trailerkit render trailerkit/video.html --captions --out trailerkit/out/social.mp4
+trailerkit render trailerkit/video.html --no-captions --out trailerkit/out/clean.mp4</code></pre>
+<p><code>--captions</code> adds them, with the defaults, to a page that has a voice but no captions of its own; <code>--no-captions</code> leaves the page's own out. <code>snap</code> and <code>export --hyperframes</code> take the same flags, and the MCP <code>render</code> and <code>snap</code> tools take <code>captions: true | false</code>. The <code>.srt</code> next to the MP4 is written either way, for platforms that show their own subtitles. The whole API is in <a href="/docs/components/#captions">components.md</a>.</p>
+<h2 id="without-an-elevenlabs-account">Without an ElevenLabs account<a class="anchor" href="#without-an-elevenlabs-account" aria-label="Link to this section">#</a></h2>
+<p><code>--provider kokoro</code> speaks the lines with a local voice after <code>npm install kokoro-js</code>. It's free, but the install is about 400 MB, it's slower than real time on a CPU, and its word timings are estimated, so a word-exact cut is close rather than exact. <code>trailerkit voice --list --provider kokoro</code> lists its voices.</p>
+<h2 id="from-an-mcp-client">From an MCP client<a class="anchor" href="#from-an-mcp-client" aria-label="Link to this section">#</a></h2>
+<p>The <code>generate_voice</code> tool does step 3 (<code>storyboard</code>, <code>provider</code>, <code>voice</code>, <code>model</code>, <code>speed</code>; <code>list: true</code> lists voices), and <code>render</code> mixes the voice the page registers. See <a href="/docs/mcp/">mcp.md</a>.</p>
+<h2 id="an-example">An example<a class="anchor" href="#an-example" aria-label="Link to this section">#</a></h2>
+<p><a href="https://github.com/tayyab-ilyas/trailerkit/blob/main/examples/hero/index.html" rel="noopener">examples/hero</a> is trailerkit's own hero video: 13 lines in Charlie's voice over trailerkit's generated score, with the page cut to the voice map. How it was made is in <a href="/docs/hero/">hero.md</a>.</p>
+      </div>
+      <nav class="pager" aria-label="Previous and next"><a class="prev" href="/docs/mcp/"><small>Previous</small>MCP server</a><a class="next" href="/docs/packs/"><small>Next</small>Packs</a></nav>
+      <p class="edit">This page is <a href="https://github.com/tayyab-ilyas/trailerkit/blob/main/docs/voice.md">docs/voice.md</a> in the repo. Spotted something wrong? <a href="https://github.com/tayyab-ilyas/trailerkit/issues/new">Open an issue</a>.</p>
+    </article>
+    <nav class="toc" aria-label="On this page"><h2>On this page</h2><ul><li><a class="h2" href="#1-write-the-lines">1. Write the lines</a></li><li><a class="h2" href="#2-pick-a-voice">2. Pick a voice</a></li><li><a class="h2" href="#3-generate-it">3. Generate it</a></li><li><a class="h2" href="#4-cut-the-page-to-it">4. Cut the page to it</a></li><li><a class="h2" href="#5-render">5. Render</a></li><li><a class="h2" href="#captions">Captions</a></li><li><a class="h2" href="#without-an-elevenlabs-account">Without an ElevenLabs account</a></li><li><a class="h2" href="#from-an-mcp-client">From an MCP client</a></li><li><a class="h2" href="#an-example">An example</a></li></ul></nav>
+  </div>
+</main>
+<footer class="foot">
+  <div class="wrap">
+    <a class="logo" href="/"><img src="/favicon.svg" alt="" width="26" height="26">trailerkit</a>
+    <nav aria-label="Site">
+      <a href="/">Home</a>
+      <a href="/docs/">Docs</a>
+      <a href="/guides/">Guides</a>
+      <a href="/packs/">Premium packs</a>
+      <a href="https://github.com/tayyab-ilyas/trailerkit">GitHub</a>
+      <a href="https://www.npmjs.com/package/@txyyxb/trailerkit">npm</a>
+      <a href="https://github.com/tayyab-ilyas/trailerkit/blob/main/CHANGELOG.md">Changelog</a>
+    </nav>
+    <small>&copy; 2026 trailerkit. The core is MIT licensed; the premium packs are sold separately.</small>
+  </div>
+</footer>
+<script>
+document.querySelectorAll('.doc pre').forEach((pre) => {
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'copy'; b.textContent = 'Copy';
+  b.addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(pre.querySelector('code').textContent); b.textContent = 'Copied'; } catch { b.textContent = 'Select it'; }
+    setTimeout(() => (b.textContent = 'Copy'), 1600);
+  });
+  pre.appendChild(b);
+});
+if (matchMedia('(max-width: 860px)').matches) document.querySelector('.side details').removeAttribute('open');
+</script>
+</body>
+</html>

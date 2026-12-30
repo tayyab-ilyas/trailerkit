@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>trailerkit docs: get started</title>
+<meta name="description" content="Get started with trailerkit, the agentic video editing harness/studio that runs with a single command: review your agent's edits, ask for changes, render and export.">
+<link rel="canonical" href="https://trailerkit.xyz/docs/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="trailerkit">
+<meta property="og:title" content="trailerkit docs: get started">
+<meta property="og:description" content="Get started with trailerkit, the agentic video editing harness/studio that runs with a single command: review your agent's edits, ask for changes, render and export.">
+<meta property="og:url" content="https://trailerkit.xyz/docs/">
+<meta property="og:image" content="https://trailerkit.xyz/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="trailerkit docs: get started">
+<meta name="twitter:description" content="Get started with trailerkit, the agentic video editing harness/studio that runs with a single command: review your agent's edits, ask for changes, render and export.">
+<meta name="twitter:image" content="https://trailerkit.xyz/share.jpg">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#141414">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400..700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/page.css">
+<link rel="stylesheet" href="/docs/docs.css?v=7347ca46">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"trailerkit","item":"https://trailerkit.xyz/"},{"@type":"ListItem","position":2,"name":"Docs","item":"https://trailerkit.xyz/docs/"}]},{"@type":"TechArticle","headline":"trailerkit docs: get started","description":"Get started with trailerkit, the agentic video editing harness/studio that runs with a single command: review your agent's edits, ask for changes, render and export.","url":"https://trailerkit.xyz/docs/","inLanguage":"en","about":{"@type":"SoftwareApplication","name":"trailerkit","applicationCategory":"MultimediaApplication","operatingSystem":"macOS, Linux, Windows"},"publisher":{"@type":"Organization","name":"trailerkit","url":"https://trailerkit.xyz/"}}]}</script>
+<script data-goatcounter="https://tayyab.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+<header class="top">
+  <div class="wrap">
+    <a class="logo" href="/"><img src="/favicon.svg" alt="" width="26" height="26">trailerkit</a>
+    <nav aria-label="Main">
+      <a class="opt" href="/#styles">Styles</a>
+      <a href="/docs/" aria-current="page">Docs</a>
+      <a href="/guides/">Guides</a>
+      <a href="/packs/">Packs</a>
+      <a class="opt" href="https://github.com/tayyab-ilyas/trailerkit">GitHub</a>
+    </nav>
+  </div>
+</header>
+<main id="main">
+  <div class="wrap docs">
+    <nav class="side" aria-label="Docs"><details open><summary>Docs: Get started</summary><div><h2>Start</h2><ul><li><a href="/docs/" aria-current="page">Get started</a></li><li><a href="/docs/setup/">Install and set up</a></li></ul><h2>Use it</h2><ul><li><a href="/docs/studio/">Studio</a></li><li><a href="/docs/agents/">Agents</a></li><li><a href="/docs/mcp/">MCP server</a></li><li><a href="/docs/voice/">Voiceover and captions</a></li><li><a href="/docs/packs/">Packs</a></li><li><a href="/docs/cli/">CLI reference</a></li></ul><h2>Build pages</h2><ul><li><a href="/docs/page-contract/">Page contract</a></li><li><a href="/docs/components/">Building blocks</a></li><li><a href="/docs/hyperframes/">HyperFrames</a></li><li><a href="/docs/hero/">How the hero was made</a></li></ul></div></details></nav>
+    <article class="art">
+      <p class="crumbs"><a href="/">trailerkit</a> / Docs</p>
+      <h1>Get started</h1>
+      <div class="doc">
+<p>trailerkit is the agentic video editing harness/studio that runs with a single command.</p>
+<pre><code class="lang-sh">npx @txyyxb/trailerkit studio --demo</code></pre>
+<p>That opens trailerkit studio, a video editor on your machine, on a sample launch video with a few suggestions already waiting. Nothing of your own is needed. You need <a href="https://nodejs.org" rel="noopener">Node 22.12 or newer</a> and Chrome, Edge, Chromium or Brave. ffmpeg comes with the install.</p>
+<h2 id="1-review-a-suggestion">1. Review a suggestion<a class="anchor" href="#1-review-a-suggestion" aria-label="Link to this section">#</a></h2>
+<p>The demo opens with suggestions from a sample "agent" in the <strong>Suggestions</strong> panel on the right, so you can try the review before you connect a real one.</p>
+<ol><li>Press <strong>Review</strong> on the one with three versions. The clips it changes are outlined on the timeline, and the panel lists every step with the new length.</li><li>Press <kbd>B</kbd> to flip <strong>Before</strong> and <strong>After</strong>. Press <kbd>1</kbd>, <kbd>2</kbd> or <kbd>3</kbd> to switch versions.</li><li>Untick a step you don't want. The button becomes <strong>Accept 2 of 3</strong>.</li><li>Press <strong>Accept</strong>. Nothing in the video changed until now.</li><li>Changed your mind? <kbd>Ctrl</kbd> <kbd>Z</kbd> (<kbd>⌘</kbd> <kbd>Z</kbd> on a Mac) takes the whole suggestion back in one step.</li></ol>
+<h2 id="2-ask-your-agent-for-an-edit">2. Ask your agent for an edit<a class="anchor" href="#2-ask-your-agent-for-an-edit" aria-label="Link to this section">#</a></h2>
+<p>The <strong>Ask the agent</strong> box sends a request in plain words, such as "make the opening hit harder, give me two versions".</p>
+<ol><li>Open <strong>Run with</strong> above the box and pick <strong>Claude Code</strong>. The studio finds it if it's installed and signed in. It starts on <strong>Manual</strong>, where a request waits for an agent you run yourself (see <a href="/docs/agents/">Agents</a>).</li><li>The first time, the studio says what it will run and asks you to confirm.</li><li>Type the request and send it. Claude Code works on the timeline, with your own sign-in and no API key, and its progress shows under the box.</li><li>Its versions arrive in <strong>Suggestions</strong>. Review them as in step 1.</li></ol>
+<p>Codex, Gemini CLI, opencode and Cursor Agent can run requests too; they're experimental. Any MCP client can propose edits in a session of its own.</p>
+<h2 id="3-leave-notes">3. Leave notes<a class="anchor" href="#3-leave-notes" aria-label="Link to this section">#</a></h2>
+<p>Press <kbd>M</kbd> to pin a note at the playhead ("the logo comes in late"). Notes show as flags on the ruler and in the <strong>Notes</strong> panel. <strong>Address notes</strong> sends the open ones to your agent, which answers each with its own suggestion.</p>
+<h2 id="4-edit-by-hand">4. Edit by hand<a class="anchor" href="#4-edit-by-hand" aria-label="Link to this section">#</a></h2>
+<p>The timeline is a full editor. Drag a clip to reorder it, drag its edges to trim, Alt-drag an edge to change its speed, and press <kbd>S</kbd> to split at the playhead. <kbd>Space</kbd> plays, and <kbd>?</kbd> lists every shortcut. Edits snap to the beats, bars and drop of the score. You can also rewrite any caption, swap the <strong>Style</strong> and the <strong>Score</strong> at the top, and import your own footage. Your edits are saved to <code>edit.json</code> next to the page; the page itself is never rewritten.</p>
+<h2 id="5-render-and-export">5. Render and export<a class="anchor" href="#5-render-and-export" aria-label="Link to this section">#</a></h2>
+<p>Press <strong>Render</strong> (<kbd>Ctrl</kbd> <kbd>E</kbd>) for an MP4 of the format on screen: 16:9, 9:16 or 1:1. Then open the renders, press <strong>Export</strong> on one, and pick where it's going:</p>
+<div class="table"><table><thead><tr><th>Preset</th><th>What you get</th></tr></thead><tbody><tr><td>README GIF</td><td>a GIF under 10 MB for a GitHub README</td></tr><tr><td>Product Hunt GIF</td><td>a gallery GIF under 3 MB</td></tr><tr><td>X</td><td>H.264, up to 2:20</td></tr><tr><td>LinkedIn</td><td>H.264 at 30 fps</td></tr><tr><td>Thumbnail</td><td>a 1280×720 still and a 1200×630 share image</td></tr></tbody></table></div>
+<p><strong>All five</strong> makes them one after another. From the command line: <code>npx @txyyxb/trailerkit export out/video.mp4 --preset all</code>.</p>
+<h2 id="make-a-video-of-your-own-project">Make a video of your own project<a class="anchor" href="#make-a-video-of-your-own-project" aria-label="Link to this section">#</a></h2>
+<p>In your project's root:</p>
+<pre><code class="lang-sh">npx @txyyxb/trailerkit init</code></pre>
+<p>This installs the trailerkit skill for your coding agent (<code>.claude/skills/trailerkit/</code>) and the runtime (<code>trailerkit/runtime/</code>). Then ask your agent:</p>
+<blockquote><p>Make a launch video for this project.</p></blockquote>
+<p>The agent reads the repo, writes a storyboard for you to approve, rebuilds your product's screens as one HTML page with your real styles, checks its frames, and renders an MP4 with a score of its own. That's the first cut. Open it in the studio to edit it together:</p>
+<pre><code class="lang-sh">npx @txyyxb/trailerkit studio</code></pre>
+<p>No skill support in your agent? Connect trailerkit as an <a href="/docs/mcp/">MCP server</a> instead.</p>
+<h2 id="what-it-costs">What it costs<a class="anchor" href="#what-it-costs" aria-label="Link to this section">#</a></h2>
+<p>trailerkit is free and open source (MIT). It calls no AI model and no paid service itself: the model is the agent you already use, on its own sign-in. A voiceover is optional and uses your own ElevenLabs key or a free local voice. <a href="/packs/">Premium packs</a> add more styles and score presets.</p>
+<h2 id="where-to-go-next">Where to go next<a class="anchor" href="#where-to-go-next" aria-label="Link to this section">#</a></h2>
+<ul><li><a href="/docs/setup/">Install and set up</a>: the one-line installer, checking that rendering works, and the optional pieces.</li><li><a href="/docs/studio/">Studio</a>: everything the editor does, and how it stores your edits.</li><li><a href="/docs/agents/">Agents</a>: running Claude Code from the studio, the other agents, and Manual mode.</li><li><a href="/docs/mcp/">MCP server</a>: the tools, and the config for Claude Desktop, Cursor, VS Code and others.</li><li><a href="/docs/cli/">CLI reference</a>: every command and option.</li><li><a href="/docs/voice/">Voiceover and captions</a>, <a href="/docs/packs/">Styles and packs</a>.</li><li>Writing pages by hand: the <a href="/docs/page-contract/">page contract</a> and the <a href="/docs/components/">building blocks</a>.</li></ul>
+      </div>
+      <nav class="pager" aria-label="Previous and next"><a class="next" href="/docs/setup/"><small>Next</small>Install and set up</a></nav>
+      <p class="edit">Spotted something wrong? <a href="https://github.com/tayyab-ilyas/trailerkit/issues/new">Open an issue</a>.</p>
+    </article>
+    <nav class="toc" aria-label="On this page"><h2>On this page</h2><ul><li><a class="h2" href="#1-review-a-suggestion">1. Review a suggestion</a></li><li><a class="h2" href="#2-ask-your-agent-for-an-edit">2. Ask your agent for an edit</a></li><li><a class="h2" href="#3-leave-notes">3. Leave notes</a></li><li><a class="h2" href="#4-edit-by-hand">4. Edit by hand</a></li><li><a class="h2" href="#5-render-and-export">5. Render and export</a></li><li><a class="h2" href="#make-a-video-of-your-own-project">Make a video of your own project</a></li><li><a class="h2" href="#what-it-costs">What it costs</a></li><li><a class="h2" href="#where-to-go-next">Where to go next</a></li></ul></nav>
+  </div>
+</main>
+<footer class="foot">
+  <div class="wrap">
+    <a class="logo" href="/"><img src="/favicon.svg" alt="" width="26" height="26">trailerkit</a>
+    <nav aria-label="Site">
+      <a href="/">Home</a>
+      <a href="/docs/">Docs</a>
+      <a href="/guides/">Guides</a>
+      <a href="/packs/">Premium packs</a>
+      <a href="https://github.com/tayyab-ilyas/trailerkit">GitHub</a>
+      <a href="https://www.npmjs.com/package/@txyyxb/trailerkit">npm</a>
+      <a href="https://github.com/tayyab-ilyas/trailerkit/blob/main/CHANGELOG.md">Changelog</a>
+    </nav>
+    <small>&copy; 2026 trailerkit. The core is MIT licensed; the premium packs are sold separately.</small>
+  </div>
+</footer>
+<script>
+document.querySelectorAll('.doc pre').forEach((pre) => {
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'copy'; b.textContent = 'Copy';
+  b.addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(pre.querySelector('code').textContent); b.textContent = 'Copied'; } catch { b.textContent = 'Select it'; }
+    setTimeout(() => (b.textContent = 'Copy'), 1600);
+  });
+  pre.appendChild(b);
+});
+if (matchMedia('(max-width: 860px)').matches) document.querySelector('.side details').removeAttribute('open');
+</script>
+</body>
+</html>

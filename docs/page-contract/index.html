@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Page contract | trailerkit docs</title>
+<meta name="description" content="The trailerkit page contract: how the renderer seeks a single HTML page frame by frame, and what a video page must do to render deterministically.">
+<link rel="canonical" href="https://trailerkit.xyz/docs/page-contract/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="trailerkit">
+<meta property="og:title" content="Page contract | trailerkit docs">
+<meta property="og:description" content="The trailerkit page contract: how the renderer seeks a single HTML page frame by frame, and what a video page must do to render deterministically.">
+<meta property="og:url" content="https://trailerkit.xyz/docs/page-contract/">
+<meta property="og:image" content="https://trailerkit.xyz/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Page contract | trailerkit docs">
+<meta name="twitter:description" content="The trailerkit page contract: how the renderer seeks a single HTML page frame by frame, and what a video page must do to render deterministically.">
+<meta name="twitter:image" content="https://trailerkit.xyz/share.jpg">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#141414">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400..700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/page.css">
+<link rel="stylesheet" href="/docs/docs.css?v=7347ca46">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"trailerkit","item":"https://trailerkit.xyz/"},{"@type":"ListItem","position":2,"name":"Docs","item":"https://trailerkit.xyz/docs/"},{"@type":"ListItem","position":3,"name":"Page contract","item":"https://trailerkit.xyz/docs/page-contract/"}]},{"@type":"TechArticle","headline":"Page contract | trailerkit docs","description":"The trailerkit page contract: how the renderer seeks a single HTML page frame by frame, and what a video page must do to render deterministically.","url":"https://trailerkit.xyz/docs/page-contract/","inLanguage":"en","about":{"@type":"SoftwareApplication","name":"trailerkit","applicationCategory":"MultimediaApplication","operatingSystem":"macOS, Linux, Windows"},"publisher":{"@type":"Organization","name":"trailerkit","url":"https://trailerkit.xyz/"}}]}</script>
+<script data-goatcounter="https://tayyab.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+<header class="top">
+  <div class="wrap">
+    <a class="logo" href="/"><img src="/favicon.svg" alt="" width="26" height="26">trailerkit</a>
+    <nav aria-label="Main">
+      <a class="opt" href="/#styles">Styles</a>
+      <a href="/docs/" aria-current="page">Docs</a>
+      <a href="/guides/">Guides</a>
+      <a href="/packs/">Packs</a>
+      <a class="opt" href="https://github.com/tayyab-ilyas/trailerkit">GitHub</a>
+    </nav>
+  </div>
+</header>
+<main id="main">
+  <div class="wrap docs">
+    <nav class="side" aria-label="Docs"><details open><summary>Docs: Page contract</summary><div><h2>Start</h2><ul><li><a href="/docs/">Get started</a></li><li><a href="/docs/setup/">Install and set up</a></li></ul><h2>Use it</h2><ul><li><a href="/docs/studio/">Studio</a></li><li><a href="/docs/agents/">Agents</a></li><li><a href="/docs/mcp/">MCP server</a></li><li><a href="/docs/voice/">Voiceover and captions</a></li><li><a href="/docs/packs/">Packs</a></li><li><a href="/docs/cli/">CLI reference</a></li></ul><h2>Build pages</h2><ul><li><a href="/docs/page-contract/" aria-current="page">Page contract</a></li><li><a href="/docs/components/">Building blocks</a></li><li><a href="/docs/hyperframes/">HyperFrames</a></li><li><a href="/docs/hero/">How the hero was made</a></li></ul></div></details></nav>
+    <article class="art">
+      <p class="crumbs"><a href="/">trailerkit</a> / <a href="/docs/">Docs</a> / Page contract</p>
+      <h1>Page contract</h1>
+      <div class="doc">
+<p>A trailerkit video is a single HTML page. The renderer opens it with <code>?render=1</code>, waits for it to be ready, then seeks it frame by frame and screenshots each frame. Anything the page draws at time <code>t</code> ends up in the video, so the page must be fully deterministic in <code>t</code>.</p>
+<p>The page sets <code>window.trailerkit</code>:</p>
+<div class="table"><table><thead><tr><th>Field</th><th>Type</th><th>Meaning</th></tr></thead><tbody><tr><td><code>W</code>, <code>H</code></td><td>number</td><td>Frame size in px, e.g. <code>1920×1080</code> or <code>1080×1920</code>.</td></tr><tr><td><code>DURATION</code></td><td>number</td><td>Length in seconds.</td></tr><tr><td><code>seek(t)</code></td><td>function</td><td>Puts every element in its state at time <code>t</code> (seconds). Must not depend on wall-clock time or earlier seeks. May return a promise (e.g. while a <code>&lt;video&gt;</code> seeks); the renderer waits for it.</td></tr><tr><td><code>ready</code></td><td>boolean</td><td>Set to <code>true</code> once fonts are loaded and <code>seek</code> works.</td></tr><tr><td><code>music</code></td><td>object (optional)</td><td>The page's music choice, see below. Defaults to <code>{ mode: 'generate' }</code> if the page has a music stem, else <code>none</code>.</td></tr><tr><td><code>stems.music()</code></td><td>async function (optional)</td><td>The generated score as a base64 WAV, or <code>null</code>.</td></tr><tr><td><code>stems.sfx()</code></td><td>async function (optional)</td><td>The sound effects (clicks, whooshes, typing) as a base64 WAV, or <code>null</code>.</td></tr><tr><td><code>cuts()</code></td><td>function (optional)</td><td>The times of the page's hard cuts, for motion blur (below). The runtime reports instant changes to large elements and camera jumps.</td></tr><tr><td><code>voice</code></td><td>object (optional)</td><td>The voiceover, <code>{ src, gain }</code> (<code>reel.voice(map)</code> sets it). <code>src</code> is relative to the page. The renderer mixes it and ducks the music under it; <code>--voice none</code> leaves it out.</td></tr><tr><td><code>voiceMap</code></td><td>object (optional)</td><td>The voice map (<code>voicemap.js</code>): the renderer writes subtitles from it next to the MP4.</td></tr><tr><td><code>voiceReport()</code></td><td>function (optional)</td><td>The page's checks on its voice (cuts inside words, the drop mid-line); the renderer prints them.</td></tr><tr><td><code>scenes()</code></td><td>function (optional)</td><td>The page's scenes, <code>[{ id, at, end }]</code> in time order (<code>reel.scene</code> adds them): one per storyboard beat, by the beat's <code>id</code>. <code>trailerkit beats</code>, <code>snap --beat</code> and <code>render --beat</code> find a beat's times here first, then in the storyboard.</td></tr><tr><td><code>syncMap</code></td><td>object (optional)</td><td>The beat map the page was built on (<code>reel.react(map)</code> sets it); the renderer then measures the finished video against it.</td></tr></tbody></table></div>
+<p>With <code>render --beat &lt;id&gt;</code> the renderer seeks only that beat's frames and mixes the whole soundtrack as usual, then keeps the beat's slice of it (with a 20 ms fade at each end), so the preview sounds as the beat will in the full video. It writes no subtitles.</p>
+<p>With <code>?render=1</code> the page must not autoplay or show controls, and it should not build audio until a stem is asked for. Without it, the page can play itself in a browser for previews.</p>
+<h2 id="frame-size">Frame size<a class="anchor" href="#frame-size" aria-label="Link to this section">#</a></h2>
+<p><code>render --vertical</code>, <code>--size WxH</code> and <code>--formats 16:9,9:16</code> (and <code>snap</code> with the same flags) ask the page for a frame size by adding <code>size=WxH</code> to the query, e.g. <code>?render=1&amp;size=1080x1920</code>, and open the browser at that size. A page made with <code>Trailerkit.create()</code> uses it unless it pins its own size by passing <code>width</code> or <code>height</code>; it then sets <code>W</code> and <code>H</code> to match, adds <code>tk-portrait</code>, <code>tk-square</code> or <code>tk-landscape</code> to <code>.tk-stage</code>, and lays itself out for that shape (see "Vertical and square" in <a href="/docs/components/">components.md</a>). If <code>W</code> and <code>H</code> don't come back as asked, the renderer stops with an error rather than render a 16:9 frame under a vertical name. Without a size flag nothing is added to the query, so the page renders at its own size, as before.</p>
+<p>Names: <code>--out</code> (default <code>out/video.mp4</code>) names the 16:9 cut; other shapes get a suffix: <code>video-vertical.mp4</code> (9:16), <code>video-square.mp4</code> (1:1), <code>video-4x5.mp4</code>, <code>video-1280x720.mp4</code>. Snap writes <code>snaps-vertical/</code> and <code>sheet-vertical.png</code> next to the 16:9 stills. <code>--formats</code> renders each size in turn, one browser at a time. The MCP <code>render</code> and <code>snap</code> tools take the same sizes as <code>size</code>.</p>
+<p>A page made with <code>Trailerkit.create()</code> is also a HyperFrames composition: the <code>.tk-stage</code> element carries <code>data-composition-id</code>, <code>data-start</code>, <code>data-duration</code>, <code>data-width</code> and <code>data-height</code>, and the paused master timeline is registered as <code>window.__timelines[&lt;composition id&gt;]</code>. Inside HyperFrames the page does not play itself, and seeking that timeline draws the whole frame. See <a href="/docs/hyperframes/">hyperframes.md</a>.</p>
+<h2 id="music-and-effects">Music and effects<a class="anchor" href="#music-and-effects" aria-label="Link to this section">#</a></h2>
+<p>The soundtrack comes in two stems so that music can be swapped without losing the effects, which are timed to the animation.</p>
+<p><code>music</code> is <code>{ mode, src, start, gain }</code>:</p>
+<div class="table"><table><thead><tr><th><code>mode</code></th><th>Music</th><th>Notes</th></tr></thead><tbody><tr><td><code>generate</code></td><td>the page's <code>stems.music()</code></td><td>Composed to the timeline; nothing to license.</td></tr><tr><td><code>track</code></td><td>the audio file at <code>src</code> (relative to the page)</td><td>Starts <code>start</code> seconds into the file. You need the rights to use it.</td></tr><tr><td><code>none</code></td><td>no music</td><td>Effects only.</td></tr></tbody></table></div>
+<p><code>gain</code> scales the music (default <code>1</code>). The renderer's <code>--music</code>, <code>--music-start</code> and <code>--music-gain</code> flags override the page's choice, and <code>--no-sfx</code> drops the effects.</p>
+<p>With <code>--music song.mp3 --sync</code> the renderer fits the page to the track. It reads <code>window.trailerkit.score</code> (<code>{ bpm, drop, sections }</code>, which the runtime fills in from the page's score) for the beat grid the page was built on and its drop (<code>score.drop</code>, else the first <code>build</code> → <code>drive</code> change). It then analyses the song, seeks the page at <code>rate</code> page-seconds per video-second (the song's tempo over the page's, at the nearest beat octave, between 0.8 and 1.25; otherwise 1) and starts the song so the page's drop lands on the first song drop that leaves room for the whole video. Effects are retimed to match with <code>atempo</code>, which keeps their pitch.</p>
+<p>With <code>--motion-blur N</code> (2–16) the renderer seeks <code>N</code> times per frame, spread over the shutter (<code>--shutter</code>, default 0.5 of a frame, centred on the frame's time), and blends them, so fast moves blur like a camera's. A page needs nothing extra for it, since <code>seek(t)</code> already takes any time; rendering takes about <code>N</code> times as long. When a hard cut falls inside a frame's shutter, the frame's sub-frames all stay on its own side of the cut (<code>cuts()</code>), so cuts stay crisp instead of blending into a one-frame dissolve.</p>
+<p>For a page with a <code>syncMap</code>, the renderer also measures how the finished picture moves with the song: the frames where the picture changes sharply (cuts, slams, the frame hitting with the kick) are compared with the song's beats, half-beats and strong hits, and the result is reported with the render: the share of accents on the music, and the big ones off it.</p>
+<p>With <code>--music-ref song.mp3</code> the renderer analyses the song and sets <code>window.__trailerkitScore</code> (a <code>score</code> object: <code>bpm</code>, <code>key</code>, <code>scale</code>, <code>genre</code>, <code>sections</code>, <code>drop</code>) before the page loads; the runtime uses it in place of the page's own <code>score</code>, so the generated stem follows the song's structure. Opened in a browser, the page plays its own <code>score</code>.</p>
+<p>How the renderer mixes:</p>
+<ul><li><strong>Your track</strong> is level-matched to -17 LUFS (where the generated score sits) so a loud master doesn't bury the effects, trimmed to the video, faded in (0.4 s) and out (up to 1.5 s), and ducked under the effects.</li><li><strong>A mix with music</strong> is brought to -14 LUFS, the level YouTube, X and LinkedIn play at, with one gain measured over the whole mix, so builds and drops keep their contrast.</li><li><strong>Effects only</strong> keep their authored level behind a limiter; normalizing sparse effects would make them blast.</li></ul>
+<p>Previews in the browser play the same choice (<code>?music=none</code>, <code>?src=song.mp3&amp;start=12&amp;gain=.8</code>), but the track's level there is only approximate.</p>
+<h2 id="the-studios-edit">The studio's edit<a class="anchor" href="#the-studios-edit" aria-label="Link to this section">#</a></h2>
+<p><code>trailerkit studio</code> edits a video without rewriting its page: its changes live in <code>edit.json</code> next to the page (the format is in <a href="https://github.com/tayyab-ilyas/trailerkit/blob/main/studio/CONTRACT.md" rel="noopener">studio/CONTRACT.md</a>). The renderer and the studio set it as <code>window.TRAILERKIT_EDIT</code> before the page's scripts run, and a page made with <code>Trailerkit.create()</code> applies it:</p>
+<ul><li><strong>clips</strong> (ranges of the page's own timeline, in order, each at a speed): <code>DURATION</code>, the stage's <code>data-duration</code> and the audio stems take the edited length; <code>seek(T)</code> shows the page at the page time the clip under <code>T</code> plays; sound effects play once per showing of their time (none if it was cut) at their own length; the score's sections and drop follow the clips; <code>cuts()</code> adds the cuts between clips; <code>scenes()</code> reports each clip's scene in video time.</li><li><strong>text</strong>: new words for the page's text elements, put in before <code>build()</code>, so split and typed text uses them.</li><li><strong>style</strong>: replaces the page's style.</li><li><strong>mute</strong>: <code>stems.sfx()</code> / <code>stems.music()</code> return <code>null</code>, and the preview leaves them (and the voice) out.</li><li><strong>footage</strong> (media clips: a video file in the page's folder, e.g. a screen recording): shown over the whole stage, on black, while the clip plays; <code>seek(T)</code> waits for the file's frame, and the page holds still underneath. The renderer mixes the file's own sound for those ranges (<code>mute.media</code> drops it).</li></ul>
+<p>The page's own code is unchanged by an edit: <code>reel.DURATION</code> and every time the page schedules stay in page time. Without an edit nothing changes.</p>
+<p>With <code>?studio=1</code> the page shows no controls, does not autoplay and takes no keys, and <code>window.trailerkit.studio</code> describes it for the studio's timeline: <code>tracks()</code> (scenes, clips, camera moves, effects, sound effects, cuts, score, voice, captions, video clips and editable texts, in video time; fx.js effects record themselves: zoom, whip and shake with the camera moves, the rest in <code>fx</code>), <code>native</code> (the page's own duration and scenes), <code>warp(T)</code> / <code>unwarp(p)</code> between video and page time, <code>seekNative(p)</code> and in-page <code>play(from)</code> / <code>pause()</code> / <code>playing()</code>.</p>
+<p>In <code>render</code>, <code>snap</code> and <code>beats</code>: before the page's scripts run, the renderer sets <code>TRAILERKIT_EDIT</code> and, when the edit names a score preset or score fields, <code>window.__trailerkitScore</code>, made for the page's own length (the runtime places it through the clips and applies the edit's <code>score.drop</code>, which is in edited seconds). When the edit's style or score needs a pack's files (<code>trailerkit/packs/</code>, else the installed packs) and the page doesn't load them, the renderer adds them right after the page's <code>trailerkit.js</code> tag, as the studio does. The voice (<code>voice.wav</code>) is cut to the clips with <code>atrim</code> and retimed with <code>atempo</code> (pitch kept), and the subtitles follow it; a line in a cut range is left out. <code>--no-edit</code> (MCP: <code>edit: false</code>) ignores the file, <code>--edit &lt;file&gt;</code> uses another. A page whose <code>DURATION</code> doesn't come back as the clips' length has a runtime from before the studio, and the render stops rather than mix a voice that no longer matches. <code>export --hyperframes</code> refuses while there is an edit, unless <code>--no-edit</code>.</p>
+<p>With <code>TRAILERKIT_PROGRESS=1</code>, <code>render</code> prints <code>progress &lt;frame&gt; &lt;frames&gt;</code> lines (one per 1 % or more) in place of its frame counter, and <code>done &lt;file&gt;</code> for each file it wrote.</p>
+<p>See <a href="https://github.com/tayyab-ilyas/trailerkit/blob/main/examples/margin-notes/index.html" rel="noopener">examples/margin-notes/index.html</a> for a full page (GSAP timeline, Web Audio score and effects).</p>
+      </div>
+      <nav class="pager" aria-label="Previous and next"><a class="prev" href="/docs/cli/"><small>Previous</small>CLI reference</a><a class="next" href="/docs/components/"><small>Next</small>Building blocks</a></nav>
+      <p class="edit">This page is <a href="https://github.com/tayyab-ilyas/trailerkit/blob/main/docs/page-contract.md">docs/page-contract.md</a> in the repo. Spotted something wrong? <a href="https://github.com/tayyab-ilyas/trailerkit/issues/new">Open an issue</a>.</p>
+    </article>
+    <nav class="toc" aria-label="On this page"><h2>On this page</h2><ul><li><a class="h2" href="#frame-size">Frame size</a></li><li><a class="h2" href="#music-and-effects">Music and effects</a></li><li><a class="h2" href="#the-studios-edit">The studio's edit</a></li></ul></nav>
+  </div>
+</main>
+<footer class="foot">
+  <div class="wrap">
+    <a class="logo" href="/"><img src="/favicon.svg" alt="" width="26" height="26">trailerkit</a>
+    <nav aria-label="Site">
+      <a href="/">Home</a>
+      <a href="/docs/">Docs</a>
+      <a href="/guides/">Guides</a>
+      <a href="/packs/">Premium packs</a>
+      <a href="https://github.com/tayyab-ilyas/trailerkit">GitHub</a>
+      <a href="https://www.npmjs.com/package/@txyyxb/trailerkit">npm</a>
+      <a href="https://github.com/tayyab-ilyas/trailerkit/blob/main/CHANGELOG.md">Changelog</a>
+    </nav>
+    <small>&copy; 2026 trailerkit. The core is MIT licensed; the premium packs are sold separately.</small>
+  </div>
+</footer>
+<script>
+document.querySelectorAll('.doc pre').forEach((pre) => {
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'copy'; b.textContent = 'Copy';
+  b.addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(pre.querySelector('code').textContent); b.textContent = 'Copied'; } catch { b.textContent = 'Select it'; }
+    setTimeout(() => (b.textContent = 'Copy'), 1600);
+  });
+  pre.appendChild(b);
+});
+if (matchMedia('(max-width: 860px)').matches) document.querySelector('.side details').removeAttribute('open');
+</script>
+</body>
+</html>

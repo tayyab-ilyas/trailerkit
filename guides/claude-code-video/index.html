@@ -32,6 +32,7 @@
     <a class="logo" href="/"><img src="/favicon.svg" alt="" width="26" height="26">trailerkit</a>
     <nav aria-label="Main">
       <a class="opt" href="/#styles">Styles</a>
+      <a href="/docs/">Docs</a>
       <a href="/guides/" aria-current="page">Guides</a>
       <a href="/packs/">Packs</a>
       <a class="opt" href="https://github.com/tayyab-ilyas/trailerkit">GitHub</a>
@@ -60,7 +61,7 @@
     "trailerkit": { "command": "npx", "args": ["-y", "@txyyxb/trailerkit", "mcp"] }
   }
 }</code></pre>
-      <p>In Claude Code you can add it with <code>claude mcp add trailerkit -- npx -y @txyyxb/trailerkit mcp</code>. The server gives the model tools to check a storyboard, snap frames it can look at, list and preview beats, generate a voice, analyse a song, and start and follow render jobs. Client-by-client steps are in the <a href="https://github.com/tayyab-ilyas/trailerkit/blob/main/docs/mcp.md">MCP setup guide</a>.</p>
+      <p>In Claude Code you can add it with <code>claude mcp add trailerkit -- npx -y @txyyxb/trailerkit mcp</code>. The server gives the model tools to check a storyboard, snap frames it can look at, list and preview beats, generate a voice, analyse a song, and start and follow render jobs. Client-by-client steps are in the <a href="/docs/mcp/">MCP setup guide</a>.</p>
       <h2>Then ask for the video</h2>
       <p>&ldquo;Make a launch video for this project.&rdquo; From there the agent:</p>
       <ol>
@@ -83,7 +84,7 @@
         <li><strong>It checks its own cut</strong> on a contact sheet (<code>studio_look</code>) and replaces a draft it doesn't like.</li>
         <li><strong>You review</strong> each version on the timeline, flip Before and After with <kbd>B</kbd>, and accept all of it or only the steps you tick.</li>
       </ol>
-      <p>Nothing changes until you accept, and an accepted suggestion is one undo step. Cursor, VS Code and other MCP clients can propose edits the same way through <code>studio_edit</code>. The <a href="https://github.com/tayyab-ilyas/trailerkit/blob/main/docs/studio.md">studio guide</a> has the details.</p>
+      <p>Nothing changes until you accept, and an accepted suggestion is one undo step. Cursor, VS Code and other MCP clients can propose edits the same way through <code>studio_edit</code>. The <a href="/docs/studio/">studio guide</a> has the details.</p>
       <h2>What it costs</h2>
       <p>trailerkit is free and MIT licensed, and calls no AI model or paid service itself; it runs on your machine. The model is whichever agent you already use. A voiceover is optional and uses your own ElevenLabs key or a free local voice. <a href="/packs/">Premium packs</a> add more styles and scores for a one-time price.</p>
       <h2>Requirements</h2>
@@ -111,11 +112,12 @@
     <a class="logo" href="/"><img src="/favicon.svg" alt="" width="26" height="26">trailerkit</a>
     <nav aria-label="Site">
       <a href="/">Home</a>
+      <a href="/docs/">Docs</a>
       <a href="/guides/">Guides</a>
       <a href="/packs/">Premium packs</a>
       <a href="https://github.com/tayyab-ilyas/trailerkit">GitHub</a>
       <a href="https://www.npmjs.com/package/@txyyxb/trailerkit">npm</a>
-      <a href="https://github.com/tayyab-ilyas/trailerkit/blob/main/docs/mcp.md">MCP setup</a>
+      <a href="/docs/mcp/">MCP server</a>
     </nav>
     <small>&copy; 2026 trailerkit. The core is MIT licensed; the premium packs are sold separately.</small>
   </div>
