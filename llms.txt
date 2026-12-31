@@ -53,4 +53,4 @@ On the site: https://trailerkit.xyz/#journey
 - [Guide: Product Hunt launch video](https://trailerkit.xyz/guides/product-hunt-launch-video/)
 - [Guide: CLI demo video](https://trailerkit.xyz/guides/cli-demo-video/)
 - [Guide: TikTok, Reels and Shorts](https://trailerkit.xyz/guides/vertical-video-tiktok-reels-shorts/)
-- [Premium packs](https://trailerkit.xyz/packs/): Styles Pro $19, Scores Pro $15, both $25, one-time.
+- [Premium packs](https://trailerkit.xyz/packs/): the library, 12 styles (Styles Pro, $19) and 16 scores with their own bands (Scores Pro, $15), both $25, one-time; previews of every one.
