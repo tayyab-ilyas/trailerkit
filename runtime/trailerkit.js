@@ -1806,7 +1806,18 @@
   async function renderAudio({ stem, DURATION, SFX, score, fx = 1 }) {
     const SR = 44100, ctx = new OfflineAudioContext(2, Math.ceil(SR * DURATION), SR), r = rng(42);
     const noise = ctx.createBuffer(1, SR * 2, SR); { const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = r() * 2 - 1; }
-    const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 3; comp.connect(ctx.destination);
+    const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 3;
+    // after the bus compressor, which lets go in a drop's half-beat gap and so lets the first hit
+    // through at full gain: a DC blocker, a fast limiter, and a soft ceiling under 0 dBFS, so no
+    // stem clips (quiet passages pass unchanged; only peaks above the knee are rounded off)
+    const dc = ctx.createBiquadFilter(); dc.type = 'highpass'; dc.frequency.value = 16; dc.Q.value = 0.707;
+    const lim = ctx.createDynamicsCompressor(); lim.threshold.value = -3; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = 0.001; lim.release.value = 0.12;
+    const ceil = ctx.createWaveShaper(); { const n = 4097, c = new Float32Array(n), K = 0.72, TOP = 0.94;
+      for (let i = 0; i < n; i++) { const x = (i / (n - 1)) * 2 - 1, a = Math.abs(x); c[i] = Math.sign(x) * (a <= K ? a : K + (TOP - K) * Math.tanh((a - K) / (TOP - K))); }
+      ceil.curve = c; ceil.oversample = '4x'; }
+    // the limiter adds Web Audio's automatic makeup gain (about 1.7 dB at these settings): taken back
+    const trim = ctx.createGain(); trim.gain.value = Math.pow(10, -(3 - 3 / 20) * 0.6 / 20);
+    comp.connect(dc); dc.connect(lim); lim.connect(trim); trim.connect(ceil); ceil.connect(ctx.destination);
     const master = ctx.createGain(); master.gain.value = 1.6; master.connect(comp);
     master.gain.setValueAtTime(1.6, Math.max(0, DURATION - 1.4)); master.gain.linearRampToValueAtTime(0, DURATION);
     const ir = ctx.createBuffer(2, SR * 2.4, SR); for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < d.length; i++) d[i] = (r() * 2 - 1) * Math.pow(1 - i / d.length, 3); }
