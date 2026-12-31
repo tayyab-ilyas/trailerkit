@@ -40,8 +40,8 @@ const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; cha
 // ---------------------------------------------------------------- state (shapes as lib/studio.mjs)
 const BUY = { style: 'https://buy.polar.sh/polar_cl_EpwQ8dVeEMcyfO0rByxJWLkwhIh7ChJnMSpTX20ZUUQ', score: 'https://buy.polar.sh/polar_cl_qHqTvp4Od1iSrMKmoQXLVZ4IhXfDbuiUNOlxh2wFqEC' };
 const PRO = [
-  ...['phosphor', 'clay', 'mercury', 'blueprint', 'riso'].map((name) => ({ name, kind: 'style', pack: 'styles-pro' })),
-  ...[['low-orbit', 'cinematic'], ['bright-side', 'pop'], ['tape-room', 'lo-fi jazz'], ['pressure', 'trap'], ['neon-drive', 'synthwave'], ['afterglow', 'future bass']].map(([name, genre]) => ({ name, kind: 'score', pack: 'scores-pro', genre })),
+  ...['phosphor', 'clay', 'mercury', 'blueprint', 'riso', 'aurora', 'ledger', 'noir', 'swiss', 'sticker', 'papercut', 'arcade'].map((name) => ({ name, kind: 'style', pack: 'styles-pro' })),
+  ...[['low-orbit', 'cinematic'], ['bright-side', 'pop'], ['tape-room', 'lo-fi jazz'], ['pressure', 'trap'], ['neon-drive', 'synthwave'], ['afterglow', 'future bass'], ['night-shift', 'deep house'], ['mirrorball', 'filter house'], ['fast-lane', 'liquid drum & bass'], ['glitter', 'hyperpop'], ['summit', 'epic trailer'], ['clean-room', 'tech keynote'], ['pocket-hero', 'chiptune'], ['after-hours', 'noir jazz']].map(([name, genre]) => ({ name, kind: 'score', pack: 'scores-pro', genre })),
 ];
 const BUILTIN_STYLES = ['classic', 'keynote', 'pitch', 'hype', 'studio'], PRESETS = ['demo-pulse'];
 const storyboard = existsSync(join(PAGE_DIR, 'storyboard.json')) ? JSON.parse(readFileSync(join(PAGE_DIR, 'storyboard.json'), 'utf8')) : null;

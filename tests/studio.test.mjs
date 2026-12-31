@@ -156,7 +156,7 @@ test('project: the page, its storyboard, styles, scores and the locked Pro items
   const phosphor = p.locked.find((x) => x.name === 'phosphor');
   assert.deepEqual([phosphor.kind, phosphor.pack], ['style', 'styles-pro']);
   assert.match(phosphor.buy, /^https:\/\/buy\.polar\.sh\//);
-  assert.equal(p.locked.filter((x) => x.kind === 'score').length, 6);
+  assert.equal(p.locked.filter((x) => x.kind === 'score').length, 14);
   assert.equal(readFileSync(join(proj, '.trailerkit', 'studio', '.gitignore'), 'utf8'), '*\n');
 });
 

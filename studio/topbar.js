@@ -9,6 +9,9 @@ const SW = {
   hype: ['#0b0b0b', '#ff3b30', '#f5f3ee'], studio: ['#101014', '#8b7cf6', '#e8e6e1'],
   phosphor: ['#03140a', '#39ff88', '#0f5132'], clay: ['#f3dccb', '#c9a7e0', '#8fc8b0'], mercury: ['#d5d9de', '#59626e', '#f4f6f8'],
   blueprint: ['#0d2a52', '#e8f1ff', '#5aa0ff'], riso: ['#f6efe0', '#ff4f79', '#1e5cff'],
+  aurora: ['#020a0e', '#ecf8f5', '#3dffa8'], noir: ['#060607', '#f2f0ea', '#d0162f'], sticker: ['#c99d6b', '#17130f', '#ff3d8b'],
+  swiss: ['#f3f2ee', '#0e0e0e', '#ee2a1a'], ledger: ['#eee7d8', '#15120e', '#c1271a'], papercut: ['#f6e7c6', '#33281f', '#c4603d'],
+  arcade: ['#17124a', '#fff4d6', '#ffd23f'],
 };
 const swatch = (name) => { const c = SW[name] || ['#2a2a2a', '#5a5a5a', '#9a9a9a']; return h('span.swatch', { 'aria-hidden': 'true' }, ...c.map((x) => h('i', { style: { background: x } }))); };
 export const pretty = (s) => { s = String(s ?? '').replace(/[-_]+/g, ' '); return s.charAt(0).toUpperCase() + s.slice(1); };
